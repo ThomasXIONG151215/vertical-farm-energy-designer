@@ -25,6 +25,7 @@ __all__ = [
     "latent_heat_vaporization",
     "compute_vpd",
     "saturation_humidity",
+    "moist_air_density",
 ]
 
 
@@ -182,6 +183,20 @@ def enthalpy(temp_c: float, ah: float) -> float:
 def latent_heat_vaporization(temp_c: float) -> float:
     """Latent heat of vaporisation of water (kJ/kg) at temperature."""
     return 2501.0 - 2.36 * temp_c
+
+
+def moist_air_density(temp_c: float, ah: float, pressure_kpa: float = 101.325) -> float:
+    """Moist-air density (kg/m3), ideal-gas mixture (ASHRAE Handbook —
+
+    Fundamentals, Ch. 1): rho = P/(R_da*T) * (1+W)/(1+1.607858*W) with the
+    dry-air gas constant R_da = 287.055 J/(kg.K).  ``ah`` is the humidity
+    ratio W (kg water vapour per kg dry air).
+    """
+    _check_temp(temp_c)
+    return (
+        pressure_kpa * 1000.0 / (287.055 * (temp_c + 273.15))
+        * (1.0 + ah) / (1.0 + 1.607858 * ah)
+    )
 
 
 def compute_vpd(temp_c: float, rh_pct: float) -> float:

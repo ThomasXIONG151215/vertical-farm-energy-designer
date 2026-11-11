@@ -11,7 +11,7 @@ Physics: air passes through a DX cooling coil at apparatus dewpoint T_adp.
 """
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Tuple
 
 from .psychrometrics import (
     latent_heat_vaporization,
@@ -43,12 +43,25 @@ class DynamicSHR:
     P_atm: float = 101.325  # kPa
     t_coil_drop: float = 9.0  # default supply-air depression (T_supply = T_setpoint - t_coil_drop)
 
-    def calc_shr(self, T_return: float, RH_return: float, T_supply: float) -> float:
+    def calc_shr(
+        self,
+        T_return: float,
+        RH_return: float,
+        T_supply: float,
+        bf: Optional[float] = None,
+    ) -> float:
+        """SHR split; ``bf`` overrides the rated bypass factor when given
+
+        (F2 flow coupling: a lower airflow means longer coil contact, so the
+        caller passes the flow-corrected BF_nom**(1/f)).  ``bf=None`` uses
+        ``self.BF`` — bit-identical to the pre-F2 call.
+        """
         if T_supply >= T_return:
             return 1.0
+        BF = self.BF if bf is None else bf
         W_return = temp_rh_to_ah(T_return, RH_return)
         T_dp = temp_rh_to_dewpoint(T_return, max(0.01, RH_return))
-        T_adp = (T_supply - self.BF * T_return) / (1.0 - self.BF)
+        T_adp = (T_supply - BF * T_return) / (1.0 - BF)
         if T_adp < 0.0:
             T_adp = 0.0
         # Humidity self-limit (physical, NOT a setpoint control): when the coil
@@ -58,7 +71,7 @@ class DynamicSHR:
         if T_adp >= T_dp:
             return 1.0
         W_adp_sat = saturation_humidity(T_adp, self.P_atm)
-        W_out = self.BF * W_return + (1.0 - self.BF) * W_adp_sat
+        W_out = BF * W_return + (1.0 - BF) * W_adp_sat
         dW = max(0.0, W_return - W_out)
         if dW <= 0.0:
             return 1.0
@@ -88,6 +101,7 @@ class DynamicSHR:
         RH_return: float,
         T_setpoint: float,
         T_coil_drop: Optional[float] = None,
+        bf: Optional[float] = None,
     ) -> float:
         """Estimate SHR without measured supply temperature.
 
@@ -96,7 +110,37 @@ class DynamicSHR:
         supply-air drops of ~8-12 degC depending on fan speed; 9 degC is a
         mid-range value (a too-cold coil removes too much moisture).
         Falls back to ``self.t_coil_drop`` when not passed explicitly.
+        ``bf`` passes through to ``calc_shr`` (None = rated BF).
         """
         if T_coil_drop is None:
             T_coil_drop = self.t_coil_drop
-        return self.calc_shr(T_return, RH_return, T_setpoint - T_coil_drop)
+        return self.calc_shr(T_return, RH_return, T_setpoint - T_coil_drop, bf=bf)
+
+    def condensate_transport(
+        self,
+        T_return: float,
+        RH_return: float,
+        T_supply: float,
+        bf: Optional[float] = None,
+    ) -> Tuple[float, float]:
+        """Air-side condensate transport bound (kg water / kg dry air).
+
+        Returns ``(dW, W_return)`` from the SAME BF-ADP chain ``calc_shr``
+        uses: the moisture the coil airflow can physically carry away is
+        ``m_da * dW`` (F2 transport-limited condensate cap).  Kept a separate
+        method so the ``calc_shr`` float path stays bit-identical.
+        """
+        if T_supply >= T_return:
+            return 0.0, temp_rh_to_ah(T_return, RH_return)
+        BF = self.BF if bf is None else bf
+        W_return = temp_rh_to_ah(T_return, RH_return)
+        T_dp = temp_rh_to_dewpoint(T_return, max(0.01, RH_return))
+        T_adp = (T_supply - BF * T_return) / (1.0 - BF)
+        if T_adp < 0.0:
+            T_adp = 0.0
+        if T_adp >= T_dp:
+            return 0.0, W_return
+        W_adp_sat = saturation_humidity(T_adp, self.P_atm)
+        W_out = BF * W_return + (1.0 - BF) * W_adp_sat
+        dW = max(0.0, W_return - W_out)
+        return dW, W_return

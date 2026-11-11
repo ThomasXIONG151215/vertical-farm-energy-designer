@@ -228,3 +228,278 @@ def test_T_heat_RH_dark_registered_in_tables():
     assert PARAM_PATH_MAP["RH_dark"] == ("setpoints", "RH_dark")
     assert set(PARAM_PATH_MAP) | {"pv_area", "battery"} >= {"T_heat", "RH_dark"}
     assert set(HARD_LIMITS) >= {"T_heat", "RH_dark"}
+
+
+# ── F1 fan-airflow (decoupled flow_fraction_override) ─────────────────
+#
+# HVACDevice/DEHDevice gained ``flow_fraction_override`` plus the
+# ``flow_m3h`` / ``fan_power_law`` constructor contract.  Three regimes:
+# legacy (design flow None -> constant fan, override rejected), bound
+# default (f = m while the compressor runs), and decoupled override
+# (f clamped [0, 1], independent of the compressor — including the
+# fan-only circulation mode).
+
+
+def hvac_fan(flow: float = 800.0, law: str = "linear", fan_w: float = 100.0) -> HVACDevice:
+    return HVACDevice(fan_power_w=fan_w, flow_m3h=flow, fan_power_law=law)
+
+
+def test_hvac_flow_override_requires_design_flow():
+    with pytest.raises(ValueError, match="hvac_flow_m3h"):
+        hvac().step(30.0, 65.0, 35.0, T_setpoint=22.0, flow_fraction_override=0.5)
+
+
+def test_hvac_flow_law_linear_and_cube():
+    lin = hvac_fan(law="linear")
+    cub = hvac_fan(law="cube")
+    for d in (lin, cub):
+        d.step(30.0, 65.0, 35.0, T_setpoint=22.0)  # lead-in clears min_off
+        d.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+    rl = lin.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=1.0, flow_fraction_override=0.5)
+    rc = cub.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=1.0, flow_fraction_override=0.5)
+    # decoupled: compressor pinned at m = 1, fan at half flow
+    assert rl["mod"] == 1.0 and rc["mod"] == 1.0
+    assert rl["flow_fraction"] == 0.5 and rc["flow_fraction"] == 0.5
+    assert rl["fan_w"] == pytest.approx(100.0 * 0.5)
+    assert rc["fan_w"] == pytest.approx(100.0 * 0.125)
+
+
+def test_hvac_flow_bound_default_follows_compressor():
+    dev = hvac_fan()
+    dev.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+    dev.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+    r = dev.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=0.5)
+    assert r["flow_fraction"] == 0.5
+    assert r["fan_w"] == pytest.approx(100.0 * 0.5)
+
+
+def test_hvac_flow_override_clamped():
+    dev = hvac_fan()
+    dev.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+    hi = dev.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=1.0, flow_fraction_override=1.9)
+    assert hi["flow_fraction"] == 1.0
+    lo = dev.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=1.0, flow_fraction_override=-0.3)
+    assert lo["flow_fraction"] == 0.0
+    assert lo["fan_w"] == 0.0
+
+
+def test_hvac_fan_only_mode():
+    dev = hvac_fan()
+    # Cool room, no heating demand: compressor idles from a fresh state.
+    r = dev.step(20.0, 60.0, 10.0, T_setpoint=22.0, flow_fraction_override=0.6)
+    assert r["is_on"] is False
+    assert r["flow_fraction"] == 0.6
+    assert r["fan_w"] == pytest.approx(100.0 * 0.6)
+    assert r["P_elec_W"] == pytest.approx(100.0 * 0.6)  # fan power is metered directly
+    assert r["M_hvac_kgs"] == 0.0  # no latent action
+
+
+def test_hvac_fan_contract_fail_fast():
+    with pytest.raises(ValueError, match="fan_power_law"):
+        HVACDevice(fan_power_law="quadratic")
+    with pytest.raises(ValueError, match="flow_m3h"):
+        HVACDevice(flow_m3h=-5.0)
+
+
+def deh_fan(flow: float = 400.0, law: str = "linear", fan_w: float = 50.0) -> DEHDevice:
+    return DEHDevice(
+        control="on_off", P_ref_w=2000.0, smer=2.0, fan_power_w=fan_w,
+        flow_m3h=flow, fan_power_law=law,
+    )
+
+
+def test_deh_flow_override_requires_design_flow():
+    with pytest.raises(ValueError, match="deh_flow_m3h"):
+        deh().step(25.0, 80.0, 0.012, deh_setpoint=60.0, flow_fraction_override=0.5)
+
+
+def test_deh_fan_law_bound_default_and_override():
+    dev = deh_fan()
+    dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0)  # lead-in clears min_off
+    dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+    r = dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+    assert r["mod"] == 1.0  # on_off control saturates
+    assert r["flow_fraction"] == 1.0  # bound default: f follows the compressor
+    assert r["fan_w"] == pytest.approx(50.0)
+    r2 = dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0, flow_fraction_override=0.4)
+    assert r2["fan_w"] == pytest.approx(50.0 * 0.4)  # decoupled fan, compressor untouched
+    assert r2["S_DH"] == 1.0
+
+
+def test_deh_fan_only_mode():
+    dev = deh_fan()
+    # RH below setpoint: compressor off; the commanded fan still circulates.
+    r = dev.step(25.0, 50.0, 0.008, deh_setpoint=60.0, flow_fraction_override=0.6)
+    assert r["is_on"] is False
+    assert r["S_DH"] == 0.0
+    assert r["P_elec_W"] == pytest.approx(50.0 * 0.6)
+    assert r["M_deh_kgs"] == 0.0
+
+
+def test_deh_fan_contract_fail_fast():
+    with pytest.raises(ValueError, match="fan_power_law"):
+        DEHDevice(fan_power_law="sqrt")
+    with pytest.raises(ValueError, match="flow_m3h"):
+        DEHDevice(flow_m3h=0.0)
+
+
+def test_fan_airflow_config_roundtrip_and_defaults():
+    p = DesignProject.from_dict(
+        {"hvac": {"hvac_flow_m3h": 800.0, "fan_power_law": "cube"},
+         "deh": {"deh_flow_m3h": 400.0}}
+    )
+    assert p.hvac.hvac_flow_m3h == 800.0
+    assert p.hvac.fan_power_law == "cube"
+    assert p.deh.deh_flow_m3h == 400.0
+    assert p.deh.fan_power_law == "linear"  # law default
+    bare = DesignProject.from_dict({})
+    assert bare.hvac.hvac_flow_m3h is None  # legacy constant-fan default
+    assert bare.deh.deh_flow_m3h is None
+
+
+@pytest.mark.parametrize("section,field,bad", [
+    ("hvac", "hvac_flow_m3h", 0.0),
+    ("hvac", "hvac_flow_m3h", -5.0),
+    ("hvac", "fan_power_law", "quadratic"),
+    ("deh", "deh_flow_m3h", 0.0),
+    ("deh", "fan_power_law", "sqrt"),
+])
+def test_fan_airflow_config_fail_fast(section, field, bad):
+    with pytest.raises(ValueError):
+        DesignProject.from_dict({section: {field: bad}})
+
+
+# ── F2: flow-coupled SHR / condensate transport / DEH wr factor ───────
+
+from vfed.devices.hvac import COPModel  # noqa: E402
+from vfed.physics.psychrometrics import (  # noqa: E402
+    latent_heat_vaporization,
+    moist_air_density,
+    temp_rh_to_ah,
+)
+from vfed.physics.shr import DynamicSHR  # noqa: E402
+
+
+def test_moist_air_density_value():
+    # ASHRAE Fundamentals Ch.1 moist-air EOS at 25 degC, W = 0.01 kg/kg.
+    assert moist_air_density(25.0, 0.01) == pytest.approx(1.1768, rel=1e-3)
+
+
+def test_shr_bf_parameter_identity_and_direction():
+    shr = DynamicSHR()
+    plain = shr.calc_shr(26.0, 70.0, 13.0)
+    assert shr.calc_shr(26.0, 70.0, 13.0, bf=None) == plain  # bf=None bit-identical
+    low_bf = shr.calc_shr(26.0, 70.0, 13.0, bf=0.15 ** 2)  # BF(f=0.5) = BF^(1/f)
+    assert low_bf >= plain  # less bypass -> warmer ADP -> dW falls -> SHR drifts up
+
+
+def test_condensate_transport_chain():
+    shr = DynamicSHR()
+    dW, W_ret = shr.condensate_transport(26.0, 70.0, 13.0)
+    assert W_ret == pytest.approx(temp_rh_to_ah(26.0, 70.0))
+    assert dW > 0.0
+    # Supply warmer than return: no transport at all.
+    assert shr.condensate_transport(20.0, 50.0, 25.0)[0] == 0.0
+    # Dry return air: ADP sits above the dew point, nothing condenses.
+    assert shr.condensate_transport(26.0, 10.0, 13.0)[0] == 0.0
+
+
+def _hvac_f2(**kw) -> HVACDevice:
+    return HVACDevice(cop=COPModel(mode="constant", value=4.0), **kw)
+
+
+def test_hvac_f1_identity_when_demand_bound():
+    # Generous explicit condensate cap: both sides are demand-bound, so the
+    # only flow-dependent pieces left (bf_eff at f=1, fan law at f=1) are
+    # exact identity branches.
+    kw = dict(coil_condense_max_kgs=0.05)
+    legacy, full = _hvac_f2(**kw), _hvac_f2(**kw, flow_m3h=3000.0)
+    args = (26.0, 70.0, 35.0)
+    for d in (legacy, full):
+        d.step(*args, T_setpoint=22.0, m_override=1.0)
+        d.step(*args, T_setpoint=22.0, m_override=1.0)
+    a = legacy.step(*args, T_setpoint=22.0, m_override=1.0)
+    b = full.step(*args, T_setpoint=22.0, m_override=1.0, flow_fraction_override=1.0)
+    assert b["SHR"] == a["SHR"]  # bf_eff branch is skipped at f = 1
+    assert b["Q_HVAC_W"] == a["Q_HVAC_W"]
+    assert b["P_elec_W"] == a["P_elec_W"]  # linear fan law at f = 1: 70 * 1.0
+    assert b["M_hvac_kgs"] == a["M_hvac_kgs"]
+
+
+def test_hvac_transport_bound_at_low_flow():
+    hi, lo = _hvac_f2(flow_m3h=800.0), _hvac_f2(flow_m3h=800.0)
+    args = (26.0, 70.0, 35.0)
+    for d in (hi, lo):
+        d.step(*args, T_setpoint=22.0, m_override=1.0)
+        d.step(*args, T_setpoint=22.0, m_override=1.0)
+    r_hi = hi.step(*args, T_setpoint=22.0, m_override=1.0, flow_fraction_override=1.0)
+    r_lo = lo.step(*args, T_setpoint=22.0, m_override=1.0, flow_fraction_override=0.25)
+    # Quarter flow: the transport cap collapses far below the energy demand.
+    assert r_lo["M_hvac_kgs"] < r_hi["M_hvac_kgs"]
+
+
+def test_hvac_half_flow_expected_min_formula():
+    # Zero lags: Q_HVAC_W / M_hvac_kgs are the instantaneous targets, so the
+    # returned floats reconstruct the exact min(demand, transport) chain.
+    dev = _hvac_f2(flow_m3h=800.0, tau_q=0.0, tau_m=0.0)
+    args = (26.0, 70.0, 35.0)
+    dev.step(*args, T_setpoint=22.0, m_override=1.0)
+    dev.step(*args, T_setpoint=22.0, m_override=1.0)
+    r = dev.step(*args, T_setpoint=22.0, m_override=1.0, flow_fraction_override=0.5)
+    shr = DynamicSHR()
+    bf_eff = shr.BF ** 2.0  # f_proc = 0.5 -> BF^(1/f)
+    T_supply = 22.0 - shr.t_coil_drop
+    # Reconstruct the energy demand from returned floats (exact same chain).
+    Q_total = (-r["Q_HVAC_W"] + r["fan_w"]) / r["SHR"]
+    demand = (1.0 - r["SHR"]) * Q_total / (latent_heat_vaporization(T_supply) * 1000.0)
+    # Transport cap via the public physics APIs.
+    dW, W_ret = shr.condensate_transport(26.0, 70.0, T_supply, bf=bf_eff)
+    rho = moist_air_density(26.0, W_ret, shr.P_atm)
+    m_da = rho / (1.0 + W_ret) * (800.0 * 0.5 / 3600.0)
+    cap = m_da * dW
+    assert r["M_hvac_kgs"] > 0.0
+    assert r["M_hvac_kgs"] == pytest.approx(min(demand, cap), rel=1e-9, abs=1e-15)
+
+
+def test_deh_wr_flow_factor():
+    # Zero lags: M_deh_kgs is the instantaneous wr-scaled removal, so the
+    # half-flow run is exactly wr times the full-flow run.
+    def deh_fan_fast() -> DEHDevice:
+        return DEHDevice(
+            control="on_off", P_ref_w=2000.0, smer=2.0, fan_power_w=50.0,
+            flow_m3h=400.0, tau_q=1e-9, tau_m=1e-9,  # exp(-dt/tau) underflows: instant
+        )
+
+    a, b = deh_fan_fast(), deh_fan_fast()
+    for d in (a, b):
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+    ra = a.step(25.0, 80.0, 0.012, deh_setpoint=60.0, flow_fraction_override=0.5)
+    rb = b.step(25.0, 80.0, 0.012, deh_setpoint=60.0, flow_fraction_override=1.0)
+    wr = 0.5 * (1.0 - 0.15 ** 2) / (1.0 - 0.15)  # f*(1-BF^(1/f))/(1-BF) at f=0.5
+    assert ra["M_deh_kgs"] == pytest.approx(rb["M_deh_kgs"] * wr, rel=1e-12)
+    assert ra["P_elec_W"] == pytest.approx(rb["P_elec_W"] - 50.0 * 0.5)
+
+
+def test_deh_f1_identity_flow_vs_bound_default():
+    a, b = deh_fan(), deh_fan()
+    for d in (a, b):
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+    ra = a.step(25.0, 80.0, 0.012, deh_setpoint=60.0, flow_fraction_override=1.0)
+    rb = b.step(25.0, 80.0, 0.012, deh_setpoint=60.0)  # bound default f = mod = 1
+    assert ra["M_deh_kgs"] == rb["M_deh_kgs"]  # wr factor is exactly 1 at f = 1
+    assert ra["P_elec_W"] == rb["P_elec_W"]  # fan law at f = 1: 50 * 1.0
+
+
+def test_deh_legacy_m_identity_with_f1_flow():
+    leg, fan_dev = deh(), deh_fan()  # no design flow vs design flow at f = 1
+    for d in (leg, fan_dev):
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+        d.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+    rl = leg.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+    rf = fan_dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0, flow_fraction_override=1.0)
+    assert rf["M_deh_kgs"] == rl["M_deh_kgs"]  # moisture chain independent of fan_w

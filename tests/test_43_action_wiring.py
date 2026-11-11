@@ -1,7 +1,8 @@
 """C2b: ZoneAction control-field wiring in run_hourly_loop (test_43).
 
-Every remaining ZoneAction field (led_on, led_dim, hvac_m, deh_m,
-erv_flow_m3h, econ_flow_m3h, co2_sp) plus the two config fields that
+Every remaining ZoneAction field (led_on, led_dim, hvac_m,
+hvac_flow_m3h, deh_m, deh_flow_m3h, erv_flow_m3h, econ_flow_m3h,
+co2_sp) plus the two config fields that
 land in the loop
 (setpoints.T_heat, setpoints.RH_dark) is asserted DIRECTIONALLY: a run
 with the field set differs from the same run without it in the
@@ -339,3 +340,90 @@ def test_econ_flow_override_scales_free_cooling_and_fan():
     # summary keys exist because economizer_enabled=True in config).
     assert shut.summary["erv"]["economizer_hours"] == 0.0
     assert shut.summary["erv"]["annual_fan_kwh"] == 0.0
+
+
+# ── hvac_flow_m3h / deh_flow_m3h (F3 fan decoupling) ───────────────
+
+
+def test_hvac_flow_requires_design_flow_config():
+    """Commanding hvac_flow_m3h without hvac.hvac_flow_m3h fails fast."""
+    from pytest import raises
+
+    with raises(RuntimeError, match="hvac_flow_m3h"):
+        _run(preset_609(), synthetic_weather(48),
+             policy=ConstantPolicy(hvac_flow_m3h=500.0))
+
+
+def test_deh_flow_requires_design_flow_config():
+    """Commanding deh_flow_m3h without deh.deh_flow_m3h fails fast."""
+    from pytest import raises
+
+    with raises(RuntimeError, match="deh_flow_m3h"):
+        _run(preset_609(), synthetic_weather(48),
+             policy=ConstantPolicy(deh_flow_m3h=200.0))
+
+
+def test_hvac_flow_clamped_to_design_identical():
+    """A command above the design flow clamps to it exactly."""
+    proj = preset_609()
+    proj.hvac.hvac_flow_m3h = 1000.0
+    weather = synthetic_weather(48)
+    full = _run(proj, weather, policy=ConstantPolicy(hvac_flow_m3h=1000.0))
+    huge = _run(proj, weather, policy=ConstantPolicy(hvac_flow_m3h=5000.0))
+    assert _ts_sha256(full) == _ts_sha256(huge)
+
+
+def test_deh_flow_clamped_to_design_identical():
+    """A DEH command above the design flow clamps to it exactly."""
+    proj = preset_609()
+    proj.deh.deh_flow_m3h = 400.0
+    weather = synthetic_weather(48)
+    full = _run(proj, weather, policy=ConstantPolicy(deh_flow_m3h=400.0))
+    huge = _run(proj, weather, policy=ConstantPolicy(deh_flow_m3h=4000.0))
+    assert _ts_sha256(full) == _ts_sha256(huge)
+
+
+def test_hvac_fan_only_metered_when_compressor_commanded_off():
+    """Compressor off + fan at half design = pure fan load (F3 fan-only).
+
+    The difference between fan-on-half-flow and fan-shut runs, with the
+    compressor commanded off in both, is exactly the linear-law fan
+    power: 70 W * 0.5 over 48 h = 1.68 kWh.
+    """
+    proj = preset_609()
+    proj.hvac.hvac_flow_m3h = 1000.0
+    weather = synthetic_weather(48)
+    fan_on = _run(proj, weather,
+                  policy=ConstantPolicy(hvac_m=0.0, hvac_flow_m3h=500.0))
+    fan_off = _run(proj, weather,
+                   policy=ConstantPolicy(hvac_m=0.0, hvac_flow_m3h=0.0))
+    np.testing.assert_allclose(
+        fan_on.summary["annual_hvac_kwh"] - fan_off.summary["annual_hvac_kwh"],
+        70.0 * 0.5 * 48.0 / 1000.0,
+        rtol=1e-6,
+    )
+    assert fan_on.summary["annual_hvac_kwh"] > 0.0
+
+
+def test_deh_half_flow_scales_effective_smer():
+    """Half airflow cuts the device-path water removal rate by the
+    bypass-factor factor wr(0.5) = 0.5 * (1 - 0.15^2) / (1 - 0.15) =
+    0.575 while compressor power per hour barely moves, so the
+    effective SMER (device-path kg per compressor kWh) scales to
+    roughly that ratio (measured: 3.5 -> 2.031 = 0.580x).  Net
+    delivered SMER and total compressor energy are NOT asserted:
+    on_off duty feedback compensates them (measured 0.130 vs 0.131
+    kg/kWh and 104.7 vs 103.7 kWh)."""
+    proj = preset_609()
+    proj.deh.deh_flow_m3h = 400.0
+    proj.deh.control = "on_off"
+    weather = synthetic_weather(48)
+    full = _run(proj, weather, policy=ConstantPolicy(deh_flow_m3h=400.0))
+    half = _run(proj, weather, policy=ConstantPolicy(deh_flow_m3h=200.0))
+
+    # Precondition: the DEH actually engages in this window.
+    assert full.summary["deh_smer"]["deh_comp_energy_kwh"] > 0.0
+    full_eff = full.summary["deh_smer"]["effective_smer_kg_per_kwh"]
+    half_eff = half.summary["deh_smer"]["effective_smer_kg_per_kwh"]
+    assert full_eff > 0.0
+    np.testing.assert_allclose(half_eff / full_eff, 0.575, rtol=0.05)

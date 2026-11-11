@@ -719,6 +719,9 @@ def _build_devices(p, P_atm: float = 101.325):
         control=p.deh.control,
         setpoint_modulation=p.deh.setpoint_modulation,
         floor_w=p.deh.floor_w,
+        # F1 fan-airflow (decoupled): None keeps the legacy constant fan.
+        flow_m3h=p.deh.deh_flow_m3h,
+        fan_power_law=p.deh.fan_power_law,
     )
     # DEH net sensible heat rejection at the design point: P_comp + fan only.
     # m_dh*L_v must NOT be added here — the transpiration portion cancels
@@ -840,6 +843,9 @@ def _build_devices(p, P_atm: float = 101.325):
         defrost_threshold_c=p.hvac.defrost_threshold_c,
         defrost_interval_min=p.hvac.defrost_interval_min,
         defrost_duration_min=p.hvac.defrost_duration_min,
+        # F1 fan-airflow (decoupled): None keeps the legacy constant fan.
+        flow_m3h=p.hvac.hvac_flow_m3h,
+        fan_power_law=p.hvac.fan_power_law,
     )
 
     ode = RoomODESolver(

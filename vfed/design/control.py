@@ -25,9 +25,13 @@ class ZoneAction:
 
     Every field defaults to ``None``, which means "keep the legacy
     config-driven value" at the consumption site.  Fields that carry
-    device-level commands (``led_dim``, ``hvac_m``, ``deh_m``,
-    ``econ_flow_m3h``, ``erv_flow_m3h``, ``co2_sp``) are carried by
-    C1 and consumed once the device parameter hooks land (C2b).
+    device-level commands (``led_dim``, ``hvac_m``, ``hvac_flow_m3h``,
+    ``deh_m``, ``deh_flow_m3h``, ``econ_flow_m3h``, ``erv_flow_m3h``,
+    ``co2_sp``) are carried by C1 and consumed once the device
+    parameter hooks land (C2b).  ``hvac_m``/``deh_m`` are pure
+    compressor-speed commands; the ``*_flow_m3h`` fields command fan
+    airflow independently (F3 fan decoupling) and are clamped to the
+    configured design flow at the consumption site.
     """
 
     led_on: Optional[bool] = None
@@ -36,7 +40,9 @@ class ZoneAction:
     T_heat_sp: Optional[float] = None
     RH_sp: Optional[float] = None
     hvac_m: Optional[float] = None
+    hvac_flow_m3h: Optional[float] = None
     deh_m: Optional[float] = None
+    deh_flow_m3h: Optional[float] = None
     econ_override: Optional[bool] = None
     econ_flow_m3h: Optional[float] = None
     erv_flow_m3h: Optional[float] = None
@@ -172,8 +178,10 @@ CONTROL_FIELDS: Dict[str, ControlField] = {
     "T_sp": ControlField("T_sp", 0, "setpoints.T_light/setpoints.T_dark", ("T_light", "T_dark")),
     "T_heat_sp": ControlField("T_heat_sp", 0, "setpoints.T_heat", ("T_heat",)),
     "RH_sp": ControlField("RH_sp", 0, "setpoints.RH/setpoints.RH_dark", ("RH", "RH_dark")),
-    "hvac_m": ControlField("hvac_m", 0, "HVAC modulation (auto)", ()),
-    "deh_m": ControlField("deh_m", 0, "DEH modulation (auto)", ()),
+    "hvac_m": ControlField("hvac_m", 0, "HVAC compressor modulation (auto)", ()),
+    "hvac_flow_m3h": ControlField("hvac_flow_m3h", 0, "HVAC fan airflow (auto)", ()),
+    "deh_m": ControlField("deh_m", 0, "DEH compressor modulation (auto)", ()),
+    "deh_flow_m3h": ControlField("deh_flow_m3h", 0, "DEH fan airflow (auto)", ()),
     "econ_override": ControlField("econ_override", 0, "economizer auto state", ()),
     "econ_flow_m3h": ControlField("econ_flow_m3h", 0, "economizer auto flow", ()),
     "erv_flow_m3h": ControlField("erv_flow_m3h", 0, "ERV ventilation auto flow", ()),

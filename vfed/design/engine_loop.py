@@ -477,6 +477,22 @@ def run_hourly_loop(
             # C2b: hvac_m replaces the compressor modulation AFTER the
             # state machine (hysteresis/min_on/min_off still apply); None
             # keeps the legacy self-modulated path.
+            # F3: hvac_flow_m3h commands fan airflow independently of the
+            # compressor (decoupled control).  The m3/h command is
+            # clamped to the configured design flow and converted to a
+            # fraction; None keeps the bound default inside the device.
+            _hvac_flow_frac = None
+            if zone_eff is not None and zone_eff.hvac_flow_m3h is not None:
+                if hvac.flow_design_m3h is None:
+                    raise RuntimeError(
+                        "policy commanded hvac_flow_m3h but the project sets "
+                        "no hvac.hvac_flow_m3h design flow; configure "
+                        "hvac.hvac_flow_m3h to enable HVAC fan control"
+                    )
+                _ov_flow = min(
+                    max(zone_eff.hvac_flow_m3h, 0.0), hvac.flow_design_m3h
+                )
+                _hvac_flow_frac = _ov_flow / hvac.flow_design_m3h
             hv = hvac.step(
                 T_z,
                 RH_z,
@@ -486,6 +502,7 @@ def run_hourly_loop(
                 T_heat_setpoint=T_heat_sp,
                 W_ext=W_ext,
                 m_override=(zone_eff.hvac_m if zone_eff is not None else None),
+                flow_fraction_override=_hvac_flow_frac,
             )
 
             # C1: one RH_sp local feeds BOTH the dehumidifier setpoint
@@ -496,12 +513,27 @@ def run_hourly_loop(
             # bit-identically.  Precedence: policy RH_sp > config RH_dark
             # (dark only) > RH.  deh_m replaces the DEH modulation after
             # the state machine; None keeps the legacy path.
+            # F3: deh_flow_m3h commands the DEH fan airflow independently
+            # of the compressor; clamp-to-design and fraction conversion
+            # mirror the HVAC wiring above.
             RH_sp = p.setpoints.RH
             if not light_now and p.setpoints.RH_dark is not None:
                 RH_sp = p.setpoints.RH_dark
             if zone_eff is not None and zone_eff.RH_sp is not None:
                 RH_sp = zone_eff.RH_sp
 
+            _deh_flow_frac = None
+            if zone_eff is not None and zone_eff.deh_flow_m3h is not None:
+                if deh.flow_design_m3h is None:
+                    raise RuntimeError(
+                        "policy commanded deh_flow_m3h but the project sets "
+                        "no deh.deh_flow_m3h design flow; configure "
+                        "deh.deh_flow_m3h to enable DEH fan control"
+                    )
+                _ov_flow = min(
+                    max(zone_eff.deh_flow_m3h, 0.0), deh.flow_design_m3h
+                )
+                _deh_flow_frac = _ov_flow / deh.flow_design_m3h
             dh = deh.step(
                 T_z,
                 RH_z,
@@ -510,6 +542,7 @@ def run_hourly_loop(
                 deh_setpoint=RH_sp,
                 is_light=light_now,
                 m_override=(zone_eff.deh_m if zone_eff is not None else None),
+                flow_fraction_override=_deh_flow_frac,
             )
 
             # P0-4 full-load observation (read-only on device outputs).

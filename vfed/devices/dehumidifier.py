@@ -119,6 +119,13 @@ DEH_CONTROL_MODES = ("vfd", "on_off")
 _SMER_SPEED_B0, _SMER_SPEED_B1, _SMER_SPEED_B2 = 0.30, 1.0467, -0.3467
 _DEH_SPEED_M_MIN = 0.2  # compressor turndown (lowest continuous speed)
 
+# F2 (DEH-B): rated single-pass coil bypass factor for the flow-coupled
+# water-removal correction.  Same 4-row DX coil anchor as DynamicSHR.BF
+# (0.10-0.20, vfed/physics/shr.py): at the rated airflow the single-pass
+# removal efficiency is 1 - BF = 0.85.  Device-layer constant per the C2b
+# ruling that physics protection stays at the device layer.
+_BF_RATED = 0.15
+
 # R33 (B10): operating-condition SMER correction, anchored to the DOE 10 CFR
 # 430 Appendix X1 dehumidifier test condition 26.7 C (80 F) / 60 % RH.  W_nom
 # is computed with the same bundled Magnus-formula psychrometrics the engine
@@ -245,6 +252,8 @@ class DEHDevice:
         # Minimum electrical power while the unit is commanded ON (W).  Some
         # identified units never drop below a standby/minimum draw; 0 disables.
         floor_w: float = 0.0,
+        flow_m3h: Optional[float] = None,  # F1: design airflow (m3/h); None = legacy constant-fan branch
+        fan_power_law: str = "linear",  # F1: "linear" (EC, P ~ f) or "cube" (fan laws, P ~ f^3)
     ):
         if control not in DEH_CONTROL_MODES:
             raise ValueError(
@@ -267,6 +276,16 @@ class DEHDevice:
         self.smer_curve = smer_curve
         self.smer_map = smer_map
         self.fan_power_w = fan_power_w
+        # F1 fan-airflow (decoupled): a None design flow keeps the legacy
+        # constant-fan branch (bit-identical); validation is fail-fast.
+        if fan_power_law not in ("linear", "cube"):
+            raise ValueError(
+                f"fan_power_law must be 'linear' or 'cube', got {fan_power_law!r}"
+            )
+        if flow_m3h is not None and flow_m3h <= 0.0:
+            raise ValueError(f"flow_m3h must be > 0 (m3/h) when set, got {flow_m3h}")
+        self.flow_design_m3h = flow_m3h
+        self.fan_power_law = fan_power_law
         self.mod_band_rh = mod_band_rh
         self.control = control
         # Identified map mode: parse + fail-fast validate the commissioning
@@ -416,6 +435,7 @@ class DEHDevice:
         dt: float = 60.0,
         deh_setpoint: float = 60.0,
         is_light: bool = True,
+        flow_fraction_override: Optional[float] = None,  # F1: decoupled fan flow fraction [0,1]; None = bound default (f = m)
         m_override: Optional[float] = None,
         #   C2 runtime modulation override (wired into the hourly loop by
         #   C2b): None = legacy path; a non-None value is clamped to [0, 1]
@@ -482,6 +502,31 @@ class DEHDevice:
         if m_override is not None:
             mod = min(max(m_override, 0.0), 1.0)
 
+        # F1 fan-airflow (decoupled): resolve the effective flow fraction and
+        # fan electric power.  Legacy (no design flow) keeps the constant
+        # fan_power_w and rejects an override; with a design flow the bound
+        # default follows the compressor (f = m) and an override decouples
+        # the fan completely.  The fan law applies in ALL modes (stock and
+        # setpoint_modulation): the fan is a physical component.
+        if flow_fraction_override is not None and self.flow_design_m3h is None:
+            raise ValueError(
+                "flow_fraction_override requires a configured design airflow "
+                "(deh.deh_flow_m3h)"
+            )
+        if self.flow_design_m3h is None:
+            f_flow = None
+            fan_w = self.fan_power_w
+        else:
+            if flow_fraction_override is not None:
+                f_flow = min(max(flow_fraction_override, 0.0), 1.0)
+            else:
+                f_flow = mod if mod > 0.0 else 0.0
+            if self.fan_power_law == "cube":
+                fan_w = self.fan_power_w * f_flow * f_flow * f_flow
+            else:
+                fan_w = self.fan_power_w * f_flow
+        fan_only = f_flow is not None and f_flow > 0.0 and mod <= 0.0
+
         Q_sens_target, M_target, P_elec = 0.0, 0.0, 0.0
         s_dh = 0.0
         latent_cop = 0.0
@@ -520,7 +565,7 @@ class DEHDevice:
                 s_dh = self._map_modulation(deh_setpoint, RH_z, is_light)
                 P_comp = P_full * s_dh
                 m_dh = self.smer * P_comp / 3.6e6
-                P_elec = max(P_comp + self.fan_power_w, self.floor_w)
+                P_elec = max(P_comp + fan_w, self.floor_w)
                 Q_sens_target = P_elec
             else:
                 s_dh = mod
@@ -541,10 +586,29 @@ class DEHDevice:
                 # condenser term exactly cancels the engine's evaporative sink
                 # (engine L_v = latent_heat_vaporization(T_z)*1000) — the closure
                 # gap is identically zero at every temperature (no fixed h_fg).
-                P_elec = P_comp + self.fan_power_w
+                P_elec = P_comp + fan_w
                 # Fan motor + air friction heat is released into the room airflow
                 # (dehumidifier exhausts into the same space).
-                Q_sens_target = P_comp + self.fan_power_w
+                Q_sens_target = P_comp + fan_w
+                # F2 (DEH-B): flow-coupled water removal.  A bypass-factor
+                # frame (same NTU anchor as the HVAC D5-A coupling) gives
+                # single-pass removal eta(f) = 1 - _BF_RATED**(1/f), and the
+                # processed-air mass scales with f, so
+                #   WR(f)/WR(1) = f * (1 - BF**(1/f)) / (1 - BF),
+                # monotone <= 1 on (0, 1] and exactly 1.0 at f = 1 (the
+                # _DEH_SPEED_M_MIN floor bounds the exponent).  Legacy
+                # devices (no design flow) skip this entirely.
+                if f_flow is not None:
+                    f_proc = max(f_flow, _DEH_SPEED_M_MIN)
+                    if f_proc >= 1.0:
+                        wr_flow = 1.0
+                    else:
+                        wr_flow = (
+                            f_proc * (1.0 - _BF_RATED ** (1.0 / f_proc))
+                            / (1.0 - _BF_RATED)
+                        )
+                        wr_flow = min(1.0, max(0.0, wr_flow))
+                    m_dh *= wr_flow
             M_target = m_dh
             # Latent COP for reporting (P2-10): condensation power per unit of
             # compressor input (fan excluded) — renamed from the misleading
@@ -552,6 +616,12 @@ class DEHDevice:
             # No longer constant: SMER falls with m, so latent_cop falls too
             # (and with W_z when smer_curve is on — R33).
             latent_cop = m_dh * L_v / max(P_comp, 1e-6)
+        elif fan_only:
+            # F1 fan-only circulation: the compressor is idle and the policy
+            # commanded airflow.  All fan power becomes room sensible heat
+            # (through the tau_q lag); there is no moisture removal.
+            Q_sens_target = fan_w
+            P_elec = fan_w
 
         # Energy-self-consistent transient (P2-6): Q_act is DERIVED from M_act,
         #   Q_act = M_act * L_v + Q_sens_act
@@ -570,7 +640,7 @@ class DEHDevice:
         return {
             "Q_DH_W": Q_act,
             "M_deh_kgs": M_act,
-            "P_elec_W": P_elec if mod > 0.0 else 0.0,
+            "P_elec_W": P_elec if (mod > 0.0 or fan_only) else 0.0,
             "is_on": bool(mod > 0.0),
             "mod": mod,
             "S_DH": s_dh,
@@ -579,6 +649,10 @@ class DEHDevice:
             "smer_air_mod": smer_air,  # R33: air-side factor (1.0 when curve off)
             "wr_map_mod": wr_map,  # R34: E+ capacity factor (1.0 when map off)
             "ef_map_mod": ef_map,  # R34: E+ energy-factor factor (1.0 when map off)
+            # F1 fan-airflow reporting: effective flow fraction (None on the
+            # legacy constant-fan path) and the resolved fan electric power.
+            "flow_fraction": f_flow,
+            "fan_w": fan_w,
         }
 
 

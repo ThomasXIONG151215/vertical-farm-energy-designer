@@ -16,7 +16,11 @@ import logging
 from dataclasses import dataclass, field
 from typing import Dict, Optional
 
-from ..physics.psychrometrics import latent_heat_vaporization, saturation_humidity
+from ..physics.psychrometrics import (
+    latent_heat_vaporization,
+    moist_air_density,
+    saturation_humidity,
+)
 from ..physics.shr import DynamicSHR
 from .compressor import CompressorState
 from .lag import FirstOrderLag
@@ -229,6 +233,8 @@ class HVACDevice:
         #   (DOE-2.1E timed threshold; typical 4-7 C).
         defrost_interval_min: float = 90.0,  # timed cycle interval (min)
         defrost_duration_min: float = 5.0,  # timed defrost duration (min)
+        flow_m3h: Optional[float] = None,  # F1: design airflow (m3/h); None = legacy constant-fan branch
+        fan_power_law: str = "linear",  # F1: "linear" (EC, P ~ f) or "cube" (fan laws, P ~ f^3)
     ):
         if defrost not in _DEFROST_MODES:
             raise ValueError(f"defrost must be one of {'|'.join(_DEFROST_MODES)}, got {defrost!r}")
@@ -263,6 +269,10 @@ class HVACDevice:
             if coil_condense_max_kgs > 0.0
             else _COIL_CONDENSE_K * self.P_rated
         )
+        # F2: remember whether the condensate cap is the auto heuristic
+        # (P_rated-proportional) so the transport-limited cap can replace it
+        # only when a design airflow is configured.
+        self._coil_cap_auto = coil_condense_max_kgs <= 0.0
         self.mod_band_c = mod_band_c
         self.speed_curve = speed_curve
         self.crankcase_heat_w = max(0.0, crankcase_heat_w)
@@ -270,6 +280,16 @@ class HVACDevice:
         self.defrost_threshold_c = defrost_threshold_c
         self._defrost_interval_s = defrost_interval_min * 60.0
         self._defrost_duration_s = defrost_duration_min * 60.0
+        # F1 fan-airflow (decoupled): a None design flow keeps the legacy
+        # constant-fan branch (bit-identical); validation is fail-fast.
+        if fan_power_law not in ("linear", "cube"):
+            raise ValueError(
+                f"fan_power_law must be 'linear' or 'cube', got {fan_power_law!r}"
+            )
+        if flow_m3h is not None and flow_m3h <= 0.0:
+            raise ValueError(f"flow_m3h must be > 0 (m3/h) when set, got {flow_m3h}")
+        self.flow_design_m3h = flow_m3h
+        self.fan_power_law = fan_power_law
         # R34/H3 defrost state (timed event scheduler + energy metering).
         self._t_frost_run_s = 0.0  # heating seconds under the threshold
         self._defrost_remaining_s = 0.0  # >0 while inside a timed event
@@ -338,6 +358,7 @@ class HVACDevice:
         dt: float,
         Q_machine: float,
         P_machine: float,
+        fan_w: float,
     ):
         """R34/H3: one heat-pump heating substep under frost conditions.
 
@@ -346,7 +367,7 @@ class HVACDevice:
         ``(Q_target, P_elec, defrost_frac)``; the fan terms are added here
         because a timed event stops the indoor fan with the delivery.
         """
-        fan = self.comp.fan_power_w
+        fan = fan_w  # F1: resolved fan power (identical to fan_power_w on the legacy path)
         if self.defrost == "timed":
             if self._defrost_remaining_s > 0.0:
                 # Inside an event: heating COP x 0 over the event share of
@@ -454,6 +475,7 @@ class HVACDevice:
         W_ext: Optional[float] = None,
         #   R34/H3: outdoor humidity ratio (kg/kg); consumed by the
         #   on_demand defrost factors only (ignored on the default path).
+        flow_fraction_override: Optional[float] = None,  # F1: decoupled fan flow fraction [0,1]; None = bound default (f = m)
         m_override: Optional[float] = None,
         #   C2 runtime modulation override (wired into the hourly loop by
         #   C2b): None = legacy path; a non-None value is clamped to [0, 1]
@@ -497,6 +519,30 @@ class HVACDevice:
         if m_override is not None:
             mod = min(max(m_override, 0.0), 1.0)
 
+        # F1 fan-airflow (decoupled): resolve the effective flow fraction and
+        # fan electric power.  Three paths: legacy (no design flow -> the fan
+        # stays the constant fan_power_w and an override is rejected),
+        # bound default (f follows the compressor modulation), and decoupled
+        # override (f clamped to [0, 1], independent of the compressor).
+        if flow_fraction_override is not None and self.flow_design_m3h is None:
+            raise ValueError(
+                "flow_fraction_override requires a configured design airflow "
+                "(hvac.hvac_flow_m3h)"
+            )
+        if self.flow_design_m3h is None:
+            f_flow = None
+            fan_w = self.comp.fan_power_w
+        else:
+            if flow_fraction_override is not None:
+                f_flow = min(max(flow_fraction_override, 0.0), 1.0)
+            else:
+                f_flow = mod if mod > 0.0 else 0.0
+            if self.fan_power_law == "cube":
+                fan_w = self.comp.fan_power_w * f_flow * f_flow * f_flow
+            else:
+                fan_w = self.comp.fan_power_w * f_flow
+        fan_only = f_flow is not None and f_flow > 0.0 and mod <= 0.0
+
         Q_target, M_target, P_elec = 0.0, 0.0, 0.0
         cop = self.cop(T_ext, T_z)
         shr = 1.0
@@ -511,8 +557,22 @@ class HVACDevice:
             cap = self._cap_speed_mod(mod)
             eir = self._eir_speed_mod(mod)
             Q_total = self.P_rated * cop * cap
-            P_elec = self.P_rated * cap * eir + self.comp.fan_power_w
-            shr = self.shr.calc_shr_fallback(T_return=T_z, RH_return=RH_z, T_setpoint=T_setpoint)
+            P_elec = self.P_rated * cap * eir + fan_w
+            # F2 (D5-A): flow-coupled bypass factor.  Lower airflow means
+            # longer coil contact -> smaller bypass factor; the Modelica
+            # Buildings DX coil uses BF = exp(-NTU) with NTU ~ UA/(m_dot*cp),
+            # giving BF_eff = BF_nom ** (1/f) at fixed coil UA.  The DX
+            # low-airflow safety floor (_SPEED_M_MIN) bounds the exponent;
+            # t_coil_drop stays a config constant (D5-A ruling).  f = 1
+            # skips the pow so the rated path is bit-identical.
+            if f_flow is not None and mod > 0.0:
+                f_proc = max(f_flow, _SPEED_M_MIN)
+                bf_eff = self.shr.BF if f_proc >= 1.0 else self.shr.BF ** (1.0 / f_proc)
+            else:
+                bf_eff = None
+            shr = self.shr.calc_shr_fallback(
+                T_return=T_z, RH_return=RH_z, T_setpoint=T_setpoint, bf=bf_eff
+            )
             # P4-1 (BLOCKING): humidity-protection guard (below the guard RH
             # the coil stops condensing, so a humidity-blind AC cannot over-
             # dry the room) + physical coil condensate-rate bound (capped by
@@ -530,14 +590,25 @@ class HVACDevice:
             # and its condensation heat is rejected at the outdoor condenser
             # (T_cond = T_ext).  Counting Q_lat in Q_target as well would
             # double-count the latent removal in the room enthalpy balance.
-            Q_target = -(shr * Q_total - self.comp.fan_power_w)
+            Q_target = -(shr * Q_total - fan_w)
             # MINOR-7 (D): latent heat evaluated at the coil supply-air
             # temperature (T_setpoint - t_coil_drop, same convention as the
             # DynamicSHR fallback) so M_target shares one L_v source with the
             # room enthalpy balance.
             T_supply = T_setpoint - self.shr.t_coil_drop
+            coil_cap = self.m_coil_max_kgs
+            if f_flow is not None and self._coil_cap_auto:
+                # F2: transport-limited condensate cap (m_da * dW) replaces
+                # the P_rated-proportional heuristic when a design airflow is
+                # configured and the user set no explicit coil_condense_max.
+                # The bound shares the BF-ADP chain of the SHR split at the
+                # SAME effective bypass factor (air-side transport limit).
+                dW_tr, W_ret = self.shr.condensate_transport(T_z, RH_z, T_supply, bf=bf_eff)
+                rho = moist_air_density(T_z, W_ret, self.shr.P_atm)
+                m_da = rho / (1.0 + W_ret) * (self.flow_design_m3h * f_proc / 3600.0)
+                coil_cap = m_da * dW_tr
             M_target = min(
-                Q_lat / (latent_heat_vaporization(T_supply) * 1000.0), self.m_coil_max_kgs
+                Q_lat / (latent_heat_vaporization(T_supply) * 1000.0), coil_cap
             )
         elif mod > 0.0 and mode == "heat":
             if self.heat_mode == "heat_pump":
@@ -555,18 +626,24 @@ class HVACDevice:
                 # derating engages only for heat-pump heating below the
                 # threshold and only when the switch is on.
                 if self.defrost == "off" or T_ext >= self.defrost_threshold_c:
-                    Q_target = Q_machine + self.comp.fan_power_w
-                    P_elec = P_machine + self.comp.fan_power_w
+                    Q_target = Q_machine + fan_w
+                    P_elec = P_machine + fan_w
                 else:
                     Q_target, P_elec, defrost_frac = self._defrost_heat_step(
-                        T_ext, W_ext, dt, Q_machine, P_machine
+                        T_ext, W_ext, dt, Q_machine, P_machine, fan_w
                     )
             else:
                 # Resistive: no compressor COP curve — power follows the VFD
                 # modulation m linearly, COP = 1.
-                P_elec = self.P_rated_heat * mod + self.comp.fan_power_w
+                P_elec = self.P_rated_heat * mod + fan_w
                 Q_target = P_elec
             M_target = 0.0
+        elif fan_only:
+            # F1 fan-only circulation: the compressor is idle and the policy
+            # commanded airflow.  All fan power becomes room sensible heat;
+            # there is no latent action and no compressor draw.
+            Q_target = fan_w
+            P_elec = fan_w
 
         # R34/H2: crankcase heater runs while the compressor is OFF — a
         # constant parasitic draw counted in HVAC electricity AND as a room
@@ -581,7 +658,7 @@ class HVACDevice:
         M_act = self.lag_m.step(M_target, dt)
         if q_crank != 0.0:
             Q_act = Q_act + q_crank
-        P_out = P_elec if mod > 0.0 else 0.0
+        P_out = P_elec if (mod > 0.0 or fan_only) else 0.0
         if q_crank != 0.0:
             P_out = P_out + q_crank
         return {
@@ -597,6 +674,10 @@ class HVACDevice:
             # a timed event, the DOE-2.1E t_frac under on_demand, else 0.0).
             "defrosting": defrost_frac > 0.0,
             "defrost_frac": defrost_frac,
+            # F1 fan-airflow reporting: effective flow fraction (None on the
+            # legacy constant-fan path) and the resolved fan electric power.
+            "flow_fraction": f_flow,
+            "fan_w": fan_w,
         }
 
 

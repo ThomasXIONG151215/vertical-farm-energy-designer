@@ -633,6 +633,11 @@ class HVACConfig:
     min_on_s: float = 180.0  # anti-short-cycle min compressor run time (s); typical 120-300
     min_off_s: float = 180.0  # anti-short-cycle min compressor stop time (s); typical 120-300
     fan_power_w: float = 70.0  # indoor fan power (W): counted while compressor runs, fan heat stays in room; typical 40-150
+    # F1 fan-airflow (decoupled control): design airflow (m3/h).  None keeps
+    # the legacy constant-fan branch (bit-identical); a value activates the
+    # flow-fraction path (fan power law + F2 process couplings).
+    hvac_flow_m3h: Optional[float] = None
+    fan_power_law: str = "linear"  # "linear" (EC motor, P ~ f) or "cube" (fan laws, P ~ f^3)
     shr_BF: float = 0.15
     #   Coil bypass factor [0, 1) — BF-ADP SHR model (physics/shr.py):
     #   W_out = BF·W_in + (1−BF)·W_sat(T_adp); higher = less coil contact =
@@ -701,6 +706,18 @@ class HVACConfig:
     )
     safety_factor: float = 1.2  # sizing margin multiplier on the computed P_rated; typical 1.1-1.3
     capital: CapitalCostConfig = field(default_factory=CapitalCostConfig)
+
+    def __post_init__(self) -> None:
+        # F1 fan-airflow contract: fail-fast on the two new fields (defaults
+        # pass trivially, so every legacy config stays untouched).
+        if self.fan_power_law not in ("linear", "cube"):
+            raise ValueError(
+                f"hvac.fan_power_law must be 'linear' or 'cube', got {self.fan_power_law!r}"
+            )
+        if self.hvac_flow_m3h is not None and self.hvac_flow_m3h <= 0.0:
+            raise ValueError(
+                f"hvac.hvac_flow_m3h must be > 0 (m3/h) when set, got {self.hvac_flow_m3h}"
+            )
 
 
 @dataclass
@@ -787,6 +804,11 @@ class DEHConfig:
     fan_power_w: float = (
         40.0  # fan power (W); metered OUTSIDE smer (P2-5), fan heat stays in room; ≈2% of full load
     )
+    # F1 fan-airflow (decoupled control): design airflow (m3/h).  None keeps
+    # the legacy constant-fan branch (bit-identical); a value activates the
+    # flow-fraction path (fan power law; F2 removal correction is stock-only).
+    deh_flow_m3h: Optional[float] = None
+    fan_power_law: str = "linear"  # "linear" (EC motor, P ~ f) or "cube" (fan laws, P ~ f^3)
     tau_q: float = (
         90.0  # first-order lag of sensible heat output (s, coil thermal inertia); typical 30-120
     )
@@ -796,6 +818,18 @@ class DEHConfig:
     )
     safety_factor: float = 1.2  # sizing margin multiplier on the computed P_ref_w; typical 1.1-1.3
     capital: CapitalCostConfig = field(default_factory=CapitalCostConfig)
+
+    def __post_init__(self) -> None:
+        # F1 fan-airflow contract: fail-fast on the two new fields (defaults
+        # pass trivially, so every legacy config stays untouched).
+        if self.fan_power_law not in ("linear", "cube"):
+            raise ValueError(
+                f"deh.fan_power_law must be 'linear' or 'cube', got {self.fan_power_law!r}"
+            )
+        if self.deh_flow_m3h is not None and self.deh_flow_m3h <= 0.0:
+            raise ValueError(
+                f"deh.deh_flow_m3h must be > 0 (m3/h) when set, got {self.deh_flow_m3h}"
+            )
 
 
 @dataclass
