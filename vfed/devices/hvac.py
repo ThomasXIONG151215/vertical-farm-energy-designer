@@ -234,7 +234,15 @@ class HVACDevice:
         defrost_interval_min: float = 90.0,  # timed cycle interval (min)
         defrost_duration_min: float = 5.0,  # timed defrost duration (min)
         flow_m3h: Optional[float] = None,  # F1: design airflow (m3/h); None = legacy constant-fan branch
-        fan_power_law: str = "linear",  # F1: "linear" (EC, P ~ f) or "cube" (fan laws, P ~ f^3)
+        fan_power_law: str = "linear",  # F1: "linear" (EC, P ~ f), "cube" (P ~ f^3) or "poly" (user curve)
+        # A1: part-load power-fraction polynomial (c0 + c1*f + c2*f^2 + ...);
+        # required when fan_power_law="poly"; must evaluate to ~1.0 at f = 1.
+        fan_power_poly: Optional[tuple] = None,
+        # B2 evaporator-film re-evaporation (off by default; "constant" mode
+        # requires both film parameters, fail-fast at construction).
+        evaporation: str = "off",
+        evap_rate_kgs: float = 0.0,
+        evap_film_fraction: float = 0.0,
     ):
         if defrost not in _DEFROST_MODES:
             raise ValueError(f"defrost must be one of {'|'.join(_DEFROST_MODES)}, got {defrost!r}")
@@ -282,14 +290,51 @@ class HVACDevice:
         self._defrost_duration_s = defrost_duration_min * 60.0
         # F1 fan-airflow (decoupled): a None design flow keeps the legacy
         # constant-fan branch (bit-identical); validation is fail-fast.
-        if fan_power_law not in ("linear", "cube"):
+        if fan_power_law not in ("linear", "cube", "poly"):
             raise ValueError(
-                f"fan_power_law must be 'linear' or 'cube', got {fan_power_law!r}"
+                f"fan_power_law must be 'linear', 'cube' or 'poly', got {fan_power_law!r}"
             )
         if flow_m3h is not None and flow_m3h <= 0.0:
             raise ValueError(f"flow_m3h must be > 0 (m3/h) when set, got {flow_m3h}")
+        # A1: E+ Fan:VariableVolume-style user power curve — validate and
+        # normalise to a tuple (defensive against list input).
+        if fan_power_poly is not None and fan_power_law != "poly":
+            raise ValueError(
+                "fan_power_poly is only consumed when fan_power_law='poly'"
+            )
+        if fan_power_law == "poly":
+            _poly = tuple(fan_power_poly or ())
+            if not _poly:
+                raise ValueError(
+                    "fan_power_law='poly' requires fan_power_poly coefficients"
+                )
+            _sum = sum(_poly)  # poly(1.0)
+            if not (0.95 <= _sum <= 1.05):
+                raise ValueError(
+                    f"fan_power_poly must evaluate to ~1.0 at full flow (got {_sum:.4f}); "
+                    "fan_power_w is the design power at the design airflow"
+                )
+            fan_power_poly = _poly
         self.flow_design_m3h = flow_m3h
         self.fan_power_law = fan_power_law
+        self.fan_power_poly = fan_power_poly
+        # B2 evaporation gate (defrost-style: validate at the device layer too,
+        # programmatic construction must not bypass the config contract).
+        if evaporation not in ("off", "constant"):
+            raise ValueError(
+                f"evaporation must be 'off' or 'constant', got {evaporation!r}"
+            )
+        if evaporation == "constant":
+            if evap_rate_kgs <= 0.0:
+                raise ValueError("evaporation='constant' requires evap_rate_kgs > 0 (kg/s)")
+            if not (0.0 < evap_film_fraction <= 1.0):
+                raise ValueError(
+                    "evap_film_fraction must be in (0, 1] when evaporation='constant'"
+                )
+        self.evaporation = evaporation
+        self.evap_rate_kgs = evap_rate_kgs
+        self.evap_film_fraction = evap_film_fraction
+        self._film_kg = 0.0
         # R34/H3 defrost state (timed event scheduler + energy metering).
         self._t_frost_run_s = 0.0  # heating seconds under the threshold
         self._defrost_remaining_s = 0.0  # >0 while inside a timed event
@@ -539,6 +584,13 @@ class HVACDevice:
                 f_flow = mod if mod > 0.0 else 0.0
             if self.fan_power_law == "cube":
                 fan_w = self.comp.fan_power_w * f_flow * f_flow * f_flow
+            elif self.fan_power_law == "poly":
+                # A1: E+ Fan:VariableVolume-style user power-fraction curve,
+                # P = fan_power_w * poly(f) (Horner); negative fits clamp to 0 W.
+                frac = 0.0
+                for _c in reversed(self.fan_power_poly):
+                    frac = frac * f_flow + _c
+                fan_w = self.comp.fan_power_w * max(frac, 0.0)
             else:
                 fan_w = self.comp.fan_power_w * f_flow
         fan_only = f_flow is not None and f_flow > 0.0 and mod <= 0.0
@@ -656,6 +708,24 @@ class HVACDevice:
 
         Q_act = self.lag_q.step(Q_target, dt)
         M_act = self.lag_m.step(M_target, dt)
+        # B2 evaporator-film re-evaporation (Modelica Buildings DXSystems
+        # Evaporation-style phantom latent load; docs/planning/future-upgrades/
+        # 04-evaporation-model.md).  While running, a user-set fraction of the
+        # lagged condensate stays on the coil as a film; while stopped, that
+        # film evaporates at a constant user-supplied rate (no public
+        # coefficient -> explicit config) and the latent heat is drawn from
+        # the room air.  The film itself is the inertia, so the evaporated
+        # moisture bypasses the tau_m lag.  v1 ignores airflow ("coupled" tier
+        # is future work).  Default "off" never enters this block (zero drift).
+        m_evap = 0.0
+        if self.evaporation == "constant":
+            if mod > 0.0:
+                self._film_kg += self.evap_film_fraction * M_act * dt
+            elif self._film_kg > 0.0:
+                m_evap = min(self.evap_rate_kgs * dt, self._film_kg) / dt
+                self._film_kg -= m_evap * dt
+                M_act -= m_evap
+                Q_act -= m_evap * latent_heat_vaporization(T_z) * 1000.0
         if q_crank != 0.0:
             Q_act = Q_act + q_crank
         P_out = P_elec if (mod > 0.0 or fan_only) else 0.0
@@ -678,6 +748,10 @@ class HVACDevice:
             # legacy constant-fan path) and the resolved fan electric power.
             "flow_fraction": f_flow,
             "fan_w": fan_w,
+            # B2 evaporation reporting: current evaporation rate and the
+            # retained coil-film mass (both 0.0 on the default off path).
+            "evap_kgs": m_evap,
+            "film_kg": self._film_kg,
         }
 
 

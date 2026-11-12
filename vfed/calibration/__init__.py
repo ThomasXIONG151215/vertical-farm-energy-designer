@@ -26,6 +26,34 @@ from .identifiability import analyze_signature
 from .fit_scalar import fit_c_rad_phot, golden_section, run_growth_series
 from .result import CalibrationMetrics, CalibrationResult
 
+# C1: device-curve calibration (fan power poly / DEH poly_e surface /
+# setpoint lookup) -- same four-layer skeleton, second parameter domain.
+from .csv_adapter import CANONICAL_COLUMNS, DeviceCurveData, load_device_csv
+from .device_signature import (
+    CURVE_DEH_POLY_E,
+    CURVE_DEH_SETPOINT,
+    CURVE_FAN_DEH,
+    CURVE_FAN_HVAC,
+    DEVICE_CURVES,
+    DeviceDataSignature,
+    DeviceIdentifiabilityReport,
+    analyze_device_signature,
+    signature_from_data,
+)
+from .curve_fit import (
+    CurveFitResult,
+    fit_deh_poly_e,
+    fit_fan_power_poly,
+    fit_setpoint_lookup,
+)
+from .curve_store import (
+    DEFAULT_CURVES_DIR,
+    list_fitted_curves,
+    load_curve_file,
+    overlay_dict,
+    save_fitted_curve,
+)
+
 __all__ = [
     "AssessmentStatus",
     "ClimateSeries",
@@ -43,4 +71,26 @@ __all__ = [
     "run_growth_series",
     "CalibrationMetrics",
     "CalibrationResult",
+    # C1 device-curve calibration
+    "CANONICAL_COLUMNS",
+    "DeviceCurveData",
+    "load_device_csv",
+    "CURVE_DEH_POLY_E",
+    "CURVE_DEH_SETPOINT",
+    "CURVE_FAN_DEH",
+    "CURVE_FAN_HVAC",
+    "DEVICE_CURVES",
+    "DeviceDataSignature",
+    "DeviceIdentifiabilityReport",
+    "analyze_device_signature",
+    "signature_from_data",
+    "CurveFitResult",
+    "fit_deh_poly_e",
+    "fit_fan_power_poly",
+    "fit_setpoint_lookup",
+    "DEFAULT_CURVES_DIR",
+    "list_fitted_curves",
+    "load_curve_file",
+    "overlay_dict",
+    "save_fitted_curve",
 ]

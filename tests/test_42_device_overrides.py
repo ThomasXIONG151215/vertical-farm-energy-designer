@@ -19,11 +19,12 @@ ways: effective value, clamping, and None == legacy call (exact equality).
 
 import pytest
 
-from vfed.design.project import HARD_LIMITS, PARAM_PATH_MAP, DesignProject
+from vfed.design.project import HARD_LIMITS, PARAM_PATH_MAP, DEHConfig, DesignProject, HVACConfig
 from vfed.devices.dehumidifier import DEHDevice
 from vfed.devices.hvac import HVACDevice
 from vfed.devices.led import LEDDevice
 from vfed.physics.envelope import Envelope
+from vfed.physics.psychrometrics import latent_heat_vaporization
 
 
 # ── LED dimming override ──────────────────────────────────────────────
@@ -240,8 +241,8 @@ def test_T_heat_RH_dark_registered_in_tables():
 # fan-only circulation mode).
 
 
-def hvac_fan(flow: float = 800.0, law: str = "linear", fan_w: float = 100.0) -> HVACDevice:
-    return HVACDevice(fan_power_w=fan_w, flow_m3h=flow, fan_power_law=law)
+def hvac_fan(flow: float = 800.0, law: str = "linear", fan_w: float = 100.0, poly=None) -> HVACDevice:
+    return HVACDevice(fan_power_w=fan_w, flow_m3h=flow, fan_power_law=law, fan_power_poly=poly)
 
 
 def test_hvac_flow_override_requires_design_flow():
@@ -301,10 +302,10 @@ def test_hvac_fan_contract_fail_fast():
         HVACDevice(flow_m3h=-5.0)
 
 
-def deh_fan(flow: float = 400.0, law: str = "linear", fan_w: float = 50.0) -> DEHDevice:
+def deh_fan(flow: float = 400.0, law: str = "linear", fan_w: float = 50.0, poly=None) -> DEHDevice:
     return DEHDevice(
         control="on_off", P_ref_w=2000.0, smer=2.0, fan_power_w=fan_w,
-        flow_m3h=flow, fan_power_law=law,
+        flow_m3h=flow, fan_power_law=law, fan_power_poly=poly,
     )
 
 
@@ -503,3 +504,204 @@ def test_deh_legacy_m_identity_with_f1_flow():
     rl = leg.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
     rf = fan_dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0, flow_fraction_override=1.0)
     assert rf["M_deh_kgs"] == rl["M_deh_kgs"]  # moisture chain independent of fan_w
+
+
+# ── A1: fan_power_law="poly" (E+ Fan:VariableVolume-style user curve) ──
+
+_E_PLUS_STYLE = (0.05, 0.55, 0.35, 0.05)  # sums to 1.0; poly(0.5) = 0.41875
+
+
+def test_hvac_fan_poly_identity_and_eplus_curve():
+    ident = hvac_fan(law="poly", poly=(0.0, 1.0))  # identity == linear
+    eplus = hvac_fan(law="poly", poly=_E_PLUS_STYLE)
+    for d in (ident, eplus):
+        d.step(30.0, 65.0, 35.0, T_setpoint=22.0)  # lead-in clears min_off
+        d.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+    ri = ident.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=1.0, flow_fraction_override=0.5)
+    re_ = eplus.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=1.0, flow_fraction_override=0.5)
+    assert ri["mod"] == 1.0 and ri["flow_fraction"] == 0.5
+    assert ri["fan_w"] == pytest.approx(100.0 * 0.5)  # identity curve == linear law
+    assert re_["fan_w"] == pytest.approx(100.0 * 0.41875)
+
+
+def test_hvac_fan_poly_negative_fit_clamped_to_zero():
+    # sum = 1.0 but the curve dips negative at very low flow; clamp to 0 W.
+    dev = hvac_fan(law="poly", poly=(-0.1, 1.1))
+    r = dev.step(20.0, 60.0, 10.0, T_setpoint=22.0, flow_fraction_override=0.05)
+    assert r["fan_w"] == 0.0
+    assert r["flow_fraction"] == 0.05
+
+
+def test_hvac_fan_poly_contract_fail_fast():
+    with pytest.raises(ValueError, match="fan_power_poly"):
+        HVACDevice(flow_m3h=800.0, fan_power_law="poly")  # curve required
+    with pytest.raises(ValueError, match="only consumed"):
+        HVACDevice(flow_m3h=800.0, fan_power_poly=(0.0, 1.0))  # law stays linear
+    with pytest.raises(ValueError, match="full flow"):
+        HVACDevice(flow_m3h=800.0, fan_power_law="poly", fan_power_poly=(0.5,))  # poly(1) = 0.5
+
+
+def test_deh_fan_poly_law():
+    dev = deh_fan(law="poly", poly=_E_PLUS_STYLE)
+    dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0)  # lead-in clears min_off
+    dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+    r = dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0, flow_fraction_override=0.5)
+    assert r["fan_w"] == pytest.approx(50.0 * 0.41875)
+
+
+def test_fan_poly_config_contract_roundtrip():
+    # Legal poly config constructs and normalises list input to a tuple.
+    cfg = HVACConfig(hvac_flow_m3h=800.0, fan_power_law="poly", fan_power_poly=[0.05, 0.55, 0.35, 0.05])
+    assert cfg.fan_power_poly == (0.05, 0.55, 0.35, 0.05)
+    dcfg = DEHConfig(deh_flow_m3h=400.0, fan_power_law="poly", fan_power_poly=[0.0, 1.0])
+    assert dcfg.fan_power_poly == (0.0, 1.0)
+    # YAML roundtrip: from_dict flows the keys into the dataclasses.
+    proj = DesignProject.from_dict(
+        {"hvac": {"hvac_flow_m3h": 800.0, "fan_power_law": "poly",
+                  "fan_power_poly": [0.05, 0.55, 0.35, 0.05]}}
+    )
+    assert proj.hvac.fan_power_law == "poly"
+    assert proj.hvac.fan_power_poly == (0.05, 0.55, 0.35, 0.05)
+
+
+def test_fan_poly_config_contract_fail_fast():
+    with pytest.raises(ValueError, match="fan_power_poly"):
+        HVACConfig(hvac_flow_m3h=800.0, fan_power_law="poly")
+    with pytest.raises(ValueError, match="only consumed"):
+        HVACConfig(hvac_flow_m3h=800.0, fan_power_poly=(0.0, 1.0))
+    with pytest.raises(ValueError, match="full flow"):
+        HVACConfig(hvac_flow_m3h=800.0, fan_power_law="poly", fan_power_poly=(0.4, 0.4))
+    with pytest.raises(ValueError, match="fan_power_poly"):
+        DEHConfig(deh_flow_m3h=400.0, fan_power_law="poly")
+
+
+# ── B2 evaporator-film re-evaporation (off by default; zero drift) ────
+
+
+def _hvac_evap_steps(dev, n, m=1.0):
+    # Warm the state machine ON, then run n deterministic modulation steps.
+    dev.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+    dev.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+    r = None
+    for _ in range(n):
+        r = dev.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=m)
+    return r
+
+
+def test_evap_off_is_zero_drift_twin():
+    # Default device vs explicit "off": identical outputs, zero evaporation.
+    plain = HVACDevice()
+    off = HVACDevice(evaporation="off", evap_rate_kgs=1e-4, evap_film_fraction=0.5)
+    for _ in range(2):
+        a = plain.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+        b = off.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+        assert a["Q_HVAC_W"] == b["Q_HVAC_W"]
+        assert a["M_hvac_kgs"] == b["M_hvac_kgs"]
+    assert b["evap_kgs"] == 0.0 and b["film_kg"] == 0.0
+
+
+def test_evap_hvac_constant_accumulate_then_evaporate():
+    # Twin differential: the off-twin runs in lockstep; after shutdown the
+    # evaporation twin must differ by exactly the evaporated moisture and its
+    # latent heat drawn from the room air.
+    on = HVACDevice(evaporation="constant", evap_rate_kgs=1e-4, evap_film_fraction=0.5)
+    off = HVACDevice()
+    for dev in (on, off):
+        dev.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+        dev.step(30.0, 65.0, 35.0, T_setpoint=22.0)
+        for _ in range(3):  # accumulate film (rate-bound afterwards)
+            dev.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=1.0)
+    assert on._film_kg > 0.0
+    r_on = on.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=0.0)
+    r_off = off.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=0.0)
+    assert r_on["evap_kgs"] == pytest.approx(1e-4)  # rate-bound (film is large)
+    assert r_on["M_hvac_kgs"] == pytest.approx(r_off["M_hvac_kgs"] - r_on["evap_kgs"])
+    lv = latent_heat_vaporization(30.0) * 1000.0
+    assert r_on["Q_HVAC_W"] == pytest.approx(r_off["Q_HVAC_W"] - r_on["evap_kgs"] * lv)
+
+
+def test_evap_hvac_film_depletes_to_zero():
+    # Huge rate => film-bound evaporation drains the film in one step exactly,
+    # after which the device returns to the pure lag tail (off-twin values).
+    on = HVACDevice(evaporation="constant", evap_rate_kgs=1.0, evap_film_fraction=0.5)
+    r = _hvac_evap_steps(on, n=1, m=1.0)
+    film_before = r["film_kg"]
+    assert film_before > 0.0
+    r = on.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=0.0)
+    assert r["evap_kgs"] == pytest.approx(film_before / 60.0)
+    assert r["film_kg"] == 0.0  # exact drain: film -= (film/dt)*dt
+    r = on.step(30.0, 65.0, 35.0, T_setpoint=22.0, m_override=0.0)
+    assert r["evap_kgs"] == 0.0  # empty film: pure lag tail again
+
+
+def test_evap_deh_constant_and_depletion():
+    # Instant lags (tau=1e-9): rate-bound shutdown removes exactly evap_kgs
+    # from M and evap_kgs*L_v from Q; a huge-rate twin drains in one step.
+    def make(rate):
+        return DEHDevice(
+            control="on_off", P_ref_w=2000.0, smer=2.0, tau_q=1e-9, tau_m=1e-9,
+            evaporation="constant", evap_rate_kgs=rate, evap_film_fraction=0.4,
+        )
+
+    def lead(dev, n=2):
+        for _ in range(3):  # clear min_off
+            dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0)
+        for _ in range(n):
+            dev.step(25.0, 80.0, 0.012, deh_setpoint=60.0, m_override=1.0)
+
+    on = make(5e-5)
+    off = DEHDevice(  # identical twin minus evaporation (instant lags too)
+        control="on_off", P_ref_w=2000.0, smer=2.0, tau_q=1e-9, tau_m=1e-9
+    )
+    for dev in (on, off):
+        lead(dev)
+    assert on._film_kg > 0.0
+    r_on = on.step(25.0, 80.0, 0.012, deh_setpoint=60.0, m_override=0.0)
+    r_off = off.step(25.0, 80.0, 0.012, deh_setpoint=60.0, m_override=0.0)
+    assert r_on["evap_kgs"] == pytest.approx(5e-5)
+    assert r_on["M_deh_kgs"] == pytest.approx(r_off["M_deh_kgs"] - 5e-5)
+    lv = latent_heat_vaporization(25.0) * 1000.0
+    assert r_on["Q_DH_W"] == pytest.approx(r_off["Q_DH_W"] - 5e-5 * lv)
+
+    drain = make(1.0)  # huge rate: film-bound single-step drain
+    lead(drain, n=1)
+    film_before = drain._film_kg
+    r = drain.step(25.0, 80.0, 0.012, deh_setpoint=60.0, m_override=0.0)
+    assert r["evap_kgs"] == pytest.approx(film_before / 60.0)
+    assert r["film_kg"] == 0.0
+    r = drain.step(25.0, 80.0, 0.012, deh_setpoint=60.0, m_override=0.0)
+    assert r["evap_kgs"] == 0.0
+
+
+def test_evap_contract_fail_fast():
+    # Config layer (hvac + deh mirrors) and device layer agree.
+    with pytest.raises(ValueError, match="hvac.evaporation"):
+        HVACConfig(evaporation="weird")
+    with pytest.raises(ValueError, match="evap_rate_kgs"):
+        HVACConfig(evaporation="constant")
+    with pytest.raises(ValueError, match="evap_film_fraction"):
+        HVACConfig(evaporation="constant", evap_rate_kgs=1e-4)
+    with pytest.raises(ValueError, match="evap_film_fraction"):
+        HVACConfig(evaporation="constant", evap_rate_kgs=1e-4, evap_film_fraction=1.5)
+    with pytest.raises(ValueError, match="deh.evaporation"):
+        DEHConfig(evaporation="sometimes")
+    with pytest.raises(ValueError, match="evap_rate_kgs"):
+        DEHConfig(evaporation="constant")
+    with pytest.raises(ValueError, match="evaporation"):
+        HVACDevice(evaporation="constant")
+    with pytest.raises(ValueError, match="evap_film_fraction"):
+        DEHDevice(evaporation="constant", evap_rate_kgs=1e-4, evap_film_fraction=0.0)
+
+
+def test_evap_config_roundtrip():
+    proj = DesignProject.from_dict(
+        {
+            "hvac": {"evaporation": "constant", "evap_rate_kgs": 1e-4, "evap_film_fraction": 0.5},
+            "deh": {"evaporation": "constant", "evap_rate_kgs": 5e-5, "evap_film_fraction": 0.4},
+        }
+    )
+    assert proj.hvac.evaporation == "constant"
+    assert proj.hvac.evap_rate_kgs == pytest.approx(1e-4)
+    assert proj.hvac.evap_film_fraction == pytest.approx(0.5)
+    assert proj.deh.evap_rate_kgs == pytest.approx(5e-5)
+    assert proj.deh.evap_film_fraction == pytest.approx(0.4)

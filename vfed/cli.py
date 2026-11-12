@@ -918,7 +918,7 @@ def _cmd_evaluate(args):
         )
         return 1
     try:
-        project = DesignProject.load(args.project)
+        project = DesignProject.load(args.project, curves=getattr(args, "curves", None))
     except Exception as e:
         print(f"[ERROR E001] invalid project config: {e}", file=sys.stderr)
         return 1
@@ -1165,6 +1165,36 @@ def _cmd_sweep(args):
             file=sys.stderr,
         )
         return 1
+    # C1: --curves overlays. agent_evaluate re-loads the project from
+    # its PATH internally, so the merged view is materialised once as a
+    # temp YAML and substituted for args.project (the merged dict walks
+    # the identical from_dict validation path; in-YAML 'curves' refs
+    # apply first, CLI --curves entries win on conflict, same order
+    # rule as from_dict).  The temp file is unlinked at exit.
+    if getattr(args, "curves", None):
+        import atexit as _atexit
+        import os as _os
+        import tempfile as _tempfile
+
+        import yaml as _yaml
+
+        try:
+            with open(args.project, "r", encoding="utf-8") as _f:
+                _raw = _yaml.safe_load(_f)
+            _inline = _raw.get("curves") or []
+            _merged = DesignProject._apply_curve_overlays(
+                _raw, list(_inline) + list(args.curves)
+            )
+            _merged.pop("curves", None)
+            _fd, _tmp = _tempfile.mkstemp(suffix=".yaml", prefix="vfed_sweep_")
+            _os.close(_fd)
+            with open(_tmp, "w", encoding="utf-8") as _f:
+                _yaml.safe_dump(_merged, _f, allow_unicode=True)
+        except Exception as e:
+            print(f"[ERROR E001] curve overlay failed: {e}", file=sys.stderr)
+            return 1
+        _atexit.register(lambda _p=_tmp: Path(_p).unlink(missing_ok=True))
+        args.project = _tmp
     # T7 (P2-3): optional --tariff override, fail fast BEFORE any simulation
     # work.  The kwarg is passed only when set -- agent_evaluate's default
     # (tariff=None) keeps the sweep numerical behaviour bitwise unchanged.
@@ -1486,7 +1516,7 @@ def _cmd_optimize(args):
         )
         return 1
     try:
-        project = DesignProject.load(args.project)
+        project = DesignProject.load(args.project, curves=getattr(args, "curves", None))
     except Exception as e:
         print(f"[ERROR E001] invalid project config: {e}", file=sys.stderr)
         return 1
@@ -1672,6 +1702,162 @@ def _cmd_optimize(args):
     return 0
 
 
+def _cmd_calibrate(args):
+    """Fit a device curve from measured data into the curve library."""
+    # C1: lazy import -- the five legacy subcommands keep their import
+    # graph untouched (calibration stays a leaf, plants-only inbound).
+    from .calibration import (
+        load_device_csv,
+        signature_from_data,
+        analyze_device_signature,
+        fit_fan_power_poly,
+        fit_deh_poly_e,
+        fit_setpoint_lookup,
+        save_fitted_curve,
+        list_fitted_curves,
+    )
+    from .calibration.contracts import AssessmentStatus
+    from .calibration.device_signature import DEVICE_CURVES
+
+    if args.list:
+        rows = list_fitted_curves(args.curves_dir)
+        if not rows:
+            print(
+                f"no fitted curves in '{args.curves_dir}' -- calibrate one "
+                f"with 'vfed calibrate <data.csv> --curve <name>' "
+                f"(choices: {sorted(DEVICE_CURVES)})"
+            )
+            return 0
+        print(f"fitted curves in '{args.curves_dir}' (newest first):")
+        for r in rows:
+            print(f"  {r['file']}")
+            print(
+                f"    curve={r['curve']}  device={r['device']}  "
+                f"rmse={r['rmse']}  n_points={r['n_points']}"
+            )
+            print(f"    created={r['created']}  source={r['source']}")
+        print(
+            "use: vfed evaluate project.yaml --curves "
+            f"{args.curves_dir}/<file>   (or a 'curves:' list in the YAML)"
+        )
+        return 0
+
+    if not args.data:
+        print("[ERROR E001] calibrate needs a data CSV (or --list)", file=sys.stderr)
+        return 1
+    if not Path(args.data).is_file():
+        print(f"[ERROR E001] data file not found: '{args.data}'", file=sys.stderr)
+        return 1
+
+    # Column mapping: --mapping YAML first, CLI column flags override.
+    mapping = {}
+    if args.mapping:
+        if not Path(args.mapping).is_file():
+            print(f"[ERROR E001] mapping file not found: '{args.mapping}'", file=sys.stderr)
+            return 1
+        import yaml as _yaml
+
+        with open(args.mapping, "r", encoding="utf-8") as f:
+            mapping = _yaml.safe_load(f) or {}
+        if not isinstance(mapping, dict):
+            print(
+                "[ERROR E001] mapping file must be a {canonical: source} mapping",
+                file=sys.stderr,
+            )
+            return 1
+    for canon, flag in (
+        ("time", args.time_col),
+        ("t", args.t_col),
+        ("rh", args.rh_col),
+        ("w", args.w_col),
+        ("power", args.power_col),
+        ("moisture", args.moisture_col),
+        ("flow", args.flow_col),
+        ("light", args.light_col),
+        ("setpoint", args.setpoint_col),
+        ("s_dh", args.s_dh_col),
+    ):
+        if flag:
+            mapping[canon] = flag
+    try:
+        data = load_device_csv(
+            args.data, mapping=mapping or None, resample_min=args.resample_min
+        )
+    except ValueError as e:
+        print(f"[ERROR E001] {e}", file=sys.stderr)
+        return 1
+
+    # Derive the humidity-ratio column from (t, rh) when only RH was
+    # logged.  Lives here (composition root) because the calibration
+    # package is a leaf that must not import physics.
+    if not data.has("w") and data.has("t") and data.has("rh"):
+        from .physics.psychrometrics import temp_rh_to_ah
+
+        data.frame = data.frame.assign(
+            w=[
+                temp_rh_to_ah(float(t), float(r))
+                for t, r in zip(data.frame["t"], data.frame["rh"])
+            ]
+        )
+
+    # Identifiability gate BEFORE fitting.
+    sig = signature_from_data(data, design_flow=args.design_flow)
+    report = analyze_device_signature(sig)
+    for line in report.lines():
+        print(line)
+    if args.curve is None:
+        print(
+            "[ERROR E001] pick a curve with --curve "
+            f"(choices: {sorted(DEVICE_CURVES)})",
+            file=sys.stderr,
+        )
+        return 1
+    target = report.find(args.curve)
+    if target.status is not AssessmentStatus.IDENTIFIABLE:
+        print(
+            f"[ERROR E001] this dataset cannot identify '{args.curve}': {target.note}",
+            file=sys.stderr,
+        )
+        return 1
+
+    try:
+        if args.curve == "hvac_fan_power_poly":
+            fit = fit_fan_power_poly(
+                data, device="hvac", degree=args.poly_degree, design_flow=args.design_flow
+            )
+        elif args.curve == "deh_fan_power_poly":
+            fit = fit_fan_power_poly(
+                data, device="deh", degree=args.poly_degree, design_flow=args.design_flow
+            )
+        elif args.curve == "deh_poly_e":
+            fit = fit_deh_poly_e(
+                data,
+                p_ref_w=args.p_ref,
+                t_mean=args.t_mean,
+                t_std=args.t_std,
+                w_mean=args.w_mean,
+                w_std=args.w_std,
+            )
+        else:
+            fit = fit_setpoint_lookup(data)
+    except ValueError as e:
+        print(f"[ERROR E001] {e}", file=sys.stderr)
+        return 1
+
+    command = f"vfed calibrate {args.data} --curve {args.curve}"
+    try:
+        path = save_fitted_curve(args.curves_dir, fit, source=args.data, command=command)
+    except OSError as e:
+        print(f"[ERROR E001] writing curve file failed: {e}", file=sys.stderr)
+        return 1
+    print(f"curve    = {fit.name} (device {fit.device})")
+    print(f"points   = {fit.n_points}   rmse = {fit.rmse:.4g} {fit.rmse_unit}")
+    print(f"coverage = {fit.coverage}")
+    print(f"saved    = {path}")
+    print(f"apply    = vfed evaluate project.yaml --curves {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="vfed", description="VFED design simulator")
     # T1 (P2-3): `vfed --version` -> "vfed <x.y.z>" (single source: vfed/__version__).
@@ -1762,6 +1948,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="GHI bias-correction multiplier for this run, band (0.5, 1.5] "
         "(default: the YAML's site.ghi_scale, itself 1.0 = no scaling)",
     )
+    e.add_argument(
+        "--curves",
+        nargs="+",
+        default=None,
+        metavar="YAML",
+        help="fitted-curve overlay file(s) from 'vfed calibrate' "
+        "(applied on top of the YAML's own 'curves:' list; later wins)",
+    )
     e.set_defaults(func=_cmd_evaluate)
 
     s = sub.add_parser("sweep", help="run a design sweep (single-point if no ranges)")
@@ -1791,6 +1985,14 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="GHI bias-correction multiplier for this run, band (0.5, 1.5] "
         "(default: the YAML's site.ghi_scale, itself 1.0 = no scaling)",
+    )
+    s.add_argument(
+        "--curves",
+        nargs="+",
+        default=None,
+        metavar="YAML",
+        help="fitted-curve overlay file(s) from 'vfed calibrate' "
+        "(applied on top of the YAML's own 'curves:' list; later wins)",
     )
     s.set_defaults(func=_cmd_sweep)
 
@@ -1846,7 +2048,96 @@ def build_parser() -> argparse.ArgumentParser:
         help="control policy spec as a JSON object, e.g. "
         '\'{"type": "night_setback", "params": {...}}\'; invalid JSON exits E001',
     )
+    o.add_argument(
+        "--curves",
+        nargs="+",
+        default=None,
+        metavar="YAML",
+        help="fitted-curve overlay file(s) from 'vfed calibrate' "
+        "(applied on top of the YAML's own 'curves:' list; later wins)",
+    )
     o.set_defaults(func=_cmd_optimize)
+
+    # C1: device-curve calibration (see docs/planning/
+    # 2026-11-11_device-curve-calibration-plan.md).
+    from .calibration.curve_store import DEFAULT_CURVES_DIR as _CURVES_DIR
+    from .calibration.device_signature import DEVICE_CURVES as _DEVICE_CURVES
+
+    cal = sub.add_parser(
+        "calibrate",
+        help="fit a device curve from measured data into the curve library "
+        "(then reference it with --curves / a 'curves:' list)",
+    )
+    cal.add_argument(
+        "data", nargs="?", default=None, help="measurement CSV file"
+    )
+    cal.add_argument(
+        "--curve",
+        default=None,
+        choices=sorted(_DEVICE_CURVES),
+        help="which device curve to fit",
+    )
+    cal.add_argument(
+        "--mapping",
+        default=None,
+        metavar="YAML",
+        help="column-mapping file: {canonical: csv_column} (canonical: "
+        "time/t/rh/w/power/moisture/flow/light/setpoint/s_dh)",
+    )
+    cal.add_argument("--time-col", default=None, help="CSV column for 'time'")
+    cal.add_argument("--t-col", default=None, help="CSV column for 't' (deg C)")
+    cal.add_argument("--rh-col", default=None, help="CSV column for 'rh' (%%)")
+    cal.add_argument("--w-col", default=None, help="CSV column for 'w' (kg/kg)")
+    cal.add_argument("--power-col", default=None, help="CSV column for 'power' (W)")
+    cal.add_argument("--moisture-col", default=None, help="CSV column for 'moisture' (kg/s)")
+    cal.add_argument(
+        "--flow-col", default=None, help="CSV column for 'flow' (fraction, or m3/h with --design-flow)"
+    )
+    cal.add_argument("--light-col", default=None, help="CSV column for 'light' (0/1)")
+    cal.add_argument("--setpoint-col", default=None, help="CSV column for 'setpoint' (%%RH)")
+    cal.add_argument("--s-dh-col", default=None, help="CSV column for 's_dh' ([0,1])")
+    cal.add_argument(
+        "--resample-min",
+        type=int,
+        default=None,
+        help="block-mean the data on the time column to this cadence (min)",
+    )
+    cal.add_argument(
+        "--design-flow",
+        type=float,
+        default=None,
+        metavar="M3H",
+        help="design airflow; divides the flow column (m3/h) into fractions",
+    )
+    cal.add_argument(
+        "--poly-degree",
+        type=int,
+        default=4,
+        choices=(1, 2, 3, 4),
+        help="fan power polynomial degree (default 4, E+ style)",
+    )
+    cal.add_argument(
+        "--p-ref",
+        type=float,
+        default=None,
+        metavar="W",
+        help="deh_poly_e: P_ref anchor (default: mean of the power column)",
+    )
+    cal.add_argument("--t-mean", type=float, default=22.0, help="deh_poly_e normalisation T_mean")
+    cal.add_argument("--t-std", type=float, default=5.0, help="deh_poly_e normalisation T_std")
+    cal.add_argument("--w-mean", type=float, default=0.012, help="deh_poly_e normalisation W_mean")
+    cal.add_argument("--w-std", type=float, default=0.003, help="deh_poly_e normalisation W_std")
+    cal.add_argument(
+        "--curves-dir",
+        default=_CURVES_DIR,
+        help=f"curve library directory (default: {_CURVES_DIR})",
+    )
+    cal.add_argument(
+        "--list",
+        action="store_true",
+        help="list the curve library and exit (no fitting)",
+    )
+    cal.set_defaults(func=_cmd_calibrate)
 
     return p
 

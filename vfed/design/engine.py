@@ -722,6 +722,11 @@ def _build_devices(p, P_atm: float = 101.325):
         # F1 fan-airflow (decoupled): None keeps the legacy constant fan.
         flow_m3h=p.deh.deh_flow_m3h,
         fan_power_law=p.deh.fan_power_law,
+        fan_power_poly=p.deh.fan_power_poly,
+        # B2 evaporator-film re-evaporation (off by default).
+        evaporation=p.deh.evaporation,
+        evap_rate_kgs=p.deh.evap_rate_kgs,
+        evap_film_fraction=p.deh.evap_film_fraction,
     )
     # DEH net sensible heat rejection at the design point: P_comp + fan only.
     # m_dh*L_v must NOT be added here — the transpiration portion cancels
@@ -846,6 +851,11 @@ def _build_devices(p, P_atm: float = 101.325):
         # F1 fan-airflow (decoupled): None keeps the legacy constant fan.
         flow_m3h=p.hvac.hvac_flow_m3h,
         fan_power_law=p.hvac.fan_power_law,
+        fan_power_poly=p.hvac.fan_power_poly,
+        # B2 evaporator-film re-evaporation (off by default).
+        evaporation=p.hvac.evaporation,
+        evap_rate_kgs=p.hvac.evap_rate_kgs,
+        evap_film_fraction=p.hvac.evap_film_fraction,
     )
 
     ode = RoomODESolver(

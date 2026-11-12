@@ -427,3 +427,102 @@ def test_deh_half_flow_scales_effective_smer():
     half_eff = half.summary["deh_smer"]["effective_smer_kg_per_kwh"]
     assert full_eff > 0.0
     np.testing.assert_allclose(half_eff / full_eff, 0.575, rtol=0.05)
+
+
+# ---- C2: CO2 demand-controlled ventilation policy -------------------------
+
+import pytest  # noqa: E402  (appended C2 section)
+
+from vfed.design.control import (  # noqa: E402  (appended C2 section)
+    CO2DCVPolicy,
+    Observation,
+    PolicyContext,
+    build_policy,
+)
+
+
+def _c_z(ppm: float) -> float:
+    """ppm by volume -> CO2 mixing ratio (kg/kg), inverse of the policy's
+    inline molar-mass conversion (28.965/44.01)."""
+    return ppm / 1e6 * 44.01 / 28.965
+
+
+def _co2_obs(c_z):
+    return Observation(
+        t_s=0, hour=12, day_of_year=1, month=1, price=0.5, is_light=True,
+        T_z=24.0, RH_z=70.0, W_z=0.013, X_d=0.1, cycle_h=1.0, c_z=c_z,
+        pv_w=0.0,
+    )
+
+
+def _co2_ctx() -> PolicyContext:
+    return PolicyContext(
+        dt=60.0, control_period_s=None, zone_id="main",
+        light_start_hour=6, photoperiod_hours=16.0,
+        T_light=24.0, T_dark=22.0, RH=70.0, hourly_prices=[0.5] * 24,
+    )
+
+
+def test_co2_dcv_contract_and_validation():
+    pol = build_policy({"type": "co2_dcv", "params": {}})
+    assert pol.owns == frozenset({"erv_flow_m3h"})
+    with pytest.raises(ValueError):
+        build_policy({"type": "co2_dcv", "params": {"target_ppm": 0.0}})
+    with pytest.raises(ValueError):
+        build_policy({"type": "co2_dcv", "params": {"band_ppm": 0.0}})
+    with pytest.raises(ValueError):
+        build_policy({"type": "co2_dcv",
+                      "params": {"flow_min_m3h": 900.0, "flow_max_m3h": 800.0}})
+    with pytest.raises(TypeError):
+        build_policy({"type": "co2_dcv", "params": {"bogus": 1.0}})
+
+
+def test_co2_dcv_band_mapping():
+    pol = CO2DCVPolicy(target_ppm=1000.0, band_ppm=400.0,
+                       flow_min_m3h=0.0, flow_max_m3h=800.0)
+    pol.reset(_co2_ctx())
+
+    def flow(c_z):
+        return pol.step(_co2_obs(c_z)).zones["main"].erv_flow_m3h
+
+    assert flow(_c_z(600.0)) == 0.0  # below target -> valve shut
+    np.testing.assert_allclose(flow(_c_z(1200.0)), 400.0, rtol=1e-12)
+    assert flow(_c_z(1600.0)) == 800.0  # above band -> full flow
+    with pytest.raises(RuntimeError, match="c_z"):
+        pol.step(_co2_obs(None))  # CO2 state not integrated -> fail-fast
+
+    pol2 = CO2DCVPolicy()
+    with pytest.raises(RuntimeError, match="reset"):
+        pol2.step(_co2_obs(_c_z(1000.0)))
+
+
+def test_co2_dcv_integration_modulates_erv_fan():
+    proj = preset_609()
+    proj.envelope.erv_enabled = True
+    proj.envelope.erv_flow_m3h = 600.0
+    proj.envelope.erv_fan_power_w = 200.0
+    proj.co2.enabled = True
+    weather = synthetic_weather(48)
+    base = _run(proj, weather)
+    dcv = _run(proj, weather, policy=build_policy(
+        {"type": "co2_dcv",
+         "params": {"target_ppm": 1000.0, "band_ppm": 400.0,
+                    "flow_min_m3h": 0.0, "flow_max_m3h": 600.0}}))
+    assert "co2_mean_ppm" in base.summary  # CO2 state really integrated
+    assert base.summary["erv"]["annual_fan_kwh"] > 0.0
+    # The zone starts at/below the enrichment setpoint, so DCV keeps the
+    # fresh-air valve at flow_min for at least part of the window.
+    assert (dcv.summary["erv"]["annual_fan_kwh"]
+            < base.summary["erv"]["annual_fan_kwh"])
+
+
+def test_co2_dcv_requires_co2_enabled():
+    proj = preset_609()
+    proj.envelope.erv_enabled = True
+    proj.envelope.erv_flow_m3h = 600.0
+    proj.envelope.erv_fan_power_w = 200.0
+    # proj.co2 stays disabled (default) -> obs.c_z is None
+    weather = synthetic_weather(48)
+    with pytest.raises(RuntimeError, match="c_z"):
+        _run(proj, weather, policy=build_policy({"type": "co2_dcv",
+                                                 "params": {}}))

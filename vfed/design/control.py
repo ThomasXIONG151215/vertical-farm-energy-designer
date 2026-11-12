@@ -360,3 +360,74 @@ class SetpointOffsetPolicy:
         za.led_dim = self.led_dim
         za.econ_override = self.econ_override
         return ControlAction(zones={self._ctx.zone_id: za})
+
+
+@register_policy("co2_dcv")
+@dataclass
+class CO2DCVPolicy:
+    """CO2 demand-controlled ventilation (DCV) on the ERV fresh-air valve.
+
+    C2 deliverable (fan/control follow-up wave).  The policy watches
+    ``Observation.c_z`` -- the engine's lumped indoor CO2 state (mixing
+    ratio, kg CO2 / kg air; ``None`` unless the project sets
+    ``co2.enabled: true``) -- and modulates the ERV airflow linearly
+    between ``flow_min_m3h`` (at/below ``target_ppm``) and
+    ``flow_max_m3h`` (at/above ``target_ppm + band_ppm``).  This is
+    closed-loop demand-controlled ventilation in the ASHRAE 62.1 sense
+    (a ~1000 ppm steady-state occupant target with a proportional band;
+    the defaults are placeholders -- set ``flow_max_m3h`` to the
+    envelope's ``erv_flow_m3h`` design flow, which the engine clamps to
+    anyway).
+
+    Notes
+    -----
+    * ``owns`` is unconditional: the policy always writes
+      ``erv_flow_m3h``, so it claims that field on every step.
+    * ``obs.c_z is None`` (CO2 enrichment disabled) raises rather than
+      silently commanding a fallback flow -- fail-fast.
+    * The mixing-ratio -> ppm conversion inlines the molar-mass ratio
+      28.965/44.01*1e6 (dry air / CO2; ASHRAE Fundamentals Ch.1), the
+      same relation as ``physics.psychrometrics.mixing_ratio_to_ppm``
+      used on the engine side, so this module stays a stdlib-only leaf.
+    """
+
+    target_ppm: float = 1000.0
+    band_ppm: float = 400.0
+    flow_min_m3h: float = 0.0
+    flow_max_m3h: float = 800.0
+
+    def __post_init__(self) -> None:
+        if self.target_ppm <= 0.0:
+            raise ValueError("co2_dcv target_ppm must be > 0 (ppm)")
+        if self.band_ppm <= 0.0:
+            raise ValueError("co2_dcv band_ppm must be > 0 (ppm)")
+        if not (0.0 <= self.flow_min_m3h <= self.flow_max_m3h):
+            raise ValueError(
+                "co2_dcv requires 0 <= flow_min_m3h <= flow_max_m3h (m3/h)"
+            )
+        self._ctx: Optional[PolicyContext] = None
+        self.owns: frozenset = frozenset({"erv_flow_m3h"})
+
+    def reset(self, ctx: PolicyContext) -> None:
+        self._ctx = ctx
+
+    def plan_daily(self, obs: Observation) -> Optional[DailyPlan]:
+        return None
+
+    def step(self, obs: Observation) -> ControlAction:
+        if self._ctx is None:
+            raise RuntimeError("CO2DCVPolicy.step called before reset(ctx)")
+        if obs.c_z is None:
+            raise RuntimeError(
+                "CO2DCVPolicy.step observed c_z=None; the project must set "
+                "co2.enabled: true so the engine integrates the CO2 state "
+                "that drives this policy"
+            )
+        c_ppm = obs.c_z * (28.965 / 44.01) * 1e6
+        frac = (c_ppm - self.target_ppm) / self.band_ppm
+        frac = 0.0 if frac < 0.0 else (1.0 if frac > 1.0 else frac)
+        za = ZoneAction()
+        za.erv_flow_m3h = self.flow_min_m3h + (
+            self.flow_max_m3h - self.flow_min_m3h
+        ) * frac
+        return ControlAction(zones={self._ctx.zone_id: za})

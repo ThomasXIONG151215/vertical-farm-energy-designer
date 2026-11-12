@@ -637,7 +637,12 @@ class HVACConfig:
     # the legacy constant-fan branch (bit-identical); a value activates the
     # flow-fraction path (fan power law + F2 process couplings).
     hvac_flow_m3h: Optional[float] = None
-    fan_power_law: str = "linear"  # "linear" (EC motor, P ~ f) or "cube" (fan laws, P ~ f^3)
+    fan_power_law: str = "linear"  # "linear" (EC motor, P ~ f), "cube" (fan laws, P ~ f^3) or "poly" (user curve)
+    # A1: E+ Fan:VariableVolume-style part-load power-fraction polynomial —
+    # fan power = fan_power_w * (c0 + c1*f + c2*f^2 + ...) at flow fraction f.
+    # Required when fan_power_law = "poly"; the curve must return ~1.0 at
+    # f = 1 (fan_power_w is the design power at the design airflow).
+    fan_power_poly: Optional[tuple] = None
     shr_BF: float = 0.15
     #   Coil bypass factor [0, 1) — BF-ADP SHR model (physics/shr.py):
     #   W_out = BF·W_in + (1−BF)·W_sat(T_adp); higher = less coil contact =
@@ -694,6 +699,14 @@ class HVACConfig:
     )
     defrost_interval_min: float = 90.0  # timed defrost cycle interval (min); typical 60-120
     defrost_duration_min: float = 5.0  # timed defrost event duration (min); typical 3-10
+    # B2 evaporator-film re-evaporation after compressor shutdown (Modelica
+    # Buildings DXSystems Evaporation-style phantom latent load).  No public
+    # coefficient exists -> "constant" mode requires explicit user parameters.
+    evaporation: str = "off"  # "off" | "constant"; default off keeps zero drift
+    evap_rate_kgs: float = 0.0  # constant evaporation rate while stopped (kg/s); typical 1e-5..1e-3
+    evap_film_fraction: float = (
+        0.0  # share of condensate retained as coil film (-); (0, 1] when on
+    )
     eta_II: float = 0.35  # carnot-mode 2nd-law efficiency (−); typical 0.2-0.5
     delta_T_evap: float = 8.0  # evaporator approach (K): T_evap = T_indoor − ΔT_evap; typical 5-10
     delta_T_cond: float = 15.0  # condenser approach (K): T_cond = T_ext + ΔT_cond; typical 10-20
@@ -710,14 +723,48 @@ class HVACConfig:
     def __post_init__(self) -> None:
         # F1 fan-airflow contract: fail-fast on the two new fields (defaults
         # pass trivially, so every legacy config stays untouched).
-        if self.fan_power_law not in ("linear", "cube"):
+        if self.fan_power_law not in ("linear", "cube", "poly"):
             raise ValueError(
-                f"hvac.fan_power_law must be 'linear' or 'cube', got {self.fan_power_law!r}"
+                f"hvac.fan_power_law must be 'linear', 'cube' or 'poly', got {self.fan_power_law!r}"
             )
         if self.hvac_flow_m3h is not None and self.hvac_flow_m3h <= 0.0:
             raise ValueError(
                 f"hvac.hvac_flow_m3h must be > 0 (m3/h) when set, got {self.hvac_flow_m3h}"
             )
+        # A1: a user polynomial is only consumed by law="poly" and must be
+        # normalised at full flow (fan_power_w is the design power).
+        if self.fan_power_poly is not None and self.fan_power_law != "poly":
+            raise ValueError(
+                "hvac.fan_power_poly is only consumed when hvac.fan_power_law='poly'"
+            )
+        if self.fan_power_law == "poly":
+            _poly = tuple(self.fan_power_poly or ())
+            if not _poly:
+                raise ValueError(
+                    "hvac.fan_power_law='poly' requires hvac.fan_power_poly coefficients"
+                )
+            _sum = sum(_poly)  # poly(1.0)
+            if not (0.95 <= _sum <= 1.05):
+                raise ValueError(
+                    f"hvac.fan_power_poly must evaluate to ~1.0 at full flow (got {_sum:.4f}); "
+                    "fan_power_w is the design power at the design airflow"
+                )
+            self.fan_power_poly = _poly
+        # B2 evaporation contract: gated physics with explicit user parameters
+        # (no public coefficient -> no silent defaults; fail-fast).
+        if self.evaporation not in ("off", "constant"):
+            raise ValueError(
+                f"hvac.evaporation must be 'off' or 'constant', got {self.evaporation!r}"
+            )
+        if self.evaporation == "constant":
+            if self.evap_rate_kgs <= 0.0:
+                raise ValueError(
+                    "hvac.evaporation='constant' requires hvac.evap_rate_kgs > 0 (kg/s)"
+                )
+            if not (0.0 < self.evap_film_fraction <= 1.0):
+                raise ValueError(
+                    "hvac.evap_film_fraction must be in (0, 1] when hvac.evaporation='constant'"
+                )
 
 
 @dataclass
@@ -808,7 +855,18 @@ class DEHConfig:
     # the legacy constant-fan branch (bit-identical); a value activates the
     # flow-fraction path (fan power law; F2 removal correction is stock-only).
     deh_flow_m3h: Optional[float] = None
-    fan_power_law: str = "linear"  # "linear" (EC motor, P ~ f) or "cube" (fan laws, P ~ f^3)
+    fan_power_law: str = "linear"  # "linear" (EC motor, P ~ f), "cube" (fan laws, P ~ f^3) or "poly" (user curve)
+    # A1: E+ Fan:VariableVolume-style part-load power-fraction polynomial —
+    # fan power = fan_power_w * (c0 + c1*f + c2*f^2 + ...) at flow fraction f.
+    # Required when fan_power_law = "poly"; must return ~1.0 at f = 1.
+    fan_power_poly: Optional[tuple] = None
+    # B2 evaporator-film re-evaporation after compressor shutdown (same gate
+    # as hvac; the HVAC and DEH coils are physically independent films).
+    evaporation: str = "off"  # "off" | "constant"; default off keeps zero drift
+    evap_rate_kgs: float = 0.0  # constant evaporation rate while stopped (kg/s); typical 1e-5..1e-3
+    evap_film_fraction: float = (
+        0.0  # share of condensate retained as coil film (-); (0, 1] when on
+    )
     tau_q: float = (
         90.0  # first-order lag of sensible heat output (s, coil thermal inertia); typical 30-120
     )
@@ -822,14 +880,48 @@ class DEHConfig:
     def __post_init__(self) -> None:
         # F1 fan-airflow contract: fail-fast on the two new fields (defaults
         # pass trivially, so every legacy config stays untouched).
-        if self.fan_power_law not in ("linear", "cube"):
+        if self.fan_power_law not in ("linear", "cube", "poly"):
             raise ValueError(
-                f"deh.fan_power_law must be 'linear' or 'cube', got {self.fan_power_law!r}"
+                f"deh.fan_power_law must be 'linear', 'cube' or 'poly', got {self.fan_power_law!r}"
             )
         if self.deh_flow_m3h is not None and self.deh_flow_m3h <= 0.0:
             raise ValueError(
                 f"deh.deh_flow_m3h must be > 0 (m3/h) when set, got {self.deh_flow_m3h}"
             )
+        # A1: a user polynomial is only consumed by law="poly" and must be
+        # normalised at full flow (fan_power_w is the design power).
+        if self.fan_power_poly is not None and self.fan_power_law != "poly":
+            raise ValueError(
+                "deh.fan_power_poly is only consumed when deh.fan_power_law='poly'"
+            )
+        if self.fan_power_law == "poly":
+            _poly = tuple(self.fan_power_poly or ())
+            if not _poly:
+                raise ValueError(
+                    "deh.fan_power_law='poly' requires deh.fan_power_poly coefficients"
+                )
+            _sum = sum(_poly)  # poly(1.0)
+            if not (0.95 <= _sum <= 1.05):
+                raise ValueError(
+                    f"deh.fan_power_poly must evaluate to ~1.0 at full flow (got {_sum:.4f}); "
+                    "fan_power_w is the design power at the design airflow"
+                )
+            self.fan_power_poly = _poly
+        # B2 evaporation contract: gated physics with explicit user parameters
+        # (no public coefficient -> no silent defaults; fail-fast).
+        if self.evaporation not in ("off", "constant"):
+            raise ValueError(
+                f"deh.evaporation must be 'off' or 'constant', got {self.evaporation!r}"
+            )
+        if self.evaporation == "constant":
+            if self.evap_rate_kgs <= 0.0:
+                raise ValueError(
+                    "deh.evaporation='constant' requires deh.evap_rate_kgs > 0 (kg/s)"
+                )
+            if not (0.0 < self.evap_film_fraction <= 1.0):
+                raise ValueError(
+                    "deh.evap_film_fraction must be in (0, 1] when deh.evaporation='constant'"
+                )
 
 
 @dataclass
@@ -1432,8 +1524,62 @@ class DesignProject:
     # onto a copy of the global config.  Empty dict = single-room legacy
     # behaviour; ``to_dict`` omits the key entirely then (pv_arrays rule).
     zones: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    # C1 (device-curve calibration): fitted-curve overlay references --
+    # paths to fitted_curves/*.yaml files produced by ``vfed calibrate``.
+    # Referenced, never merged: ``from_dict`` deep-merges each file's
+    # 'apply' fragment onto the raw dict BEFORE validation, so overlaid
+    # values walk the exact same from_dict -> __post_init__ -> device
+    # __init__ path as hand-written YAML.  ``to_dict`` emits the key only
+    # when non-empty (pv_arrays rule); the tool itself never edits a
+    # project file (B1 ruling 2026-11-12).
+    curves: Tuple[str, ...] = ()
 
     # ---- (de)serialisation ---------------------------------------------
+    @staticmethod
+    def _deep_merge_overlay(base: dict, overlay: dict) -> dict:
+        """Deep-merge an overlay fragment onto ``base`` (no mutation).
+
+        Nested dicts recurse; lists and scalars replace the whole value
+        (a fitted curve is a new object, not an edit of the old one).
+        """
+        out = dict(base)
+        for k, v in overlay.items():
+            if isinstance(v, dict) and isinstance(out.get(k), dict):
+                out[k] = DesignProject._deep_merge_overlay(out[k], v)
+            else:
+                out[k] = v
+        return out
+
+    @staticmethod
+    def _load_curve_fragment(path: str) -> dict:
+        """Read one fitted-curve YAML and return its 'apply' fragment.
+
+        Shape check mirrors calibration.curve_store.load_curve_file but
+        stays local (stdlib + PyYAML only): project.py must not import
+        the calibration package (boundary rule -- calibration is a leaf
+        that only imports plants).
+        """
+        with open(path, "r", encoding="utf-8") as f:
+            doc = yaml.safe_load(f)
+        if (
+            not isinstance(doc, dict)
+            or "apply" not in doc
+            or not isinstance(doc["apply"], dict)
+        ):
+            raise ValueError(
+                f"curve overlay file '{path}' must be a mapping with an "
+                f"'apply' section (fitted-curve files are written by "
+                f"'vfed calibrate')"
+            )
+        return doc["apply"]
+
+    @classmethod
+    def _apply_curve_overlays(cls, d: dict, paths) -> dict:
+        """Merge every curve file's 'apply' fragment onto ``d`` (copy)."""
+        merged = dict(d)
+        for _path in paths:
+            merged = cls._deep_merge_overlay(merged, cls._load_curve_fragment(_path))
+        return merged
     def to_dict(self) -> dict:
         # P1-7: ``opex_was_defaulted`` is runtime provenance, not schema --
         # strip it so serialized projects never carry an internal key (and
@@ -1441,6 +1587,12 @@ class DesignProject:
         # roundtrip).
         d = asdict(self)
         d.pop("opex_was_defaulted", None)
+        # C1: emit curve overlay references only when set (pv_arrays
+        # rule); asdict yields the tuple, YAML wants the list form.
+        if d.get("curves"):
+            d["curves"] = list(d["curves"])
+        else:
+            d.pop("curves", None)
         # R26: ``opex_explicit_keys`` is internal in the same way.  The opex
         # section is emitted as EXACTLY the keys the source YAML spelled out
         # (a defaulted field re-derives from its USD-baseline default on
@@ -1582,7 +1734,35 @@ class DesignProject:
         return {_zid: self.zone_view(_zid) for _zid in self.zones}
 
     @classmethod
-    def from_dict(cls, d: dict) -> "DesignProject":
+    def from_dict(cls, d: dict, curves=None) -> "DesignProject":
+        # C1: fitted-curve overlays resolve FIRST (before any key checks
+        # or validation) so overlaid values are indistinguishable from
+        # hand-written YAML further down.  Sources: the top-level
+        # 'curves' list (project YAML references) plus the caller's
+        # ``curves`` iterable (CLI --curves); caller entries append after
+        # in-YAML ones, so CLI overrides win on conflict (B1 design).
+        _curve_refs: list = []
+        _inline = d.get("curves")
+        if _inline is not None:
+            # NOTE: an EMPTY list is accepted as "no overlays" -- the
+            # design-new template emits ``curves: []`` via asdict() so
+            # the key stays discoverable for later editing.
+            if not isinstance(_inline, list) or not all(
+                isinstance(x, str) and x for x in _inline
+            ):
+                raise ValueError(
+                    "'curves' must be a list of fitted-curve YAML file "
+                    "paths (e.g. curves: [fitted_curves/"
+                    "deh_poly_e_20261112_ab12cd34.yaml])"
+                )
+            _curve_refs.extend(_inline)
+        if curves:
+            _bad = [x for x in curves if not isinstance(x, str) or not x]
+            if _bad:
+                raise ValueError(f"invalid curve overlay paths: {_bad}")
+            _curve_refs.extend(curves)
+        if _curve_refs:
+            d = cls._apply_curve_overlays(d, _curve_refs)
         # P1-7: 'opex_was_defaulted' is an internal flag that from_dict sets
         # itself (raw dict has no 'opex' key).  R26 adds the sibling
         # 'opex_explicit_keys' provenance.  Neither is ever a user config
@@ -1625,6 +1805,7 @@ class DesignProject:
             "battery_kwh",
             "pv_arrays",
             "zones",
+            "curves",
         }
         unknown_top = set(d.keys()) - _TOP_KEYS
         if unknown_top:
@@ -2937,6 +3118,7 @@ class DesignProject:
             battery_kwh=d.get("battery_kwh", 0.0),
             pv_arrays=_pv_arrays,
             zones=_zones,
+            curves=tuple(_curve_refs),
         )
 
         # Zones (multi-room v1): full schema validation per zone.  Each
@@ -2990,6 +3172,7 @@ class DesignProject:
         return project
 
     @classmethod
-    def load(cls, path) -> "DesignProject":
+    def load(cls, path, curves=None) -> "DesignProject":
+        """Load a project YAML; ``curves`` appends CLI overlay paths."""
         with open(path, "r", encoding="utf-8") as f:
-            return cls.from_dict(yaml.safe_load(f))
+            return cls.from_dict(yaml.safe_load(f), curves=curves)
