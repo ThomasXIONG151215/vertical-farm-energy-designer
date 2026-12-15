@@ -1,0 +1,65 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P4 · 植物模型 plants/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>三状态生长：X_d、C_buf、LAI 与 ε0 的迁移边界</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 646, flexDirection: 'column', gap: 10 }}>
+            <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>BJAAF 生菜 MATLAB 参考模型（Mendeley DOI 10.17632/r7z9ttvkyh.2）</Text>
+            <Box style={{ padding: '10px 14px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#124B36' }}>可收获干重</Text>
+                <Box style={{ marginTop: 2 }}><Math latex={"\\frac{\\mathrm{d}X_d}{\\mathrm{d}t} = c_{\\beta}\\left(c_{\\alpha}\\,\\varphi - R_d\\right)"} width={260} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>同化物缓冲库</Text>
+                <Box style={{ marginTop: 2 }}><Math latex={"\\frac{\\mathrm{d}C_{buf}}{\\mathrm{d}t} = c_{\\alpha}\\,\\varphi - R_d - RGR_{max}\\,\\frac{X_d}{c_{\\beta}}"} width={380} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>叶面积指数</Text>
+                <Box style={{ marginTop: 2 }}><Math latex={"\\frac{\\mathrm{d}LAI}{\\mathrm{d}t} = \\frac{\\mathrm{d}X_d}{\\mathrm{d}t}\\,(1-\\sigma)\\,SLA"} width={300} color="#124B36" /></Box>
+            </Box>
+            <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.45 }}>
+                c_α·c_β = 0.68×0.8 = 0.544，与一状态的 c_αβ 数值一致；C_buf 为负时 d_buf 取绝对值，属 MATLAB 原实现行为，验证中 min ≈ −2e-4 无振荡。
+            </Text>
+            <Box style={{ padding: '10px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>φ 的子模型：四段阻力串联 + 三层 Gauss 冠层积分</Text>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 4 }}>
+                    r_s + r_b + r_c + r_t 串联；J_max 用 Arrhenius 修正（210.15、E_J = 37000）；冠层节点 0.5 ± 0.387，权重 1.0 / 1.6 / 1.0，÷3.6×LAI 归一。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 488, flexDirection: 'column', gap: 10 }}>
+            <Box style={{ padding: 14, background: '#F7FAF8', border: '1px solid #D9534F', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#D9534F', fontWeight: 700 }}>参数迁移警示（组会重点）</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 4 }}>ε0 = 17e-9 是温室补光值</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    移植到 PFAL 高光高密工况时 UC Davis 诊断显示高估 +88%；PFAL 重锚约 7.3e-9。
+                </Text>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 6 }}>
+                    ε 经 eps = ε0·(C − Γ)/(C + 2Γ) 进入光能利用项，因此与 CO2 浓度耦合。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>迁移前必须重锚，且不必换积分器</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    docstring 已标为可迁移条件参数，重锚入口在 vfed/calibration/；Euler 相对 RK45 的 X_d 偏差 &lt; 0.5%（benchmarks/bjaaf_growth/）。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>与 CO2 平衡的接口契约</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    fluxes(T_z, light, X_d) 与一状态同签名，φ 直接作 S_phot_co2；只读不落步，两处用同一组通量。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>plants/van_henten_3state.py（335 行）· L222–275 光合子模型、L296–302 参数一致性、L308–317 接口契约</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>19 / 32</Text>
+    </Box>
+</Slide>

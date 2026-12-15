@@ -6,7 +6,8 @@ balanced by the battery within C-rate and SOC limits; the residual is exported
 to / imported from the grid by ``EnergySystem``.
 
     charge   : surplus <= P_charge_max, soc rises by P*eta_ch*dt/E_bat
-    discharge: deficit  <= P_discharge_max*eta_dis, soc falls accordingly
+    discharge: deficit <= P_discharge_max, soc falls accordingly
+    (P_discharge_max already includes eta_dis)
 
 P1-2: with ``allow_grid_charging=True`` the battery additionally buys grid
 power in valley-price hours (price == tariff minimum) to top up SOC, so the
@@ -102,7 +103,7 @@ def _cal_anchor_candidates() -> List[Path]:
 def _load_calendar_coeffs() -> Dict[str, Dict[str, float]]:
     """Per-chemistry sqrt-law calendar coefficients from the anchor yaml.
 
-    Only chemistries with verified anchor data are returned (currently lfp).
+    Only chemistries with verified anchor data are returned (currently lfp and nmc).
     Provenance rule: the numbers come exclusively from
     ``docs/references/pvbes-validation/anchors/battery_aging.yaml`` entry
     ``keil2016_calendar_aging`` (status verified).  The anchor stores the LFP
@@ -225,9 +226,11 @@ class BatterySystem:
     chemistry: str = "legacy"  # G11: 'legacy' | 'lfp' | 'nmc' (exact,
     # case-sensitive, pure ASCII).  legacy = linear cycle fade only
     # (bitwise default, no calendar term).  lfp adds the sqrt(t) calendar
-    # fade from the Keil 2016 anchor.  nmc is structurally wired but raises
-    # NotImplementedError until the anchor file carries the digitized
-    # Keil 2016 NMC coefficients (anchor status: to_follow).
+    # fade from the Keil 2016 anchor.  nmc uses the digitized Keil 2016
+    # Fig. 2b rates from the anchor file (anchor keys nmc_fade_rate_*).
+    # anchor status: verified (Keil 2016 Fig. 2b digitized, 2026-11-04).
+    # nmc still raises NotImplementedError when the anchor file lacks
+    # those keys (fail-fast, no invented numbers).
     temperature_c: float = 25.0  # G11: battery/ambient temperature (degC)
     # driving k_cal(T) when calendar aging is on; clamped to the validated
     # [25, 50] degC anchor range.
@@ -336,7 +339,8 @@ class BatterySystem:
         E_now = E_bat
         # ── G11: calendar-aging coefficient.  0.0 for legacy (the term
         # never enters the dispatch); 'nmc' raises NotImplementedError here,
-        # before any work is done (anchor data to_follow). ────────────────
+        # before any work is done, only when the anchor file lacks its
+        # digitized Keil 2016 Fig. 2b keys (anchor status: verified). ────
         k_cal = self.calendar_sqrt_coeff()
         for i in range(n):
             net = power_balance[i]

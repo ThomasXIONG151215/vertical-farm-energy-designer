@@ -1,0 +1,87 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P4 · 植物模型 plants/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>蒸腾：5 种方法、峰值选型与暗期保留</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', gap: 12, marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', height: 150, padding: 16, background: '#124B36', borderRadius: 6 }}>
+            <Box style={{ width: 700 }}>
+                <Text style={{ fontSize: 15, color: '#A8D5C0' }}>方法一 · 模型耦合 van_henten（L147–160）</Text>
+                <Box style={{ marginTop: 12 }}>
+                    <Math latex={"E = k\\cdot\\max(X_d,0)\\cdot\\max(VPD,0)\\cdot A\\cdot f_{light}\\cdot f_{stage}"} width={560} color="#FFFFFF" />
+                </Box>
+                <Text style={{ fontSize: 16, color: '#E9F3EE', lineHeight: 1.4, marginTop: 10 }}>
+                    [kg/s] 任一因子非正该项截 0；叶温取气温（一阶近似，轻微低估，docstring L40–44 已声明）
+                </Text>
+            </Box>
+            <Box style={{ width: 400, paddingLeft: 20, borderLeft: '1px solid #4C9C7A' }}>
+                <Text style={{ fontSize: 17, color: '#FFFFFF', fontWeight: 700 }}>两个系数决定量级</Text>
+                <Text style={{ fontSize: 17, color: '#E9F3EE', lineHeight: 1.5, marginTop: 6 }}>
+                    k = 1.0e-4，从 4e-4 重标定而来，锚定 30 天周期 X_d ≈ 0.45；f_stage 当前恒为 1.0。
+                </Text>
+                <Text style={{ fontSize: 16, color: '#A8D5C0', lineHeight: 1.4, marginTop: 6 }}>
+                    VPD 调 psychrometrics.compute_vpd（页 7 F10）。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 20, height: 154 }}>
+            <Box style={{ width: 370, padding: 12, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>光期：按参考辐照饱和</Text>
+                <Box style={{ marginTop: 6 }}><Math latex={"f_{light} = \\min\\!\\left(1,\\ \\frac{I}{I_{ref}}\\right)"} width={180} color="#124B36" /></Box>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 6 }}>
+                    光强达到 I_ref 后蒸腾不再增长；未接线时回退为二值 1.0（L142–143）。
+                </Text>
+            </Box>
+            <Box style={{ width: 400, padding: 12, background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>暗期：保留 15%</Text>
+                <Box style={{ marginTop: 6 }}><Math latex={"f_{light} = \\mathrm{dark\\_frac} = 0.15\\ \\ (\\mathrm{暗期})"} width={250} color="#124B36" /></Box>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 6 }}>
+                    依据 Caird et al. 2007（夜间 5–15%）、Kim et al. 2004（生菜气孔导度 11–39%），取带上限。
+                </Text>
+            </Box>
+            <Box style={{ width: 350, padding: 12, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>方法二至五：直接设定族</Text>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.45, marginTop: 6 }}>
+                    日耗水作为输入量，不经过 VPD 物理链；per_period 变体按 cycle_day 查分段表（左闭右开，越界落末段，缺失即 raise）。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 20, height: 148, alignItems: 'stretch' }}>
+            <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, width: 620 }}>
+                <Box style={{ width: 300, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#124B36' }}>daily</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>日耗水均匀铺在光期内</Text>
+                </Box>
+                <Box style={{ width: 300, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#124B36' }}>per_plant</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>按株数折算单株耗水</Text>
+                </Box>
+                <Box style={{ width: 300, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#124B36' }}>daily_per_period</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>按生长阶段查日耗水表</Text>
+                </Box>
+                <Box style={{ width: 300, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#124B36' }}>per_plant_per_period</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>阶段表 + 株数两段折算</Text>
+                </Box>
+            </Box>
+            <Box style={{ width: 520, padding: 14, background: '#F7FAF8', border: '1px solid #D9534F', borderRadius: 4 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>选型必须取峰值，不能取均值</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.45, marginTop: 6 }}>
+                    van_henten 法无解析峰值，引擎跑一个作物周期轻量预运行取光期峰值（engine.py L627–664）：7.55 vs 均值 3.70 g/s。
+                </Text>
+                <Text style={{ fontSize: 16, color: '#D9534F', marginTop: 4 }}>均值选型会低估约 2 倍，DEH 容量随之不足。</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>plants/transpiration.py（284 行）· L161–193 直接设定族、L196–236 选型逻辑</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>17 / 32</Text>
+    </Box>
+</Slide>

@@ -1,0 +1,95 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P2 · 物理核心 physics/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>房间 ODE：前向 Euler 与饱和帽</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 648, flexDirection: 'column', gap: 10 }}>
+            <Box style={{ height: 88, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>H1</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>温度（前向 Euler）</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L54–91</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"\\frac{\\mathrm{d}T}{\\mathrm{d}t} = \\frac{Q_{total}}{C_z\\cdot 3600}"} width={200} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 88, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>H2</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>湿量（顺序欧拉 + 饱和帽）</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L93–152</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"\\frac{\\mathrm{d}W}{\\mathrm{d}t} = \\frac{M_{total}}{V\\rho},\\qquad W \\leftarrow \\min\\!\\left(W,\\ W_{sat}(T^{new})\\right)"} width={340} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 88, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>H3</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>CO2（默认关闭）</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L154–198</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"\\frac{\\mathrm{d}c}{\\mathrm{d}t} = \\frac{S_{inj}+S_{resp}-S_{phot}+\\dot V_{vent}(c_{ext}-c)}{V\\rho},\\quad c \\geq \\Gamma"} width={400} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 88, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>H4</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>饱和上限启用条件</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L133–142</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"P_{atm} - e_{sat}(T) > 0\\ \\ \\Rightarrow\\ \\ \\text{帽启用，否则 fail-fast}"} width={330} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, color: '#124B36', lineHeight: 1.4 }}>
+                    关键设计「钳位不静默」：return_meta=True 返回 clipped_deg_c / floor_clipped_kg / sat_clipped_kg，被钳能量由调用方回代补账（页 29）。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 488, flexDirection: 'column', gap: 16 }}>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>为什么是顺序欧拉</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    先推进温度，再用新温度求 W_sat 钳湿度。饱和帽因此不会用到旧温度的高上限，误差 O(dt·dT/dt) 已判可忽略。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>C_z 的量纲口径</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    C_z 以 Wh/K 配置，代码乘 3600 转 J/K 才能与 W 匹配；default 40000、609 200000，是唯一热惯量。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>三条守卫</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    温度钳 [−20, 60] °C（覆盖 BESTEST 62–68 °C 自由浮动工况）；发散 ±100 °C fail-fast；CO2 地板取补偿点 Γ = 5.2e-5 kg/m³。
+                </Text>
+            </Box>
+            <Box style={{ marginTop: 2, padding: '10px 14px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.4 }}>钳位后必须补账，否则能量不闭合——这是页 29 那十条检查点的主线。</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>physics/ode.py（198 行）· 钳位计数上报见 engine_loop.py L1013–1032</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>09 / 32</Text>
+    </Box>
+</Slide>

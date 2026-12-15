@@ -1,0 +1,88 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>守恒检查点：10 条闭合关系</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', height: 34, background: '#124B36', alignItems: 'center', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>#</Text>
+            <Text style={{ width: 210, fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>检查点</Text>
+            <Text style={{ width: 760, fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>机制</Text>
+            <Text style={{ width: 138, fontSize: 15, fontWeight: 700, color: '#FFFFFF', textAlign: 'right' }}>锚点</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>01</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>幻影凝结热反排</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>库存封顶后 q_removal_corr = −(1 − scale)·M_deh_nom·L_v</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>L948</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>02</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>钳位潜热修正</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>q_corr 从步开始状态重积分温度，而不是叠加增量</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>L1008–1011</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>03</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>RC / FD 节点不重推</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>q_corr 回代只推 T_z，墙体节点不再二次积分</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>L744–750</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>04</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>渗风潜热闭合</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>Q_lat_inf 明确进入 Q_total，不漏项</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>L951–953</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>05</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>ERV 风机两侧计</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>风机耗电进功率，同时其得热进房间热平衡</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>L985–986</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>06</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>除湿物理封顶</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>W_z ≥ 0 由库存物理封顶保证，不依赖 ODE 地板兜底</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>engine L147–208</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>07</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>CO2 汇不击穿 Γ</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>光合汇按库存封顶 + step_co2 地板钳位并上报</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>L670–682</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>08</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>钳位不静默</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>全部钳位计数进 clamp_stats，随报告暴露给使用者</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>L1013–1032</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>09</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>年长无硬编码</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>步数 = 天气行数，闰年自然 8784 步</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>engine L1310</Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+            <Text style={{ width: 30, fontSize: 15, color: '#1F6E4E' }}>10</Text>
+            <Text style={{ width: 210, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>数值防漂移</Text>
+            <Text style={{ width: 760, fontSize: 17, color: '#4A5A54' }}>整数台账重算 + ZOH 无插值 + sha256 零漂移 oracle 守护循环体</Text>
+            <Text style={{ width: 138, fontSize: 14, color: '#66786F', textAlign: 'right' }}>loop L1–7</Text>
+        </Box>
+
+        <Box style={{ marginTop: 12, padding: '8px 16px', background: '#124B36', borderRadius: 4, height: 44, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 17, color: '#FFFFFF' }}>
+                顺序一致性：设备全部读子步开始状态，输出 Q / M 作子步常数进显式欧拉——不存在「用本步功率算本步温度」。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>engine_loop.py · 行号以 2026-12-14 工作区复核值为准</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>28 / 32</Text>
+    </Box>
+</Slide>

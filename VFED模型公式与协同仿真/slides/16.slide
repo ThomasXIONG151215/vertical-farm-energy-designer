@@ -1,0 +1,95 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P3 · 设备模型 devices/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>压缩机状态机与一阶滞后的精确解</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 590, flexDirection: 'column', gap: 12 }}>
+            <Text style={{ fontSize: 17, color: '#1F6E4E', fontWeight: 700 }}>迟滞状态机（compressor.py L87–91）</Text>
+            <Box style={{ flexDirection: 'row', height: 60 }}>
+                <Box style={{ width: 180, background: '#F0F7F3', border: '1px solid #D6E0DB', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 17, color: '#4A5A54' }}>需求 ≤ off</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>停机（输出 0）</Text>
+                </Box>
+                <Box style={{ width: 210, background: '#FFFFFF', borderTop: '1px solid #D6E0DB', borderBottom: '1px solid #D6E0DB', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 17, color: '#4A5A54' }}>deadband 内</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1F6E4E' }}>维持上一状态</Text>
+                </Box>
+                <Box style={{ width: 180, background: '#124B36', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 17, color: '#A8D5C0' }}>需求 ≥ on</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#FFFFFF' }}>启动</Text>
+                </Box>
+            </Box>
+            <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45 }}>
+                需求在 on / off 双阈值间形成滞环；min_on 锁定期内命令停机时输出必须置 0，否则出现「锁死却满负荷」的能量虚计。
+            </Text>
+
+            <Box style={{ padding: '12px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1F6E4E' }}>VFD 调制：band = 0 即纯 bang-bang</Text>
+                <Box style={{ marginTop: 6 }}><Math latex={"m = \\mathrm{clamp}\\!\\left(\\frac{\\mathrm{demand}-\\mathrm{on}}{\\mathrm{band}},\\ m_{min},\\ 1\\right)"} width={300} color="#124B36" /></Box>
+            </Box>
+
+            <Box style={{ flexDirection: 'row', gap: 12 }}>
+                <Box style={{ width: 150, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>m_min（回油）</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>0.2</Text>
+                </Box>
+                <Box style={{ width: 150, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>min_on / min_off</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>180 s</Text>
+                </Box>
+                <Box style={{ width: 150, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>band 来源</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>mod_band_c</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 544, flexDirection: 'column', gap: 14 }}>
+            <Box style={{ padding: '12px 14px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#A8D5C0' }}>一阶滞后的精确离散（lag.py，非 Euler）</Text>
+                <Box style={{ marginTop: 8 }}><Math latex={"Y_{n+1} = Y_{tgt} + \\left(Y_n - Y_{tgt}\\right)\\exp\\!\\left(-\\frac{\\Delta t}{\\tau}\\right)"} width={300} color="#FFFFFF" /></Box>
+                <Text style={{ fontSize: 16, color: '#E9F3EE', lineHeight: 1.4, marginTop: 8 }}>
+                    这是常微分方程 dy/dt = (y_tgt − y)/τ 的解析解：单步无截断误差，dt 大小不影响该步精度。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>τ 按幅值比较选 rise / fall</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    制冷量 Q 为负值，若按带符号值比较会错选到 directed 的反向分支；代码取 |Y| 比较（lag.py L16、L33）。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>三台设备各自构造滞后实例</Text>
+                <Box style={{ flexDirection: 'row', marginTop: 8, height: 34, background: '#F0F7F3', alignItems: 'center', paddingLeft: 12 }}>
+                    <Text style={{ width: 150, fontSize: 16, fontWeight: 700, color: '#124B36' }}>设备</Text>
+                    <Text style={{ width: 170, fontSize: 16, fontWeight: 700, color: '#124B36' }}>tau_q（显热）</Text>
+                    <Text style={{ width: 170, fontSize: 16, fontWeight: 700, color: '#124B36' }}>tau_m（湿量）</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 40, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                    <Text style={{ width: 150, fontSize: 18, color: '#1A2420' }}>HVAC</Text>
+                    <Text style={{ width: 170, fontSize: 18, color: '#4A5A54' }}>90 s</Text>
+                    <Text style={{ width: 170, fontSize: 18, color: '#4A5A54' }}>90 s</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 40, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                    <Text style={{ width: 150, fontSize: 18, color: '#1A2420' }}>DEH</Text>
+                    <Text style={{ width: 170, fontSize: 18, color: '#4A5A54' }}>90 s</Text>
+                    <Text style={{ width: 170, fontSize: 18, color: '#4A5A54' }}>120 s</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 40, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                    <Text style={{ width: 150, fontSize: 18, color: '#1A2420' }}>CO2</Text>
+                    <Text style={{ width: 170, fontSize: 18, color: '#4A5A54' }}>30 s</Text>
+                    <Text style={{ width: 170, fontSize: 18, color: '#4A5A54' }}>30 s（m_min = 0）</Text>
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>devices/compressor.py L24–26、L87–91 · devices/lag.py L16、L33 · 三处构造见 hvac L344–353 / dehumidifier L356–365 / co2 L147–155</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>15 / 32</Text>
+    </Box>
+</Slide>

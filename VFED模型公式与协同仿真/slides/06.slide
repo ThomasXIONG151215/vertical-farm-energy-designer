@@ -1,0 +1,81 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P1 · 整体：架构与参数全景</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>参数机制：HARD_LIMITS 是唯一取值范围来源</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 668, flexDirection: 'column', gap: 14 }}>
+            <Box style={{ flexDirection: 'row', gap: 12 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 26 }}>01</Text>
+                <Box style={{ width: 628 }}>
+                    <Text style={{ fontSize: 23, fontWeight: 700, color: '#1A2420' }}>硬限校验：加载期 fail-fast</Text>
+                    <Text style={{ fontSize: 20, color: '#4A5A54', lineHeight: 1.45, marginTop: 6 }}>
+                        HARD_LIMITS 定义全部标量字段取值带；from_dict 逐字段比对，越界即 E001，错参数进不了仿真。
+                    </Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 12 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 26 }}>02</Text>
+                <Box style={{ width: 628 }}>
+                    <Text style={{ fontSize: 23, fontWeight: 700, color: '#1A2420' }}>价格字段的 None 哨兵语义</Text>
+                    <Text style={{ fontSize: 20, color: '#4A5A54', lineHeight: 1.45, marginTop: 6 }}>
+                        省略 = USD 基准价 × exchange_rate 自动换算（PV 500/kWp、电池 220/kWh）；显式写值 = 项目货币字面量，永不换算。
+                    </Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 12 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 26 }}>03</Text>
+                <Box style={{ width: 628 }}>
+                    <Text style={{ fontSize: 23, fontWeight: 700, color: '#1A2420' }}>白名单与结构校验</Text>
+                    <Text style={{ fontSize: 20, color: '#4A5A54', lineHeight: 1.45, marginTop: 6 }}>
+                        27 个顶层合法键，未知键 reject；timestep_s 须整除 3600；parameter_ranges 键须已注册在 HARD_LIMITS。
+                    </Text>
+                </Box>
+            </Box>
+            <Box style={{ marginTop: 2, padding: '10px 16px', background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 19, color: '#124B36', lineHeight: 1.4 }}>
+                    判据：能进仿真的参数，必须先过 HARD_LIMITS。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 466, flexDirection: 'column', gap: 12 }}>
+            <Text style={{ fontSize: 17, color: '#1F6E4E', fontWeight: 700 }}>三个预设：起点、孪生、孪生 + 辨识</Text>
+            <Box style={{ padding: 14, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>default</Text>
+                    <Text style={{ fontSize: 16, color: '#66786F' }}>小型 DIY 起点 · 约 10 m² 冠层</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    U_wall_A = 20、C_z = 40000 Wh/K、HVAC 与 DEH 均 auto_size。
+                </Text>
+            </Box>
+            <Box style={{ padding: 14, background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 700, color: '#124B36' }}>609</Text>
+                    <Text style={{ fontSize: 16, color: '#66786F' }}>奉贤生菜植物工厂 · 数字孪生标定</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    U_wall_A = 125.3、C_z = 200000；T_dark = 21 °C（18 °C 对 200 kWh/K 夜间不可达）；eta_II = 0.33、smer = 3.5。
+                </Text>
+            </Box>
+            <Box style={{ padding: 14, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>609_identified</Text>
+                    <Text style={{ fontSize: 16, color: '#66786F' }}>609 + DEH 整定映射</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    P_ref_w = 1554.3、setpoint_modulation 9+9 点 lookup；绕过 from_dict 直接构造 dataclass。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>project.py L100–133 HARD_LIMITS、L2619–2642 校验、L1780–1815 白名单 · presets.py L21–209</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>05 / 32</Text>
+    </Box>
+</Slide>

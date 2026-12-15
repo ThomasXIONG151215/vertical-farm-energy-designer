@@ -1,0 +1,91 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P1 · 整体：架构与参数全景</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>模型关联：一个房间状态的闭环</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 398, flexDirection: 'column', gap: 8 }}>
+            <Text style={{ fontSize: 17, color: '#1F6E4E', fontWeight: 700 }}>五条输入通道（每小时逐子步重算）</Text>
+            <Box style={{ padding: 10, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>天气 → 围护</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>Q_wall、Q_solar、Q_inf、M_inf</Text>
+            </Box>
+            <Box style={{ padding: 10, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>LED</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>Q_LED = P·heat_fraction；PAR 仅光期</Text>
+            </Box>
+            <Box style={{ padding: 10, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>HVAC</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>COP(T_ext, T_z) → Q_HVAC、M_hvac</Text>
+            </Box>
+            <Box style={{ padding: 10, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>除湿机</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>RH_z → M_deh ＋ Q_DH（全热入室）</Text>
+            </Box>
+            <Box style={{ padding: 10, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>蒸腾 / 生长</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>E_trans(T_z, RH_z, X_d, PAR)；X_d 反馈幅值</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 300, padding: 16, background: '#124B36', borderRadius: 6, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, color: '#A8D5C0' }}>所有通道在状态方程处汇合</Text>
+            <Text style={{ fontSize: 24, fontWeight: 700, color: '#FFFFFF', marginTop: 4 }}>RoomODE</Text>
+            <Box style={{ marginTop: 14, alignItems: 'center' }}>
+                <Math latex={"\\frac{\\mathrm{d}T_z}{\\mathrm{d}t} = \\frac{\\sum Q}{C_z \\cdot 3600}"} width={214} color="#FFFFFF" />
+            </Box>
+            <Box style={{ marginTop: 14, alignItems: 'center' }}>
+                <Math latex={"\\frac{\\mathrm{d}W_z}{\\mathrm{d}t} = \\frac{\\sum M}{V \\cdot \\rho}"} width={190} color="#FFFFFF" />
+            </Box>
+            <Box style={{ height: 1, background: '#4C9C7A', marginTop: 18 }} />
+            <Text style={{ fontSize: 15, color: '#A8D5C0', marginTop: 12 }}>引擎 hub 持有的单区状态</Text>
+            <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                <Text style={{ fontSize: 16, color: '#124B36', background: '#E9F3EE', borderRadius: 3, padding: '2px 8px' }}>T_z</Text>
+                <Text style={{ fontSize: 16, color: '#124B36', background: '#E9F3EE', borderRadius: 3, padding: '2px 8px' }}>W_z / RH_z</Text>
+                <Text style={{ fontSize: 16, color: '#124B36', background: '#E9F3EE', borderRadius: 3, padding: '2px 8px' }}>X_d</Text>
+                <Text style={{ fontSize: 16, color: '#124B36', background: '#E9F3EE', borderRadius: 3, padding: '2px 8px' }}>c_z</Text>
+                <Text style={{ fontSize: 16, color: '#124B36', background: '#E9F3EE', borderRadius: 3, padding: '2px 8px' }}>墙节点 T</Text>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#A8D5C0', lineHeight: 1.4, marginTop: 12 }}>前向 Euler 每子步推进一次；CO2 默认关闭。</Text>
+        </Box>
+
+        <Box style={{ width: 402, flexDirection: 'column', gap: 14 }}>
+            <Text style={{ fontSize: 17, color: '#1F6E4E', fontWeight: 700 }}>三条跨模块依赖链（讲关联时只说这三条）</Text>
+            <Box style={{ flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 24 }}>01</Text>
+                <Box style={{ width: 366 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>蒸腾 ↔ 生长</Text>
+                    <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                        van_henten 蒸腾以干重 X_d 为幅值；生物量越大蒸腾越大，DEH 选型须预跑一个周期取峰值。
+                    </Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 24 }}>02</Text>
+                <Box style={{ width: 366 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>选型依赖链</Text>
+                    <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                        LED 功率 → 显热 → HVAC 设计点；蒸腾 → 湿负荷 → DEH → 净显热 → HVAC。构建顺序即注入方向。
+                    </Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 24 }}>03</Text>
+                <Box style={{ width: 366 }}>
+                    <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>物理 ↔ 经济</Text>
+                    <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                        小时负荷 + PV(T_ext, GHI) + 电价 → 电池贪心调度 → 年净电费 → CRF 年化资本 → LCOE。
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>engine.py L502–880 构建顺序 · engine_loop.py L304–1230 子步时序 · sweep.py L241–254</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>03 / 32</Text>
+    </Box>
+</Slide>

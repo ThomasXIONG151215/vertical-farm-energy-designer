@@ -269,6 +269,32 @@ class TestFromDictGuards:
         with pytest.raises(ValueError, match="site.lat"):
             DesignProject.from_dict({"site": {"lat": "31.0"}})
 
+    @pytest.mark.parametrize("bad", [95.0, -5.0])
+    def test_site_tilt_out_of_band_rejected(self, bad):
+        # Same band as pv_arrays[].tilt: single-array path must agree.
+        with pytest.raises(ValueError, match="site.tilt must be in \\[0, 90\\]"):
+            DesignProject.from_dict({"site": {"tilt": bad}})
+
+    @pytest.mark.parametrize("bad", [400.0, -10.0])
+    def test_site_azimuth_out_of_band_rejected(self, bad):
+        # Same band as pv_arrays[].azimuth.
+        with pytest.raises(ValueError, match="site.azimuth must be in \\[0, 360\\]"):
+            DesignProject.from_dict({"site": {"azimuth": bad}})
+
+    def test_site_tilt_azimuth_default_and_explicit_ok(self):
+        assert DesignProject.from_dict({}).site.tilt == 20.0
+        assert DesignProject.from_dict({}).site.azimuth == 180.0
+        p = DesignProject.from_dict({"site": {"tilt": 30.0, "azimuth": 90.0}})
+        assert p.site.tilt == 30.0
+        assert p.site.azimuth == 90.0
+
+    def test_setpoints_RH_below_hard_limit_rejected(self):
+        # The duplicate [0, 100] check was removed; HARD_LIMITS rh [40, 90]
+        # is the single source of truth for the explicit-RH band.
+        with pytest.raises(ValueError, match="hard limit \\[40, 90\\]"):
+            DesignProject.from_dict({"setpoints": {"RH": 39.0}})
+        assert DesignProject.from_dict({"setpoints": {"RH": 65.0}}).setpoints.RH == 65.0
+
     def test_setpoints_T_light_string_rejected(self):
         with pytest.raises(ValueError, match="setpoints.T_light"):
             DesignProject.from_dict({"setpoints": {"T_light": "22"}})

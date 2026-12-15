@@ -1,0 +1,72 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P1 · 整体：架构与参数全景</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>数据流主线：一次 YAML 到一张 LCOE 表</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', gap: 20, marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'stretch', height: 182 }}>
+            <Box style={{ width: 210, padding: 14, background: '#124B36', borderRadius: 6 }}>
+                <Text style={{ fontSize: 15, color: '#A8D5C0' }}>配置</Text>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#FFFFFF', marginTop: 6 }}>project.yaml</Text>
+                <Text style={{ fontSize: 18, color: '#E9F3EE', lineHeight: 1.5, marginTop: 8 }}>人工只改这一处：27 个顶层键，全字段入 YAML。</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#4C9C7A', width: 26, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 210, padding: 14, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 6 }}>
+                <Text style={{ fontSize: 15, color: '#4C9C7A' }}>合同</Text>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420', marginTop: 6 }}>DesignProject</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.5, marginTop: 8 }}>dataclass 承载配置，from_dict 做硬限校验。</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#4C9C7A', width: 26, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 210, padding: 14, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 6 }}>
+                <Text style={{ fontSize: 15, color: '#4C9C7A' }}>计算</Text>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420', marginTop: 6 }}>DesignEngine.run()</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.5, marginTop: 8 }}>8760 步：热湿 ODE 推进 + 设备 dispatch。</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#4C9C7A', width: 26, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 210, padding: 14, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 6 }}>
+                <Text style={{ fontSize: 15, color: '#4C9C7A' }}>结果</Text>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420', marginTop: 6 }}>SimulationResult</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.5, marginTop: 8 }}>自包含 JSON：KPI + 8760 h 时序 + 选型。</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#4C9C7A', width: 26, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 210, padding: 14, background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 6 }}>
+                <Text style={{ fontSize: 15, color: '#1F6E4E' }}>经济</Text>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#124B36', marginTop: 6 }}>sweep × PVBES</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.5, marginTop: 8 }}>调度 + 年化 → LCOE 排序后出表。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 18, height: 210 }}>
+            <Box style={{ width: 374, padding: 16, borderTop: '3px solid #1F6E4E', background: '#F7FAF8' }}>
+                <Text style={{ fontSize: 24, fontWeight: 700, color: '#1A2420' }}>配置期：越界即停</Text>
+                <Text style={{ fontSize: 21, color: '#4A5A54', lineHeight: 1.5, marginTop: 8 }}>
+                    from_dict 逐字段硬限校验，越界直接 E001；三个入口都在加载期拦截。
+                </Text>
+            </Box>
+            <Box style={{ width: 374, padding: 16, borderTop: '3px solid #1F6E4E', background: '#F7FAF8' }}>
+                <Text style={{ fontSize: 24, fontWeight: 700, color: '#1A2420' }}>计算期：只读配置</Text>
+                <Text style={{ fontSize: 21, color: '#4A5A54', lineHeight: 1.5, marginTop: 8 }}>
+                    engine 只读配置、不改 DesignProject；唯一回写是选型结果，供 CAPEX 读取。
+                </Text>
+            </Box>
+            <Box style={{ width: 374, padding: 16, borderTop: '3px solid #1F6E4E', background: '#F7FAF8' }}>
+                <Text style={{ fontSize: 24, fontWeight: 700, color: '#1A2420' }}>经济期：只重跑调度</Text>
+                <Text style={{ fontSize: 21, color: '#4A5A54', lineHeight: 1.5, marginTop: 8 }}>
+                    内层复用同一次仿真的负荷曲线，只重算 es.calculate_metrics，几百格不重跑物理。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ padding: '10px 18px', background: '#124B36', borderRadius: 4, height: 42, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 21, color: '#FFFFFF' }}>整条链只有两处可替换：物理参数（YAML）与调度策略（policy）；其余是固定契约。</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>docs/architecture.md · L83–85 数据流</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>02 / 32</Text>
+    </Box>
+</Slide>

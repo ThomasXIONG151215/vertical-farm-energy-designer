@@ -1,0 +1,136 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P2 · 物理核心 physics/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>湿空气：10 条公式构成全篇热平衡口径</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F1</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>Magnus 饱和蒸气压</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L40–74</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"e_{sat} = c\\,\\exp\\!\\left(\\frac{aT}{T+b}\\right)"} width={190} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F2</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>湿度比（含 p_v 定义）</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L77–94</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"W = 0.622\\,\\frac{p_v}{P-p_v},\\quad p_v = \\frac{e_{sat}\\,RH}{100}"} width={300} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F3</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>含湿量反算 RH</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L97–104</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"p_v = \\frac{W P}{0.622+W},\\quad RH = \\frac{p_v}{p_{sat}}\\times 100"} width={280} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F4</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>露点（Magnus 反演）</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L107–127</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"T_{dp} = \\frac{b\\,\\alpha}{a-\\alpha},\\quad \\alpha = \\ln\\!\\frac{RH}{100}+\\frac{aT}{b+T}"} width={280} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F5</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>湿球（Newton 迭代）</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L130–162</Text>
+                </Box>
+                <Box style={{ marginTop: 2 }}><Math latex={"W = \\frac{(2501-2.326\\,t^*)\\,W_s^*(t^*)-1.006\\,(t-t^*)}{2501+1.86\\,t-4.186\\,t^*}"} width={330} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F6</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>比焓</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L178–180</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"h = 1.006\\,T + W\\,(2501+1.86\\,T)"} width={250} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F7</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>汽化潜热</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L183–185</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"L_v = 2501 - 2.36\\,T\\ \\ \\mathrm{(kJ/kg)}"} width={230} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F8</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>饱和含湿量</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L165–175</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"W_{sat} = 0.622\\,\\frac{p_{sat}}{P-p_{sat}}"} width={180} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F9</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>湿空气密度</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L188–199</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"\\rho = \\frac{P}{R_{da}T_K}\\cdot\\frac{1+W}{1+1.607858\\,W}"} width={230} color="#124B36" /></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 568, height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+            <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>F10</Text>
+            </Box>
+            <Box style={{ flex: 1, marginLeft: 12 }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>VPD（蒸腾驱动势）</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L202–205</Text>
+                </Box>
+                <Box style={{ marginTop: 4 }}><Math latex={"VPD = e_{sat}(T)\\left(1-\\frac{RH}{100}\\right)"} width={190} color="#124B36" /></Box>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>出处 ASHRAE Fundamentals Ch.1 · 守卫：RH 钳 [0,100]、P−p_v ≤ 0 fail-fast、迭代上限 50 / 容差 1e-6</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>07 / 32</Text>
+    </Box>
+</Slide>

@@ -1,0 +1,86 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P5 · 能源系统 pvbes/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>电池：SOC 递推、C-rate 双约束与 Keil 老化</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 640, flexDirection: 'column', gap: 10 }}>
+            <Box style={{ height: 84, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>B1</Text>
+                </Box>
+                <Box style={{ width: 160, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>充电</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>η_ch 在分子</Text>
+                </Box>
+                <Box style={{ width: 400 }}><Math latex={"SOC \\mathrel{+}= \\frac{\\min(net,\\ p_{ch,max})\\,\\eta_{ch}\\,\\Delta t}{E_{now}}"} width={280} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ height: 84, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>B2</Text>
+                </Box>
+                <Box style={{ width: 160, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>放电</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>η_dis 在分母</Text>
+                </Box>
+                <Box style={{ width: 400 }}><Math latex={"SOC \\mathrel{-}= \\frac{\\min(deficit,\\ p_{dis,max})\\,\\Delta t}{\\eta_{dis}\\,E_{now}}"} width={280} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ height: 84, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>B3</Text>
+                </Box>
+                <Box style={{ width: 160, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>功率上限</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>电芯 + PCS 双约束</Text>
+                </Box>
+                <Box style={{ width: 400 }}><Math latex={"p_{cap} = \\min\\left(c_{rate}\\,E_{now},\\ P_{PCS}\\right)"} width={240} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ height: 100, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#124B36', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>B4</Text>
+                </Box>
+                <Box style={{ width: 160, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#124B36' }}>健康度</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>循环 + 日历</Text>
+                </Box>
+                <Box style={{ width: 400 }}><Math latex={"SOH = 1 - k_{cyc}\\,n_{cyc} - k_{cal}(T)\\sqrt{t_{mo}}"} width={300} color="#124B36" /></Box>
+            </Box>
+            <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.45 }}>
+                代码实现为衰减分数 fade，E_now = E_bat·max(1 − fade, 1e-3)；SOH = 1 − fade 与大纲同义。
+            </Text>
+        </Box>
+
+        <Box style={{ width: 494, flexDirection: 'column', gap: 12 }}>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>老化参数只认文献数字化值</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    Keil et al. 2016, J. Electrochem. Soc. 163(9) A1872：k_cal 用 25 / 50 °C 两点 Arrhenius，不外推，隐含活化能约 29 kJ/mol。
+                </Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 4 }}>
+                    NMC 循环项 0.136 / 日历项 0.604 pp/月 @10 个月，锚文件缺键时抛 NotImplementedError，绝不编造。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>TOU 套利判据</Text>
+                <Box style={{ marginTop: 6 }}><Math latex={"p_{max} > \\frac{p_{min}}{\\eta_{ch}\\,\\eta_{dis}}"} width={150} color="#124B36" /></Box>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    峰谷价差必须覆盖往返效率损耗，否则套利必亏；判据不通过时整条套利路径关闭，allow_grid_charging 默认 False。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>年末 SOC 对账</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    pv + import + discharge = load + charge + export 精确闭合；need_stored 为正记补电、为负记泄电，换算用衰减后的 E_now。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>pvbes/battery.py L86–92 锚文件、L312–318 TOU 判据、L404–426 年末对账</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>21 / 32</Text>
+    </Box>
+</Slide>

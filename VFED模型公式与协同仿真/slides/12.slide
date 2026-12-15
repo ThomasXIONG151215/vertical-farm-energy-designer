@@ -1,0 +1,84 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P3 · 设备模型 devices/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>HVAC 的 COP：四种模式与各自的物理边界</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', gap: 10, marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', height: 84, alignItems: 'center', padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+            <Box style={{ width: 128 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>carnot</Text>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>默认 · L148–166</Text>
+            </Box>
+            <Box style={{ width: 330 }}><Math latex={"COP = \\eta_{II}\\,\\frac{T_{evap}}{T_{cond}-T_{evap}}"} width={200} color="#124B36" /></Box>
+            <Box style={{ width: 660, paddingLeft: 12 }}>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4 }}>
+                    逆 Carnot 给出物理上限；η_II = 0.35（609 标定为 0.33）；T_evap = T_z − 8、T_cond = T_ext + 15，5 K 最小 lift 与 COP 地板 0.5 防失真。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', height: 84, alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 128 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>constant</Text>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L183–185</Text>
+            </Box>
+            <Box style={{ width: 330 }}><Math latex={"COP = \\max\\left(0.5,\\ \\mathrm{value}\\right)"} width={170} color="#124B36" /></Box>
+            <Box style={{ width: 660, paddingLeft: 12 }}>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4 }}>
+                    与温度完全解耦，默认 value = 4.0 落在空冷 DX 典型带内；unknown-mode 分支复用同一 max(0.5, ·) 下限。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', height: 84, alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 128 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>linear</Text>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L167–168</Text>
+            </Box>
+            <Box style={{ width: 330 }}><Math latex={"COP = \\mathrm{value}\\left(1-k\\,(T_{ext}-T_{ref})\\right)"} width={230} color="#124B36" /></Box>
+            <Box style={{ width: 660, paddingLeft: 12 }}>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4 }}>
+                    carnot 的简化替代：k = 0.02 表示外温每升 1 °C、COP 降额定值 2%；T_ref = 25 °C，截断 [1, 10]。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', height: 84, alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+            <Box style={{ width: 128 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>table</Text>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L169–182</Text>
+            </Box>
+            <Box style={{ width: 330 }}><Math latex={"COP = \\mathrm{interp}\\left\\{T_{ext}: COP\\right\\}"} width={230} color="#124B36" /></Box>
+            <Box style={{ width: 660, paddingLeft: 12 }}>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4 }}>
+                    用户给出实测点，按温度排序后区间线性插值、端点平坦外推；空表回退 constant 口径。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 20, height: 98 }}>
+            <Box style={{ width: 570, padding: '10px 14px', background: '#E9F3EE', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#124B36' }}>软顶棚（默认关闭，走 4.5 平顶）</Text>
+                <Box style={{ marginTop: 4 }}><Math latex={"\\mathrm{cap} = 5.25 - 0.16\\max(\\mathrm{lift}-21,\\ 0)"} width={230} color="#124B36" /></Box>
+                <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>
+                    GB 21455 IPLV + EN 14511 锚定；膝点 21 K，A35/A27（31 K）处收敛到 3.65。
+                </Text>
+            </Box>
+            <Box style={{ width: 570, padding: '10px 14px', background: '#E9F3EE', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#124B36' }}>变频部分负荷：COP 反而上升</Text>
+                <Box style={{ marginTop: 4 }}><Math latex={"\\mathrm{cap}(m)=0.167+0.991m-0.158m^2,\\ \\ \\mathrm{eir}(m)=0.488+0.553m-0.041m^2"} width={420} color="#124B36" /></Box>
+                <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>
+                    50% 负荷约 1.33 倍、30% 约 1.54 倍；方向与页 13 的 SMER_speed 相反。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>出处 ASHRAE Handbook（DX COP 3–6）· Effsys2/KTH、Szreder & Miara 2020（部分负荷）· DOE-2.1E/E+（除霜）</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>11 / 32</Text>
+    </Box>
+</Slide>

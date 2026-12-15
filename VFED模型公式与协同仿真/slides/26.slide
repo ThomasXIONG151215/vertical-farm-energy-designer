@@ -1,0 +1,93 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>构建顺序就是依赖注入方向</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', gap: 10, marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', gap: 8, height: 96 }}>
+            <Box style={{ width: 220, padding: 12, background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#A8D5C0' }}>L503</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#FFFFFF', marginTop: 2 }}>Envelope</Text>
+                <Text style={{ fontSize: 14, color: '#E9F3EE', marginTop: 2 }}>围护与渗风通道</Text>
+            </Box>
+            <Text style={{ width: 24, fontSize: 18, color: '#4C9C7A', textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 190, padding: 12, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L548 / 550 / 553</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>稳定性守卫</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', marginTop: 2 }}>|λ|max 判据</Text>
+            </Box>
+            <Text style={{ width: 24, fontSize: 18, color: '#4C9C7A', textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 200, padding: 12, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L554</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>LED</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', marginTop: 2 }}>先算 led_heat</Text>
+            </Box>
+            <Text style={{ width: 24, fontSize: 18, color: '#4C9C7A', textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 200, padding: 12, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L568</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>COPModel</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', marginTop: 2 }}>四种 COP 模式</Text>
+            </Box>
+            <Text style={{ width: 24, fontSize: 18, color: '#4C9C7A', textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 190, padding: 12, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L598</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>蒸腾模型</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', marginTop: 2 }}>DEH 选型要用它</Text>
+            </Box>
+        </Box>
+        <Box style={{ flexDirection: 'row', gap: 8, height: 96, paddingLeft: 60 }}>
+            <Box style={{ width: 220, padding: 12, background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#1F6E4E' }}>L616–730</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36', marginTop: 2 }}>DEH 选型 + 构建</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', marginTop: 2 }}>湿负荷 → SMER</Text>
+            </Box>
+            <Text style={{ width: 24, fontSize: 18, color: '#4C9C7A', textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 250, padding: 12, background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#1F6E4E' }}>L753–859</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36', marginTop: 2 }}>HVAC 选型 + 构建</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', marginTop: 2 }}>设计点热平衡须计 DEH 净显热</Text>
+            </Box>
+            <Text style={{ width: 24, fontSize: 18, color: '#4C9C7A', textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 230, padding: 12, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L861</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>RoomODESolver</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', marginTop: 2 }}>热湿两步求解</Text>
+            </Box>
+            <Text style={{ width: 24, fontSize: 18, color: '#4C9C7A', textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 200, padding: 12, background: '#F7FAF8', border: '1px dashed #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F' }}>L868（可选）</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#4A5A54', marginTop: 2 }}>CO2Device</Text>
+                <Text style={{ fontSize: 14, color: '#66786F', marginTop: 2 }}>默认不构造</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 20, height: 110, marginTop: 2 }}>
+            <Box style={{ width: 570, padding: 12, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>细节一：蒸腾选型要跑一个作物周期</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 4 }}>
+                    van_henten 蒸腾无解析峰值，引擎做轻量预运行取光期峰值（L627–664）；取均值会在周期末端亏 2 倍。
+                </Text>
+            </Box>
+            <Box style={{ width: 570, padding: 12, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>细节二：选型结果回写 config</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 4 }}>
+                    p.deh.P_ref_w（L750–751）、p.hvac.P_rated_w（L822–824）；CAPEX 阶段直接读这两个铭牌值，不再重算。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ padding: '10px 16px', background: '#F7FAF8', border: '1px solid #D9534F', borderRadius: 4, flex: 1, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 17, color: '#1A2420', lineHeight: 1.4 }}>
+                <span style={{ fontWeight: 700, color: '#D9534F' }}>DEH 净显热的相消逻辑：</span>蒸腾潜热与 HVAC 平衡里省略的蒸发汇互为抵消项，双方都加会双计（L735–747）。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>design/engine.py L502–880 构建段 · 设备构建顺序即依赖注入方向</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>25 / 32</Text>
+    </Box>
+</Slide>

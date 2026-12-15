@@ -1,0 +1,114 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P1 · 整体：架构与参数全景</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>三层架构：域层永不反向依赖设计层</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', gap: 14, marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', gap: 28, height: 420 }}>
+            <Box style={{ width: 612, flexDirection: 'column', gap: 8 }}>
+                <Box style={{ flexDirection: 'row', gap: 14, padding: 14 }}>
+                    <Box style={{ width: 34, height: 34, background: '#124B36', borderRadius: 4, alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 18, fontWeight: 700, color: '#FFFFFF' }}>3</Text>
+                    </Box>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 22, fontWeight: 700, color: '#124B36' }}>入口层</Text>
+                        <Box style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                            <Text style={{ fontSize: 18, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 9px' }}>cli.py</Text>
+                            <Text style={{ fontSize: 18, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 9px' }}>agent/evaluator.py</Text>
+                        </Box>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 14, padding: 14 }}>
+                    <Box style={{ width: 34, height: 34, background: '#1F6E4E', borderRadius: 4, alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 18, fontWeight: 700, color: '#FFFFFF' }}>2</Text>
+                    </Box>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 22, fontWeight: 700, color: '#1A2420' }}>设计层（编排与配置）</Text>
+                        <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 }}>
+                            <Text style={{ fontSize: 17, color: '#124B36', background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 3, padding: '3px 7px' }}>engine.py (hub)</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>engine_loop.py</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>engine_report.py</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>sweep.py</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>optimize.py</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>project.py</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>presets.py</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>control.py</Text>
+                        </Box>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 14, padding: 14 }}>
+                    <Box style={{ width: 34, height: 34, background: '#1F6E4E', borderRadius: 4, alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 18, fontWeight: 700, color: '#FFFFFF' }}>1</Text>
+                    </Box>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 22, fontWeight: 700, color: '#1A2420' }}>域层（可独立单测）</Text>
+                        <Box style={{ flexDirection: 'row', gap: 7, marginTop: 8 }}>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>physics/</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>devices/</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>plants/</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>weather/</Text>
+                            <Text style={{ fontSize: 17, color: '#1A2420', background: '#E9F3EE', borderRadius: 3, padding: '3px 7px' }}>pvbes/</Text>
+                        </Box>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 14, padding: '12px 14px', background: '#F7FAF8', border: '1px dashed #D6E0DB', borderRadius: 6, flex: 1 }}>
+                    <Box style={{ width: 34, height: 34, background: '#FFFFFF', border: '1px solid #4C9C7A', borderRadius: 4, alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 17, fontWeight: 700, color: '#4C9C7A' }}>＊</Text>
+                    </Box>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.4 }}>
+                            <span style={{ fontWeight: 700, color: '#1A2420' }}>旁支</span> calibration/ 只 import plants，无人 import 它；<span style={{ fontWeight: 700, color: '#1A2420' }}>冻结</span> research/ 只为复现，主程序不引用。
+                        </Text>
+                    </Box>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 520, flexDirection: 'column', gap: 12 }}>
+                <Box style={{ flexDirection: 'row', gap: 12 }}>
+                    <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 24 }}>01</Text>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 24, fontWeight: 700, color: '#1A2420' }}>分层由测试强制</Text>
+                        <Text style={{ fontSize: 21, color: '#4A5A54', lineHeight: 1.5, marginTop: 6 }}>
+                            tests/test_architecture.py 断言 Layer-1 永不 import design 层，违反即 CI 红。
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 12 }}>
+                    <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 24 }}>02</Text>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 24, fontWeight: 700, color: '#1A2420' }}>唯一 hub 与循环依赖的打断</Text>
+                        <Text style={{ fontSize: 21, color: '#4A5A54', lineHeight: 1.5, marginTop: 6 }}>
+                            engine.py 持有全部单区状态；loop/report 顶层反向 import 其冻结常量，engine 只在 run() 体内延迟 import。
+                        </Text>
+                    </Box>
+                </Box>
+
+                <Box style={{ flexDirection: 'row', gap: 12 }}>
+                    <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 24 }}>03</Text>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 24, fontWeight: 700, color: '#1A2420' }}>归属判据</Text>
+                        <Text style={{ fontSize: 21, color: '#4A5A54', lineHeight: 1.5, marginTop: 6 }}>
+                            新增模块先答"属于哪一层"：能脱离仿真单测的进域层，需编排或读配置的进设计层。
+                        </Text>
+                    </Box>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ padding: '10px 18px', background: '#124B36', borderRadius: 4, height: 42, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 21, color: '#FFFFFF' }}>依赖方向单一，域层才可替换、可单测——这是后面 26 页逐模型讲公式的前提。</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>docs/architecture.md · L38–56 分层规则，L100–110 大文件表</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>01 / 32</Text>
+    </Box>
+</Slide>

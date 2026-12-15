@@ -1,0 +1,81 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>timestep 与数值稳定性：不降阶、不夹紧</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 640, flexDirection: 'column', gap: 12 }}>
+            <Box style={{ padding: '12px 14px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#124B36' }}>积分格式：显式前向 Euler，每子步一次右端求值</Text>
+                <Box style={{ marginTop: 8 }}><Math latex={"T^{\\,n+1} = T^{\\,n} + \\frac{Q^{\\,n}}{C_z\\cdot 3600}\\,\\Delta t"} width={240} color="#124B36" /></Box>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 6 }}>
+                    湿度为顺序欧拉：饱和帽用本步新温度，O(dt·dT/dt) 误差已文档化判可忽略。
+                </Text>
+            </Box>
+
+            <Box style={{ padding: '12px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>稳定性判据：超限即 fail-fast</Text>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 }}>
+                    <Math latex={"\\Delta t \\leq \\frac{2}{|\\lambda|_{max}}"} width={110} color="#124B36" />
+                    <Text style={{ fontSize: 16, color: '#4A5A54' }}>超过 0.8× 边界直接 RuntimeError 并给出放宽建议</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ padding: '12px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>控制 tick 倍数必须为正整数</Text>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 }}>
+                    <Math latex={"k = \\frac{period_s}{\\Delta t}\\in\\mathbb{Z}^{+}"} width={120} color="#124B36" />
+                    <Text style={{ fontSize: 16, color: '#4A5A54' }}>非整数 k 会让 N % k 永不触发</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ padding: '12px 14px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>两级校验，同一组条件</Text>
+                <Text style={{ fontSize: 16, color: '#E9F3EE', lineHeight: 1.4, marginTop: 4 }}>
+                    载入时 project.py L2454–2462 查 timestep 整除 3600；运行时 engine.py L1313–1319 再查一次，防止 Python-API 绕过 YAML。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 494, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 17, color: '#1F6E4E', fontWeight: 700 }}>三档墙体的 λ 处置</Text>
+            <Box style={{ flexDirection: 'row', height: 34, background: '#124B36', alignItems: 'center', marginTop: 8, paddingLeft: 12 }}>
+                <Text style={{ width: 120, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>墙体模型</Text>
+                <Text style={{ width: 300, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>λ 来源</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 62, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Text style={{ width: 120, fontSize: 18, fontWeight: 700, color: '#1A2420' }}>2R2C</Text>
+                <Text style={{ width: 300, fontSize: 17, color: '#4A5A54', lineHeight: 1.35 }}>解析闭式解（L330–373）</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 62, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Text style={{ width: 120, fontSize: 18, fontWeight: 700, color: '#1A2420' }}>2R3C</Text>
+                <Text style={{ width: 300, fontSize: 17, color: '#4A5A54', lineHeight: 1.35 }}>Cardano 三角闭式；退化回退 Gershgorin 上界（L376–455）</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 62, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Text style={{ width: 120, fontSize: 18, fontWeight: 700, color: '#1A2420' }}>FD 墙</Text>
+                <Text style={{ width: 300, fontSize: 17, color: '#4A5A54', lineHeight: 1.35 }}>全隐式，无条件稳定，无 λ 带（L458–478）</Text>
+            </Box>
+
+            <Box style={{ marginTop: 14 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>为什么选择直接报错</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    降阶会悄悄改动物理模型、夹紧会让 dt 与报告口径失配；两者都会让结果看起来「正常」但不可追溯，所以直接 fail-fast。
+                </Text>
+            </Box>
+            <Box style={{ marginTop: 12 }}>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>日界对齐</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    steps_per_day 必须等于 sub·24（载入校验），否则 policy.plan_daily 的触发点会逐日漂移。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>engine.py L330–499 稳定性与 tick 校验 · project.py L2454–2462 载入校验</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>27 / 32</Text>
+    </Box>
+</Slide>

@@ -1,0 +1,108 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P2 · 物理核心 physics/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>围护：集总 UA、渗风、ERV 与 FD 加层</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 648, flexDirection: 'column', gap: 12 }}>
+            <Box style={{ height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>G1</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>围护导热（集总）</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L805–828</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"Q_{wall} = U_{wall,A}\\,(T_{ext}-T_z)\\ \\ \\mathrm{(W)}"} width={250} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>G2</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>太阳得热</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L830–832</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"Q_{solar} = \\eta_{solar}\\,A_{win}\\,GHI"} width={210} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>G3</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>渗风显热 / 潜热</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L852–855</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"\\dot m = \\frac{ach\\,V\\rho}{3600},\\ \\ Q_{sens} = \\dot m\\,c_p\\,\\Delta T,\\ \\ Q_{lat} = \\dot m\\,\\Delta W\\,L_v\\cdot 1000"} width={420} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>G5</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>围护透湿</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L858–860</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"M_{perm} = \\Pi\\,(W_{ext}-W_z)"} width={200} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 84, flexDirection: 'row', padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Box style={{ width: 32, height: 32, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#FFFFFF' }}>G6</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>ERV 净负荷（潜热同构）</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L863–926</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"Q_{sens}^{net} = (1-\\varepsilon_s)\\,\\dot m_v\\,c_p\\,\\Delta T"} width={260} color="#124B36" /></Box>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 488, flexDirection: 'column', gap: 14 }}>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>U_wall_A 是折算值，不是材料 K 值</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    它把全部围护面积与构造折算成一个有效传热系数：default = 20、609 = 125.3。差 6 倍说明它承载的是整栋厂房尺度。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>常数近似与必须闭合的潜热项</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    ρ = 1.2、c_p = 1005 取常数，±30 K 下约 ±10% 偏差；渗风潜热必须进 Q_total，漏计即违反守恒。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>ERV 效率带与 FD 加层</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    ε_s 默认 0.7（硬限 [0, 0.95]）、ε_l 默认 0（即 HRV），焓芯 0.45–0.75（AHRI 1060 / EN 13141）。
+                </Text>
+                <Box style={{ marginTop: 8, padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <Text style={{ fontSize: 15, fontWeight: 700, color: '#1F6E4E' }}>G11</Text>
+                        <Math latex={"C\\,\\frac{\\partial T}{\\partial t} = \\frac{\\partial}{\\partial x}\\left(k\\,\\frac{\\partial T}{\\partial x}\\right)"} width={180} color="#124B36" />
+                    </Box>
+                    <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.35, marginTop: 4 }}>
+                        全隐式 backward-Euler，无条件稳定；外边界取 sol-air 温度 T_os = T_ext + αI/h。（L219–296）
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>出处 ASHRAE HVAC Systems Ch.26（ERV）· AHRI 1060 / EN 13141 · LBNL MultiLayer（FD）· 默认路径即 G1，RC / FD 为可选加层</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>08 / 32</Text>
+    </Box>
+</Slide>

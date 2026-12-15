@@ -1,0 +1,102 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P1 · 整体：架构与参数全景</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>符号与单位约定：先立规矩，再逐模型过公式</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 28, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 700, flexDirection: 'column' }}>
+            <Box style={{ flexDirection: 'row', height: 32, background: '#124B36', alignItems: 'center', paddingLeft: 12 }}>
+                <Text style={{ width: 76, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>符号</Text>
+                <Text style={{ width: 250, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>含义</Text>
+                <Text style={{ width: 200, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>单位</Text>
+                <Text style={{ width: 150, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>代码变量</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"T_z"} width={30} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>房间空气温度</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>°C</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>T_z</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"W"} width={18} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>湿度比</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>kg / kg 干空气</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>W_z</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"P"} width={16} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>大气压（默认 101.325）</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>kPa</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>pressure</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"h"} width={14} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>比焓</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>kJ / kg 干空气</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>enthalpy</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"C_z"} width={32} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>房间集总热容</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>Wh/K（代码 ×3600 → J/K）</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>C_z</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"Q,\\ M"} width={46} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>热流 / 湿流（净汇总量）</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>W / kg·s-1</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>Q_total / M_total</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"X_d"} width={30} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>作物干重库</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>kg 干物质</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>X_d</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"V_m"} width={32} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>摩尔体积（两处共用）</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>L/mol</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>molar_volume</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 44, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Box style={{ width: 76 }}><Math latex={"\\rho"} width={16} color="#124B36" /></Box>
+                <Text style={{ width: 250, fontSize: 19, color: '#1A2420' }}>空气密度（常数）</Text>
+                <Text style={{ width: 200, fontSize: 19, color: '#4A5A54' }}>1.2 kg/m³</Text>
+                <Text style={{ width: 150, fontSize: 18, color: '#66786F' }}>rho_air</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 432, flexDirection: 'column', gap: 14 }}>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>单位与下标</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    °C、RH 0–100、W 为 kg/kg 干空气、kPa、kJ/kg、W、kWh、kg/s；下标 _z 房间、_ext 室外、_sp 设定点、_stc 标准测试条件、nom/ref 额定。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>分母口径统一为 V·ρ</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    湿量与 CO2 平衡共用房间空气质量 V·ρ，ρ = 1.2 取常数，不做温度修正。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>3.6e6 = J/kWh 的三处共用</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    SMER 换算、CO2 注入 g/h → kg/s、DEH 选型容量换算，同一系数。
+                </Text>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#E9F3EE', borderRadius: 4 }}>
+                <Math latex={"V_m = 22.414\\,\\frac{T+273.15}{273.15}\\cdot\\frac{101.325}{P}"} width={300} color="#124B36" />
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>符号口径见 psychrometrics.py L5、L58、L179；V_m 见 plants/van_henten.py L77–88 与 devices/co2.py L93</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>06 / 32</Text>
+    </Box>
+</Slide>

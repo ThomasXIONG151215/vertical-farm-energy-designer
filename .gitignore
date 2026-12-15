@@ -39,6 +39,9 @@ gadget/
 *.code-workspace
 _probe.png
 
+# research/xiong-container-farm (User-Requested Local Sandbox)
+research/xiong-container-farm/
+
 # research/: keep sources (.py/.ipynb/.idf/.json) tracked,
 # ignore heavy EnergyPlus outputs (local copies retained)
 research/**/*.html
@@ -81,3 +84,6 @@ docs/reports/VFED技术概览/.slidep/
 docs/reports/VFED技术概览/.cache/
 
 fitted_curves/
+
+# Office lock files
+~$*

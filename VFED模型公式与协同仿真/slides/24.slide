@@ -1,0 +1,74 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P5 · 能源系统 pvbes/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>调度五步与权威 LCOE：口径声明先行</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', gap: 14, marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', gap: 12, height: 132 }}>
+            <Box style={{ width: 212, padding: 14, background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>01 自用优先</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 4 }}>PV 直供负载</Text>
+                <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.35, marginTop: 4 }}>每小时先抵掉自发自用部分</Text>
+            </Box>
+            <Box style={{ width: 212, padding: 14, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#66786F', fontWeight: 700 }}>02</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 4 }}>盈余充电</Text>
+                <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.35, marginTop: 4 }}>C-rate / PCS / SOC 三重钳位</Text>
+            </Box>
+            <Box style={{ width: 212, padding: 14, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#66786F', fontWeight: 700 }}>03</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 4 }}>仍盈余则上网</Text>
+                <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.35, marginTop: 4 }}>可被 export_limit 截断，记弃电</Text>
+            </Box>
+            <Box style={{ width: 212, padding: 14, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#66786F', fontWeight: 700 }}>04</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 4 }}>电池补负载</Text>
+                <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.35, marginTop: 4 }}>只服务负载，不倒送电网</Text>
+            </Box>
+            <Box style={{ width: 212, padding: 14, background: '#E9F3EE', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#66786F', fontWeight: 700 }}>05 兜底</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36', marginTop: 4 }}>电网购电</Text>
+                <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.35, marginTop: 4 }}>按小时 TOU 价结算</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 20, height: 330 }}>
+            <Box style={{ width: 700, padding: 18, background: '#124B36', borderRadius: 6 }}>
+                <Text style={{ fontSize: 15, color: '#A8D5C0' }}>sweep.py L198–254 · 引用经济数字一律用这里</Text>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 }}>
+                    <Text style={{ fontSize: 16, color: '#FFFFFF', fontWeight: 700, width: 90 }}>资本回收系数</Text>
+                    <Math latex={"CRF(i,n) = \\frac{i\\,(1+i)^{n}}{(1+i)^{n}-1}"} width={260} color="#FFFFFF" />
+                </Box>
+                <Box style={{ marginTop: 16 }}>
+                    <Math latex={"LCOE = \\frac{\\sum_j CRF(i,n_j)\\,cap_j + OM + C_{grid}}{E_{load}}" } width={430} color="#FFFFFF" display={true} />
+                </Box>
+                <Text style={{ fontSize: 16, color: '#E9F3EE', lineHeight: 1.45, marginTop: 14 }}>
+                    分子：8 个组件的年化资本 + 年运维 + 净电费；电池折旧年限取 min(配置折旧年, 循环寿命折算年)；PV 产量按中寿衰减年 year = lifetime // 2 取值。
+                </Text>
+            </Box>
+
+            <Box style={{ width: 440, padding: 18, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, color: '#D9534F', fontWeight: 700 }}>口径声明（讲经济结论前必须先说）</Text>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420', marginTop: 8 }}>这是「设施每 kWh 全成本」</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    不是经典发电 LCOE：分母是当年设施负荷电量，不是年发电量；资本在分子由 CRF 完成贴现。
+                </Text>
+                <Box style={{ height: 1, background: '#D6E0DB', marginTop: 10 }} />
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.45, marginTop: 10 }}>
+                    energy_system.calculate_metrics 里的 payback / annual_om 是替代口径，与 LCOE 不可同时引用（三处警告）。
+                </Text>
+                <Text style={{ fontSize: 16, color: '#124B36', lineHeight: 1.4, marginTop: 10 }}>
+                    CRF 在 i → 0 时退化为 1/n，年限至少按 1 处理，贴现率默认 0.06。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>pvbes/energy_system.py L56–197 贪心优先级 · 策略钩子 dispatch_policy 可整体替换</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>23 / 32</Text>
+    </Box>
+</Slide>

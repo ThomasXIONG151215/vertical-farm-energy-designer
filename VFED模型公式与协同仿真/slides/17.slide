@@ -1,0 +1,96 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P3 · 设备模型 devices/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>CO2 补施：迟滞 + 滞后三段链（默认关闭）</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 612, flexDirection: 'column', gap: 10 }}>
+            <Box style={{ height: 72, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>1</Text>
+                </Box>
+                <Box style={{ width: 190, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>ppm 偏差先过迟滞</Text>
+                    <Text style={{ fontSize: 14, color: '#66786F' }}>band_ppm 半宽 = 50</Text>
+                </Box>
+                <Text style={{ width: 340, fontSize: 17, color: '#4A5A54' }}>减少注入器在设定点附近抖动</Text>
+            </Box>
+
+            <Box style={{ height: 92, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#124B36', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>2</Text>
+                </Box>
+                <Box style={{ width: 190, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#124B36' }}>目标注入率</Text>
+                    <Text style={{ fontSize: 14, color: '#66786F' }}>g/h → kg/s</Text>
+                </Box>
+                <Box style={{ width: 360 }}><Math latex={"S_{tgt} = \\mathrm{mod}\\cdot\\frac{cap_{CO2}}{3.6\\times10^{6}}"} width={210} color="#124B36" /></Box>
+            </Box>
+
+            <Box style={{ height: 72, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>3</Text>
+                </Box>
+                <Box style={{ width: 190, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>一阶滞后平滑阀门</Text>
+                    <Text style={{ fontSize: 14, color: '#66786F' }}>tau_s = 30 s</Text>
+                </Box>
+                <Text style={{ width: 340, fontSize: 17, color: '#4A5A54' }}>复用页 16 的 FirstOrderLag</Text>
+            </Box>
+
+            <Box style={{ padding: '10px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#1F6E4E' }}>ppm ↔ 质量浓度</Text>
+                    <Math latex={"V_m = 22.414\\,\\frac{T+273.15}{273.15}\\cdot\\frac{101.325}{P}"} width={250} color="#124B36" />
+                </Box>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 4 }}>
+                    与 plants/van_henten.py 共用同一式（摩尔质量 44.01 vs 44.0，差 0.02%）。
+                </Text>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Text style={{ fontSize: 15, fontWeight: 700, color: '#1F6E4E' }}>呼吸源系数</Text>
+                    <Math latex={"DM\\to CO_2 = \\frac{44.01}{30.03}\\approx 1.465"} width={220} color="#124B36" />
+                </Box>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 4 }}>
+                    干物质按 CH2O 当量（30.03 g/mol）折算，进入页 10 的 H3 房间 CO2 平衡。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 512, flexDirection: 'column', gap: 14 }}>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>整条链路默认关闭</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    CO2Device 只在配置开启时构造（engine.py L868）；关闭时 c_z 仍按 H3 推进，只是没有注入源。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>暗期禁注（Kozai et al. 2016）</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    inject_in_dark = False 时暗期强制 mod = 0：气孔关闭、利用率低，持续注入不经济。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>注入热按绝热处理</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    CO2 汽化吸热 350–570 kJ/kg；50 g/h 规模对应 5–8 W，相对房间热负荷可忽略。injection_heat 参数预留扩展开关。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>光合汇不许击穿库存</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    汇项按库存封顶，step_co2 再对下限 Γ 钳位并上报；两道闸门保证浓度不会成为负值。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>devices/co2.py L7–13 控制链、L142–155 构造、L179–185 注入；出处 Kozai et al. 2016、Thornley & Johnson 2000</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>16 / 32</Text>
+    </Box>
+</Slide>

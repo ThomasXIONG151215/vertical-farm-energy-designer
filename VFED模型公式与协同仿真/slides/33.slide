@@ -1,0 +1,93 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>optimize 协同寻优：候选评估与 sweep 逐位同构</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 700, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>evaluate_candidate 的五步（optimize.py L335–369）</Text>
+            <Box style={{ height: 8 }} />
+            <Box style={{ flexDirection: 'row', gap: 12, height: 78, padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 26 }}>01</Text>
+                <Box style={{ width: 604 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>候选入参：扁平键 + zones / policy</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.4 }}>与 sweep 的行共用同一维度空间，候选即「一行配置」</Text>
+                </Box>
+            </Box>
+            <Box style={{ height: 9 }} />
+            <Box style={{ flexDirection: 'row', gap: 12, height: 78, padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 26 }}>02</Text>
+                <Box style={{ width: 604 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>schema / 权限冲突预检（L112–158）</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.4 }}>owns 声明会把对应 config 键 void 掉，冲突在开跑前就被拒绝</Text>
+                </Box>
+            </Box>
+            <Box style={{ height: 9 }} />
+            <Box style={{ flexDirection: 'row', gap: 12, height: 78, padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 26 }}>03</Text>
+                <Box style={{ width: 604 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>克隆应用 + from_dict 重跑校验</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.4 }}>不原地改用户传入的配置对象；重建后再走一遍 schema 校验</Text>
+                </Box>
+            </Box>
+            <Box style={{ height: 9 }} />
+            <Box style={{ flexDirection: 'row', gap: 12, height: 78, padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 26 }}>04</Text>
+                <Box style={{ width: 604 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>一次 engine.run 全年仿真</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5A54', lineHeight: 1.4 }}>与 sweep 外层同构：一个候选 = 一次 8760 h 步进</Text>
+                </Box>
+            </Box>
+            <Box style={{ height: 9 }} />
+            <Box style={{ flexDirection: 'row', gap: 12, height: 78, padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#124B36', width: 26 }}>05</Text>
+                <Box style={{ width: 604 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#124B36' }}>_economics 与 sweep 内层逐行同构</Text>
+                    <Text style={{ fontSize: 15, color: '#3C6B57', lineHeight: 1.4 }}>直接 import _compute_lcoe，口径按构造逐位一致，不是「照抄一份」</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 436, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>搜索与返回</Text>
+            <Box style={{ height: 10 }} />
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>网格搜索两层</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    外层 --grid 按声明键顺序 product；内层 --pv / --battery re-dispatch，复用仿真负荷曲线。
+                </Text>
+            </Box>
+            <Box style={{ height: 12 }} />
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>并行先暖机</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    主进程先跑组合 #1 预热天气缓存，避免各 worker 同时打气象源（L427–438）。
+                </Text>
+            </Box>
+            <Box style={{ height: 12 }} />
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>稳定排序</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    objective 升序 + kind="stable"：并列行序可复现（L444–447）。
+                </Text>
+            </Box>
+
+            <Box style={{ height: 8 }} />
+            <Box style={{ padding: '12px 16px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#9FD4BC', fontWeight: 700 }}>agent 契约（evaluator.py）</Text>
+                <Text style={{ fontSize: 17, color: '#FFFFFF', lineHeight: 1.5, marginTop: 6 }}>agent_evaluate = sweep_design 的单点退化</Text>
+                <Text style={{ fontSize: 16, color: '#E9F3EE', lineHeight: 1.5 }}>错误全部是结构化 error-code</Text>
+                <Text style={{ fontSize: 16, color: '#E9F3EE', lineHeight: 1.5 }}>E001 / E003 · E101 / E103</Text>
+                <Text style={{ fontSize: 16, color: '#E9F3EE', lineHeight: 1.5 }}>对外不抛裸异常，调用方按码分支</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>design/optimize.py（449 行）· L112–158 预检、L335–369 候选评估、L427–447 暖机与排序</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>32 / 32</Text>
+    </Box>
+</Slide>

@@ -1,0 +1,77 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P4 · 植物模型 plants/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>一状态生长：φ 双限制式与一次必要的重标定</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 660, flexDirection: 'column', gap: 4 }}>
+            <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>Van Henten 2003, Biosystems Engineering 85(3)</Text>
+            <Box style={{ padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#124B36' }}>总同化速率（CO2 货币）</Text>
+                <Box style={{ marginTop: 4 }}>
+                    <Math latex={"\\varphi = \\left(1-e^{-c_{pl,d}X_d}\\right)\\frac{c_{rad}I\\,f(T)\\left(\\rho_{CO2}-\\Gamma\\right)}{c_{rad}I+f(T)\\left(\\rho_{CO2}-\\Gamma\\right)}"} width={520} color="#124B36" />
+                </Box>
+            </Box>
+            <Box style={{ padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>温度响应 f(T)</Text>
+                <Box style={{ marginTop: 2 }}><Math latex={"f(T) = -c_1T^{2}+c_2T-c_3\\quad (T\\gtrsim 42\\ ^{\\circ}\\mathrm{C}\\Rightarrow \\varphi = 0)"} width={400} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>维持呼吸（Q10 = 2）</Text>
+                <Box style={{ marginTop: 2 }}><Math latex={"R_{resp} = c_{resp,d}\\,\\max(X_d,0)\\,2^{(T-25)/10}"} width={300} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ padding: '8px 12px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>干重平衡</Text>
+                <Box style={{ marginTop: 2 }}><Math latex={"\\frac{\\mathrm{d}X_d}{\\mathrm{d}t} = c_{\\alpha\\beta}\\,\\varphi - R_{resp}"} width={280} color="#FFFFFF" /></Box>
+            </Box>
+            <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 6 }}>
+                φ 以 CO2 计，经 c_αβ = 0.544 折算为干物质；步进后 max(0, ·) 地板钳位，fluxes() 与 step() 共用同一路径。
+            </Text>
+        </Box>
+
+        <Box style={{ width: 474, flexDirection: 'column', gap: 12 }}>
+            <Text style={{ fontSize: 17, color: '#1F6E4E', fontWeight: 700 }}>文献默认系数在 609 工况下的偏差</Text>
+            <Box style={{ flexDirection: 'row', gap: 12, height: 112 }}>
+                <Box style={{ width: 226, padding: 12, background: '#F7FAF8', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>c_rad = 1e-8（文献默认）</Text>
+                    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginTop: 2 }}>
+                        <Text style={{ fontSize: 40, fontWeight: 700, color: '#D9534F', lineHeight: 1 }}>112.8</Text>
+                        <Text style={{ fontSize: 14, color: '#66786F' }}>kg 鲜重/m²/yr</Text>
+                    </Box>
+                    <Text style={{ fontSize: 14, color: '#D9534F', marginTop: 2 }}>高估 2–4 倍 · 超商用带</Text>
+                </Box>
+                <Box style={{ width: 234, padding: 12, background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>c_rad = 3.5e-9（重标定）</Text>
+                    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginTop: 2 }}>
+                        <Text style={{ fontSize: 40, fontWeight: 700, color: '#124B36', lineHeight: 1 }}>45.3</Text>
+                        <Text style={{ fontSize: 14, color: '#66786F' }}>kg 鲜重/m²/yr</Text>
+                    </Box>
+                    <Text style={{ fontSize: 14, color: '#124B36', marginTop: 2 }}>落入商用带 30–60</Text>
+                </Box>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>为什么必须改这个系数</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    1e-8 隐含量子产额 0.0497 mol/mol，已逼近 C3 上限 0.052–0.057（Björkman & Demmig 1987）——它没有上调空间，只能说明量级不对。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>重标定后的自洽性</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    3.5e-9 对应隐含产额 0.0174 mol/mol ≈ C3 上限的 35%，产量 45.3 落在 Kozai 2016 的商用带内，两个独立校验同时通过。
+                </Text>
+            </Box>
+            <Box style={{ padding: '8px 12px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 17, color: '#FFFFFF', lineHeight: 1.4 }}>结论：c_rad 是逐工况条件参数，不是物理常数。</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>plants/van_henten.py（188 行）· L39–60 标定记录、L91–108 光响应、L127–132 呼吸 · 产量基准 Kozai 2016</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>18 / 32</Text>
+    </Box>
+</Slide>

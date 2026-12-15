@@ -1,0 +1,96 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P5 · 能源系统 pvbes/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>电价与组件库：TOU 三段式与五条技术线</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 600, flexDirection: 'column', gap: 12 }}>
+            <Box style={{ padding: '12px 14px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#124B36' }}>年度电费三段式（grid.py L58–114）</Text>
+                <Box style={{ marginTop: 6 }}>
+                    <Math latex={"C_{year} = \\sum_h p_h E^{imp}_h + D\\,P^{peak}_{mo} - \\sum_h p_{exp}E^{exp}_h"} width={420} color="#124B36" />
+                </Box>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4, marginTop: 6 }}>
+                    需量费按月峰值功率乘单价，不乘电量；上网上限由调度层执行，超限电量记 pv_curtailed。
+                </Text>
+            </Box>
+
+            <Box>
+                <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>24 元素小时价（示例：Shanghai，CNY/kWh）</Text>
+                <Box style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
+                    <Box style={{ width: 200, padding: '8px 12px', background: '#124B36', borderRadius: 3 }}>
+                        <Text style={{ fontSize: 15, color: '#A8D5C0' }}>峰</Text>
+                        <Text style={{ fontSize: 20, fontWeight: 700, color: '#FFFFFF' }}>1.00</Text>
+                    </Box>
+                    <Box style={{ width: 200, padding: '8px 12px', background: '#4C9C7A', borderRadius: 3 }}>
+                        <Text style={{ fontSize: 15, color: '#124B36' }}>平</Text>
+                        <Text style={{ fontSize: 20, fontWeight: 700, color: '#FFFFFF' }}>0.60</Text>
+                    </Box>
+                    <Box style={{ width: 174, padding: '8px 12px', background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 3 }}>
+                        <Text style={{ fontSize: 15, color: '#4A5A54' }}>谷</Text>
+                        <Text style={{ fontSize: 20, fontWeight: 700, color: '#124B36' }}>0.30</Text>
+                    </Box>
+                </Box>
+                <Box style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
+                    <Text style={{ fontSize: 17, color: '#4A5A54' }}>上网电价 export_price = 0.4155</Text>
+                    <Text style={{ fontSize: 17, color: '#66786F' }}>默认全小时 0.10</Text>
+                </Box>
+            </Box>
+
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>货币不匹配直接拒绝</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    tariff_db 内置 10 个区域参考价（9 条分时曲线 + Singapore 平价单值）；货币与项目声明不一致时 evaluate / sweep 报 E001，不静默换算。
+                </Text>
+                <Text style={{ fontSize: 16, color: '#D9534F', marginTop: 4 }}>口径：引用时应称「区域参考价」，不作实测账单引用。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 534, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 17, color: '#1F6E4E', fontWeight: 700 }}>组件库 5 条技术线（数值逐字转录自 modules/*.yaml）</Text>
+            <Box style={{ flexDirection: 'row', height: 34, background: '#124B36', alignItems: 'center', marginTop: 8, paddingLeft: 12 }}>
+                <Text style={{ width: 150, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>组件</Text>
+                <Text style={{ width: 200, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>技术路线</Text>
+                <Text style={{ width: 160, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>低辐照曲线</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 42, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Text style={{ width: 150, fontSize: 18, color: '#1A2420' }}>jinko</Text>
+                <Text style={{ width: 200, fontSize: 18, color: '#4A5A54' }}>TOPCon</Text>
+                <Text style={{ width: 160, fontSize: 16, color: '#66786F' }}>无锚</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 42, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Text style={{ width: 150, fontSize: 18, color: '#1A2420' }}>huasun</Text>
+                <Text style={{ width: 200, fontSize: 18, color: '#4A5A54' }}>HJT</Text>
+                <Text style={{ width: 160, fontSize: 16, color: '#124B36' }}>datasheet 五点拟合</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 42, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Text style={{ width: 150, fontSize: 18, color: '#1A2420' }}>longi</Text>
+                <Text style={{ width: 200, fontSize: 18, color: '#4A5A54' }}>BC</Text>
+                <Text style={{ width: 160, fontSize: 16, color: '#124B36' }}>De Soto / CEC 外推</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 42, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Text style={{ width: 150, fontSize: 18, color: '#1A2420' }}>microquanta</Text>
+                <Text style={{ width: 200, fontSize: 18, color: '#4A5A54' }}>钙钛矿叠层</Text>
+                <Text style={{ width: 160, fontSize: 16, color: '#66786F' }}>无锚</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 42, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12 }}>
+                <Text style={{ width: 150, fontSize: 18, color: '#1A2420' }}>onyx</Text>
+                <Text style={{ width: 200, fontSize: 18, color: '#4A5A54' }}>非晶硅</Text>
+                <Text style={{ width: 160, fontSize: 16, color: '#66786F' }}>无锚</Text>
+            </Box>
+            <Box style={{ marginTop: 14, padding: '10px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.45 }}>
+                    sdm_complete = False 时拒绝运行，不拿残缺单二极管参数出结果；G4 低辐照曲线仅 HJT 与 BC 有锚，其余走恒等。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>pvbes/grid.py · tariff_db.py L9–12 合同 · modules.py · docs/references/pvbes-validation/modules/*.yaml</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>22 / 32</Text>
+    </Box>
+</Slide>

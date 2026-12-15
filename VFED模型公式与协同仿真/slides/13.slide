@@ -1,0 +1,87 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P3 · 设备模型 devices/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>HVAC 控制：滞环状态机，不是 PID</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 606, flexDirection: 'column' }}>
+            <Box style={{ flexDirection: 'row', height: 56 }}>
+                <Box style={{ width: 196, background: '#F0F7F3', border: '1px solid #D6E0DB', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 17, color: '#4A5A54' }}>需求 ≤ off 阈值</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>停机</Text>
+                </Box>
+                <Box style={{ width: 214, background: '#FFFFFF', borderTop: '1px solid #D6E0DB', borderBottom: '1px solid #D6E0DB', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 17, color: '#4A5A54' }}>死区 deadband = 1.0 °C</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#1F6E4E' }}>保持原状态</Text>
+                </Box>
+                <Box style={{ width: 196, background: '#124B36', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 17, color: '#A8D5C0' }}>需求 ≥ on 阈值</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#FFFFFF' }}>开机</Text>
+                </Box>
+            </Box>
+            <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 8 }}>
+                滞环在设定点两侧留 ±0.5 °C 才动作，需求小幅抖动不引发启停；min_on / min_off = 180 s 锁定机械动作。
+            </Text>
+
+            <Box style={{ marginTop: 14, padding: '12px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1F6E4E' }}>调制带</Text>
+                <Math latex={"m = \\mathrm{clamp}\\!\\left(\\frac{\\mathrm{demand}-\\mathrm{on}}{\\mathrm{band}},\\ m_{min},\\ 1\\right)"} width={300} color="#124B36" />
+            </Box>
+            <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 8 }}>
+                mod_band_c = 2.0 就是这里的 band：超出阈值 2 °C 即满转速；band = 0 退化为纯 bang-bang，m 直接传给页 15 的压缩机状态机。
+            </Text>
+
+            <Box style={{ flexDirection: 'row', gap: 12, marginTop: 14, flexWrap: 'wrap' }}>
+                <Box style={{ width: 140, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>deadband</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>1.0 °C</Text>
+                </Box>
+                <Box style={{ width: 140, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>min_on / off</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>180 s</Text>
+                </Box>
+                <Box style={{ width: 140, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>mod_band_c</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>2.0 °C</Text>
+                </Box>
+                <Box style={{ width: 150, padding: '8px 12px', background: '#E9F3EE', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>m_min（回油）</Text>
+                    <Text style={{ fontSize: 19, fontWeight: 700, color: '#124B36' }}>0.2</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 528, flexDirection: 'column', gap: 14 }}>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>湿度保护：不许把房间抽干</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    RH 低于 shr_rh_guard（配置层默认 65%）时盘管停止凝结、SHR 强制 1.0；rh_guard_band = 3.0 做线性过渡，避免硬切。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>自动选型 size_hvac</Text>
+                <Box style={{ marginTop: 6 }}><Math latex={"P_{rated} = \\frac{Q_{sens,design}}{SHR_{design}\\cdot COP}\\times 1.2"} width={260} color="#124B36" /></Box>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    设计日取 35 °C / 800 W/m² 稳态热平衡；SHR_design = 0.80，安全系数 1.2；结果回写 P_rated_w 供 CAPEX 读取。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 21, fontWeight: 700, color: '#1A2420' }}>潜热只进湿度方程</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    Q_lat = (1 − SHR)·Q_total 不再进显热方程，避免焓平衡双计；残膜蒸发时热与湿同步扣减，守恒保持闭合。
+                </Text>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.4 }}>锁定期命令停机时输出必须为 0，否则出现「锁死却满负荷」的能量虚计。</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>hvac.py L191–246 控制律、L758–835 选型、L639–645 与 L720–728 潜热口径</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>12 / 32</Text>
+    </Box>
+</Slide>

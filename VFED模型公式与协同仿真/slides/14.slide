@@ -1,0 +1,108 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P3 · 设备模型 devices/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>除湿机：五式运行时链与能量自洽</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 736, flexDirection: 'column', gap: 8 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'center', height: 20 }}>
+                <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>运行时链路（E+ ZoneHVAC:Dehumidifier:DX 同构口径，L624–636）</Text>
+            </Box>
+
+            <Box style={{ height: 83, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>1</Text>
+                </Box>
+                <Box style={{ width: 200, marginLeft: 12 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>工况基准功率</Text>
+                    <Text style={{ fontSize: 14, color: '#66786F' }}>poly_e 双二次曲线</Text>
+                </Box>
+                <Box style={{ width: 340 }}><Math latex={"P_{full} = P_{ref}\\cdot\\mathrm{poly}_e(T,W)"} width={210} color="#124B36" /></Box>
+                <Text style={{ width: 130, fontSize: 15, color: '#4A5A54', textAlign: 'right' }}>额定点 = 1</Text>
+            </Box>
+
+            <Box style={{ height: 83, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>2</Text>
+                </Box>
+                <Box style={{ width: 200, marginLeft: 12 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>除湿量</Text>
+                    <Text style={{ fontSize: 14, color: '#66786F' }}>对转速比 m 严格线性</Text>
+                </Box>
+                <Box style={{ width: 340 }}><Math latex={"m_{DH} = \\frac{SMER_{ref}\\,P_{full}\\,m\\,\\mathrm{wr\\_map}}{3.6\\times10^{6}}"} width={250} color="#124B36" /></Box>
+                <Text style={{ width: 130, fontSize: 15, color: '#4A5A54', textAlign: 'right' }}>kg/s</Text>
+            </Box>
+
+            <Box style={{ height: 83, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>3</Text>
+                </Box>
+                <Box style={{ width: 200, marginLeft: 12 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>有效 SMER</Text>
+                    <Text style={{ fontSize: 14, color: '#66786F' }}>三因子串联折减</Text>
+                </Box>
+                <Box style={{ width: 340 }}><Math latex={"SMER_{eff} = SMER_{ref}\\,\\mathrm{mod}(m)\\,\\mathrm{smer}_{air}\\,\\mathrm{ef}_{map}"} width={290} color="#124B36" /></Box>
+                <Text style={{ width: 130, fontSize: 15, color: '#4A5A54', textAlign: 'right' }}>kg/kWh</Text>
+            </Box>
+
+            <Box style={{ height: 83, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#124B36', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>4</Text>
+                </Box>
+                <Box style={{ width: 200, marginLeft: 12 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#124B36' }}>压缩机功率</Text>
+                    <Text style={{ fontSize: 14, color: '#66786F' }}>容量下降 × 效率下降</Text>
+                </Box>
+                <Box style={{ width: 340 }}><Math latex={"P_{comp} = \\frac{m_{DH}\\cdot 3.6\\times10^{6}}{SMER_{eff}}"} width={210} color="#124B36" /></Box>
+                <Text style={{ width: 130, fontSize: 15, color: '#124B36', textAlign: 'right' }}>m&lt;1 超线性</Text>
+            </Box>
+
+            <Box style={{ height: 83, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>5</Text>
+                </Box>
+                <Box style={{ width: 200, marginLeft: 12 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>全部热量入室</Text>
+                    <Text style={{ fontSize: 14, color: '#66786F' }}>净效应 = 除湿 + 加热</Text>
+                </Box>
+                <Box style={{ width: 340 }}><Math latex={"Q_{DH} = m_{DH}\\,L_v + P_{comp} + P_{fan}"} width={250} color="#124B36" /></Box>
+                <Text style={{ width: 130, fontSize: 15, color: '#4A5A54', textAlign: 'right' }}>进 HVAC 选型</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 400, flexDirection: 'column', gap: 8 }}>
+            <Box style={{ padding: '12px 14px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#A8D5C0' }}>第 3 式的核心曲线（无配置开关）</Text>
+                <Box style={{ marginTop: 6 }}><Math latex={"\\mathrm{mod}(m) = 0.30+1.0467m-0.3467m^{2}"} width={270} color="#FFFFFF" /></Box>
+                <Text style={{ fontSize: 16, color: '#E9F3EE', lineHeight: 1.4, marginTop: 6 }}>
+                    mod(0.2) ≈ 0.47：低转速每 kWh 除湿量下降，DOE 87 FR 35286。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>为什么部分负荷功耗超线性</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    容量随 m 线性下降，SMER_eff 同时下降，两个效应叠加；不能按转速比例外推能耗。方向与页 11 变频空调 COP 上升相反。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>能量自洽瞬态</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    显热走 tau_q = 90 s、湿量走 tau_m = 120 s 两条独立一阶滞后；潜热绑定实际冷凝量，修复前满载首步曾多出约 283 W。
+                </Text>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#E9F3EE', borderRadius: 4 }}>
+                <Text style={{ fontSize: 17, color: '#124B36', lineHeight: 1.4 }}>
+                    标称式 P_comp = P_ref·poly_e·S_DH 只在 on_off（m ≡ 1）或整定模式下精确成立。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>devices/dehumidifier.py · SMER 仅计压缩机（风机单列）· 选型 size_deh：湿负荷×3.6e6/SMER×1.2</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>13 / 32</Text>
+    </Box>
+</Slide>

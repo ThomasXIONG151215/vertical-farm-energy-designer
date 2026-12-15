@@ -428,17 +428,12 @@ class SiteConfig:
     ghi_scale: float = 1.0
     #   GHI bias-correction multiplier, band (0.5, 1.5]; see the class
     #   docstring above — the cache always stores unscaled values.
-    # ── Wave 0 contract fields (G1-G13 program, 2026-11) ──
-    # Declared now so the YAML contract carries them; consumed when their
-    # wave lands.  Non-default values are rejected by from_dict until then
-    # (fail-fast: never accept-and-ignore).  See the pending-wiring guards
-    # in DesignProject.from_dict.
     albedo: float = 0.2  # ground reflectance for the POA transposition (−)
-    #   G2 (Wave 1): weather_bridge.add_poa currently hard-codes 0.2; the
-    #   default reproduces the legacy bitstream exactly.
+    #   Wired: weather_bridge consumes it in both POA models (isotropic and
+    #   hay_davies); from_dict validates the [0, 1] band.
     transposition: str = "isotropic"  # sky transposition model name
-    #   G2 (Wave 1): only "isotropic" (legacy) is valid today; the G2 wave
-    #   adds "hay_davies".
+    #   Wired: "isotropic" and "hay_davies" both dispatch through
+    #   weather_bridge.TRANSPOSITION_MODELS; unknown names fail-fast.
 
 
 @dataclass
@@ -458,6 +453,9 @@ class EnvelopeConfig:
     #   N≈0.01-0.02 h⁻¹ (Kozai 2013; WUR WPR-1315); 0.1 is a conservative
     #   leakage upper bound.  The old 0.5 (commercial-building infiltration
     #   level, ASHRAE) was 25-50x too high and dried out the room in winter.
+    #   The 0.001 default models a super-sealed positive-pressure room and
+    #   sits below the literature band on purpose; projects with measured
+    #   leakage should set ach explicitly.
     permeance: float = 0.0  # kg/(s per kg/kg) envelope vapour permeance
     V_room: float = 200.0  # m^3
     rho_air: float = 1.2  # kg/m^3
@@ -785,7 +783,7 @@ class DEHConfig:
     W_mean: float = 0.012  # kg/kg mean humidity ratio (W normalisation)
     W_std: float = 0.003  # kg/kg std dev
     smer: float = (
-        2.0  # rated SMER (kg water / kWh COMPRESSOR input, fan excluded — P2-5); realistic 1.5-3.0
+        2.0  # rated SMER (kg water / kWh COMPRESSOR input, fan excluded — P2-5); realistic 1.5-3.5 (GB/T 19411 machine-level nameplate; the 609 preset uses 3.5)
     )
     smer_curve: bool = False
     #   R33/B10: operating-condition SMER correction.  true = each step applies
@@ -1307,10 +1305,10 @@ class SetpointConfig:
 @dataclass
 class PVConfig:
     module: str = "jinko_jkm580n"
-    #   G3 (Wave 1): module-library key.  The default names the legacy
-    #   inline parameter set below (Jinko JKM580N-78HL4-BDV, TOPCon) so the
-    #   bitstream is unchanged; other keys are rejected until the library
-    #   (vfed/pvbes/modules.py) lands.
+    #   Module-library key.  The default names the legacy inline parameter
+    #   set below (Jinko JKM580N-78HL4-BDV, TOPCon) so the bitstream is
+    #   unchanged; other keys resolve through vfed/pvbes/modules.py
+    #   (from_dict fills the STC points; unknown names fail-fast).
     eta_pv: float = 0.233  # 组件 STC 效率 (−, 无量纲); 仅信息性, MPP 功率由 I_mp×V_mp 计算
     area_to_power: float = 4.3  # 单位容量所需组件面积 (m²/kWp); A_pv/area_to_power = 峰值功率 (kWp)
     N_s: int = 156  # 组件串联电池片数 (−)
@@ -1390,14 +1388,15 @@ class BatteryConfig:
     #           置换高价电 (TOU 套利; 仅当峰价 > 谷价/(η_ch·η_dis) 往返盈亏
     #           平衡点时启用, 平价电价为空操作)。
     #   false = 现行为 (仅 PV 余电充电), 调度路径逐位不变。
-    # ── Wave 0 contract fields (G1-G13 program, 2026-11) ──
+    # ── Wired contract fields (G10/G11) ──
     power_kw: Optional[float] = None  # PCS 额定充/放功率 (kW)
-    #   G10 (Wave 1): None = legacy behavior (power limit = c_rate × E_now);
-    #   a number decouples power from energy capacity.  Rejected until
-    #   battery.py wires an independent rating.
+    #   None = legacy behavior (power limit = c_rate × E_now); a number
+    #   decouples power from energy capacity.  Explicit values must be a
+    #   positive number (validated in from_dict).
     chemistry: str = "legacy"  # legacy | lfp | nmc
-    #   G11 (Wave 1): "legacy" = current linear-cycle fade only; lfp/nmc
-    #   add calendar aging.  Rejected until battery.py wires them.
+    #   "legacy" = linear-cycle fade only; lfp adds calendar aging.
+    #   from_dict whitelists legacy|lfp|nmc; nmc additionally raises at
+    #   dispatch time until its calendar-aging path is implemented.
     capital: CapitalCostConfig = field(default_factory=CapitalCostConfig)
 
 
@@ -2063,9 +2062,9 @@ class DesignProject:
                 "Enable exactly one -- smer_map is the EnergyPlus "
                 "Dehumidifier:DX (T, RH) biquadratic upgrade."
             )
-        rh_sp = sp_cfg.get("RH")
-        if rh_sp is not None and not (0.0 <= rh_sp <= 100.0):
-            raise ValueError(f"setpoints.RH must be in [0,100] %, got {rh_sp}")
+        # setpoints.RH range: single source of truth is HARD_LIMITS["rh"]
+        # ([40, 90], applied to every explicitly written value) — no
+        # duplicate [0, 100] check here so the band lives in one place.
         # P1-4: disease-risk threshold must be a sane % RH (0 excluded -- an
         # always-true threshold would turn every hour into a risk hour).
         _rh_thr = sp_cfg.get("rh_disease_risk_threshold")
@@ -2470,6 +2469,16 @@ class DesignProject:
             d,
             "project",
         )
+        # ── top-level non-negative guards ──
+        # A negative exchange_rate flips the sign of every defaulted price
+        # and silently poisons LCOE/NPV downstream.  interest_rate keeps 0
+        # legal (the CRF has an explicit i=0 branch); None sentinel values
+        # are skipped by _require_nonnegative.
+        _require_nonnegative(
+            ["equipment_power_w", "interest_rate", "exchange_rate"],
+            d,
+            "project",
+        )
 
         # ── soft guards: silently-wrong climate / currency (P8-13/P8-14) ──
         import warnings as _w
@@ -2503,6 +2512,14 @@ class DesignProject:
 
         site_cfg = sub(SiteConfig, d.get("site", {}), yaml_path="site")
         _require_number(["lat", "lon", "tz_hours", "tilt", "azimuth", "year"], site_cfg, "site")
+        # Single-array tilt/azimuth: same bands as pv_arrays[] entries
+        # (pv_arrays uses [0, 90] / [0, 360]) so both config paths agree.
+        _tilt = site_cfg.get("tilt")
+        if _tilt is not None and not (0.0 <= _tilt <= 90.0):
+            raise ValueError(f"site.tilt must be in [0, 90] deg, got {_tilt}")
+        _azim = site_cfg.get("azimuth")
+        if _azim is not None and not (0.0 <= _azim <= 360.0):
+            raise ValueError(f"site.azimuth must be in [0, 360] deg, got {_azim}")
         # Round 22: weather provider enum + GHI bias-correction band (E001
         # at load time; the defaults themselves are always valid).
         validate_weather_provider(site_cfg.get("weather_provider", "open-meteo"))

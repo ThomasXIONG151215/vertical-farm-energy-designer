@@ -1,0 +1,99 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>SimulationResult：一次仿真 = 一个自包含数据包</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 662, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>包内字段（result.py L39–100）</Text>
+            <Box style={{ height: 10 }} />
+            <Box style={{ flexDirection: 'row', height: 38, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                <Text style={{ width: 168, fontSize: 17, fontWeight: 700, color: '#124B36' }}>summary</Text>
+                <Text style={{ width: 470, fontSize: 16, color: '#4A5A54' }}>标量 KPI：LCOE、年产量、年能耗</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 38, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                <Text style={{ width: 168, fontSize: 17, fontWeight: 700, color: '#124B36' }}>climate</Text>
+                <Text style={{ width: 470, fontSize: 16, color: '#4A5A54' }}>室外气候与室内状态逐时曲线</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 38, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                <Text style={{ width: 168, fontSize: 17, fontWeight: 700, color: '#124B36' }}>timeseries</Text>
+                <Text style={{ width: 470, fontSize: 16, color: '#4A5A54' }}>逐时全通道时序（8760 h，列主序）</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 38, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                <Text style={{ width: 168, fontSize: 17, fontWeight: 700, color: '#124B36' }}>monthly</Text>
+                <Text style={{ width: 470, fontSize: 16, color: '#4A5A54' }}>月度聚合</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 38, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                <Text style={{ width: 168, fontSize: 17, fontWeight: 700, color: '#124B36' }}>energy_breakdown</Text>
+                <Text style={{ width: 470, fontSize: 16, color: '#4A5A54' }}>能耗分项：hvac / deh / led / misc</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 38, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                <Text style={{ width: 168, fontSize: 17, fontWeight: 700, color: '#124B36' }}>typical_daily</Text>
+                <Text style={{ width: 470, fontSize: 16, color: '#4A5A54' }}>典型日切片（24 h 剖面）</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 38, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                <Text style={{ width: 168, fontSize: 17, fontWeight: 700, color: '#124B36' }}>sizing</Text>
+                <Text style={{ width: 470, fontSize: 16, color: '#4A5A54' }}>选型回写：铭牌值来自实际选型，非输入复读</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', height: 38, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                <Text style={{ width: 168, fontSize: 17, fontWeight: 700, color: '#124B36' }}>weather_attrs</Text>
+                <Text style={{ width: 470, fontSize: 16, color: '#4A5A54' }}>数据溯源：气象源、年份、经纬度</Text>
+            </Box>
+
+            <Box style={{ height: 10 }} />
+            <Box style={{ flexDirection: 'row', height: 46, alignItems: 'center', paddingLeft: 12, paddingRight: 10, background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4, gap: 12 }}>
+                <Text style={{ width: 156, fontSize: 17, fontWeight: 700, color: '#124B36' }}>_raw（内部）</Text>
+                <Text style={{ width: 462, fontSize: 16, color: '#4A5A54' }}>重算所需的内部量，供 sweep 内层复用，不进报表</Text>
+            </Box>
+
+            <Box style={{ height: 10 }} />
+            <Box style={{ padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, color: '#1A2420', lineHeight: 1.35 }}>
+                    <span style={{ fontWeight: 700 }}>兼容层 __getitem__（L103–122）：</span>旧键映射到新字段，旧脚本不改也能跑。
+                </Text>
+                <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.35 }}>to_dict()：固定 v1.0 schema，numpy 递归转原生类型。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 474, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>为什么是「一个包」而不是散落的返回值</Text>
+            <Box style={{ height: 12 }} />
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>一个包喂满所有下游</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    报告层、sweep 内层、agent 契约都只读该包，不再各自回读输入 YAML。
+                </Text>
+            </Box>
+            <Box style={{ height: 12 }} />
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>序列化边界只有一处</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    to_dict() 是唯一的类型收敛点，其余层拿到的都是 Python 原生值。
+                </Text>
+            </Box>
+            <Box style={{ height: 12 }} />
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>旧键不破</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    __getitem__ 保留旧键映射，历史脚本与外部脚本无须同步改造。
+                </Text>
+            </Box>
+
+            <Box style={{ height: 14 }} />
+            <Box style={{ padding: '12px 16px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#9FD4BC', fontWeight: 700 }}>「自包含」的含义</Text>
+                <Text style={{ fontSize: 17, color: '#FFFFFF', lineHeight: 1.5, marginTop: 6 }}>下游拿到的全部数字都出自这一个包</Text>
+                <Text style={{ fontSize: 17, color: '#E9F3EE', lineHeight: 1.5 }}>包内已是选型后的实际值，与输入解耦</Text>
+                <Text style={{ fontSize: 17, color: '#E9F3EE', lineHeight: 1.5 }}>口径只可能在一个地方漂移，容易定位</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>design/result.py · L39–100 字段清单、L103–122 兼容层、to_dict 固定 v1.0</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>30 / 32</Text>
+    </Box>
+</Slide>

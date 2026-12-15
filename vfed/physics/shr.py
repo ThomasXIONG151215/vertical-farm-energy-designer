@@ -54,8 +54,15 @@ class DynamicSHR:
 
         (F2 flow coupling: a lower airflow means longer coil contact, so the
         caller passes the flow-corrected BF_nom**(1/f)).  ``bf=None`` uses
-        ``self.BF`` — bit-identical to the pre-F2 call.
+        ``self.BF`` — bit-identical to the pre-F2 call.  An explicit ``bf``
+        must lie in [0, 1): BF=1 divides by zero and BF>1 yields a
+        non-physical apparatus dewpoint.
         """
+        if bf is not None and not (0.0 <= bf < 1.0):
+            raise ValueError(
+                f"bf must be in [0, 1), got {bf!r} (bypass factor is the "
+                "fraction of air bypassing the coil; bf=1.0 divides by zero)"
+            )
         if T_supply >= T_return:
             return 1.0
         BF = self.BF if bf is None else bf

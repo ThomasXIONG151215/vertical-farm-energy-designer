@@ -1,0 +1,80 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>报告层：聚合顺序与口径同构</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 662, flexDirection: 'column', gap: 10 }}>
+            <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>build_report 的聚合顺序（L27–94 → L1297–1312）</Text>
+            <Box style={{ flexDirection: 'row', gap: 12, padding: '10px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 24 }}>01</Text>
+                <Box style={{ width: 600 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>年长校验 + 年末 standing crop</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4 }}>年末在田作物单列，不与已收获产量混计（L112–144）</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 12, padding: '10px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 24 }}>02</Text>
+                <Box style={{ width: 600 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>气候汇总 → KPI → 能耗构成四键闭合</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4 }}>hvac / deh / led / misc 之和必须对上年度总电量（L164–244）</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 12, padding: '10px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 24 }}>03</Text>
+                <Box style={{ width: 600 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>诊断大字典</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4 }}>clamp 统计、DEH 额定 vs 实际、RC/FD 墙体诊断、有效 vs 送达 SMER、满负荷占比、RH 达标与灰霉风险小时数（L246–525）</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 12, padding: '10px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1F6E4E', width: 24 }}>04</Text>
+                <Box style={{ width: 600 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>时序三件套</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5A54', lineHeight: 1.4 }}>monthly / timeseries（8760 h 列主序）/ typical_daily；条件附加列受 sha256 零漂移约束（L582–694）</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 474, flexDirection: 'column', gap: 10 }}>
+            <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>PVBES quick-eval 接入（L730–1135）</Text>
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>触发条件</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    pv_area &gt; 0 或 battery &gt; 0 或 pv_arrays 非空——电池-only 配置也出经济性。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>口径按构造一致</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    直接从 sweep.py import _total_capital / _annualized_capital / _compute_lcoe（L969），三处口径不可能漂移。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>中寿衰减年与 CRF 配对</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    year = es.lifetime // 2 取 PV 产量，与 LCOE 的 CRF 年限配套，避免用首年产量配多年期资本。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420' }}>电网-only 分支</Text>
+                <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                    补齐「电网费 0 但 LCOE 不含电费」的旧不一致（L1137–1271）。
+                </Text>
+            </Box>
+            <Box style={{ padding: '8px 12px', background: '#F7FAF8', border: '1px solid #D9534F', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, color: '#1A2420', lineHeight: 1.4 }}>
+                    <span style={{ fontWeight: 700, color: '#D9534F' }}>失败语义：</span>核心经济性直接 re-raise 成 E101；只有细节允许降级，不静默吞错。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>design/engine_report.py（1312 行）· L730–1135 quick-eval、L969 三函数导入、L1122–1135 失败语义</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>29 / 32</Text>
+    </Box>
+</Slide>

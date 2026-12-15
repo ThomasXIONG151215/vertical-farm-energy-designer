@@ -1,0 +1,84 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>单小时步进：12 个子步的固定顺序</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', gap: 12, marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', gap: 12, height: 108 }}>
+            <Box style={{ width: 378, padding: 10, background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#1F6E4E', fontWeight: 700 }}>01 · L358</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#124B36', marginTop: 2 }}>天气采样</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>ZOH 阶梯查找，每子步用本小时快照，从不插值</Text>
+            </Box>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>02 · L370–421</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>控制 tick（挂 policy 时）</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>台账 N = h·sub+s 每步重算；tick 在设备步之前</Text>
+            </Box>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>03 · L423–475</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>LED / 设定点</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>光态、T_sp 光暗双值、RH_sp 单一来源喂两处</Text>
+            </Box>
+        </Box>
+        <Box style={{ flexDirection: 'row', gap: 12, height: 108 }}>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>04 · L496–506</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>HVAC dispatch</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>读子步开始 T_z / RH_z + 本子步室外量</Text>
+            </Box>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>05 · L525–546</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>DEH dispatch</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>同构；is_light 传入，暗期行为进设备逻辑</Text>
+            </Box>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>06 · L583–691</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>蒸腾 / 生长</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>用步开始 T / RH、实时 X_d；fluxes 只读不落步</Text>
+            </Box>
+        </Box>
+        <Box style={{ flexDirection: 'row', gap: 12, height: 108 }}>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>07 · L643–694（可选）</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>CO2 平衡</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>光合汇按库存封顶，防击穿补偿点</Text>
+            </Box>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>08 · L708–794</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>围护分支</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>FD 全隐式 / RC 交错欧拉 / 单节点，循环里唯一分支点</Text>
+            </Box>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>09 · L913–948</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>除湿库存封顶</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>标称除湿量被室内水汽库存封顶，反排幻影凝结热</Text>
+            </Box>
+        </Box>
+        <Box style={{ flexDirection: 'row', gap: 12, height: 108 }}>
+            <Box style={{ width: 378, padding: 10, background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#1F6E4E', fontWeight: 700 }}>10 · L988–1022</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#124B36', marginTop: 2 }}>ODE 求解</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>温度 → 湿度（饱和帽用新温）→ 守恒修正从步开始状态重积分一次</Text>
+            </Box>
+            <Box style={{ width: 378, padding: 10, background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#66786F', fontWeight: 700 }}>11 · L1060–1096</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#1A2420', marginTop: 2 }}>功率记录</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54', lineHeight: 1.35, marginTop: 2 }}>P_tot = HVAC + DEH + LED + equipment + 风机；NaN 守卫</Text>
+            </Box>
+            <Box style={{ width: 378, padding: 10, background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: '#A8D5C0', fontWeight: 700 }}>12 · L1115–1230</Text>
+                <Text style={{ fontSize: 18, fontWeight: 700, color: '#FFFFFF', marginTop: 2 }}>小时汇总 + 收获</Text>
+                <Text style={{ fontSize: 14, color: '#E9F3EE', lineHeight: 1.35, marginTop: 2 }}>满载标志（子步占比 ≥99%）；收获事件复位 X_d / C_buf / LAI</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>design/engine_loop.py（830 行）· 外层 for h（L304）/ 内层 for s（L353，默认 6 子步）</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>26 / 32</Text>
+    </Box>
+</Slide>

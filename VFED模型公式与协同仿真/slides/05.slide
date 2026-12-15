@@ -1,0 +1,138 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P1 · 整体：架构与参数全景</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>参数全景：15 个模型的参数地图</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', marginTop: 12, height: 476 }}>
+        <Box style={{ flexDirection: 'row', gap: 20, height: 284 }}>
+            <Box style={{ width: 570, flexDirection: 'column' }}>
+                <Box style={{ flexDirection: 'row', height: 32, background: '#124B36', alignItems: 'center', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 120, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>模型</Text>
+                    <Text style={{ width: 400, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>核心参数</Text>
+                    <Text style={{ width: 30, fontSize: 16, fontWeight: 700, color: '#FFFFFF', textAlign: 'right' }}>页</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 120, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>湿空气</Text>
+                    <Text style={{ width: 400, fontSize: 17, color: '#4A5A54' }}>Magnus 系数（水相 / 冰相）</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>7</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 120, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>围护</Text>
+                    <Text style={{ width: 400, fontSize: 17, color: '#4A5A54' }}>U_wall_A、ach、ERV 效率带</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>8</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 120, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>房间 ODE</Text>
+                    <Text style={{ width: 400, fontSize: 17, color: '#4A5A54' }}>C_z、V_room、rho_air、钳位带</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>9</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 120, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>显热比 SHR</Text>
+                    <Text style={{ width: 400, fontSize: 17, color: '#4A5A54' }}>BF、shr_min、t_coil_drop</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>10</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 120, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>HVAC</Text>
+                    <Text style={{ width: 400, fontSize: 17, color: '#4A5A54' }}>cop_mode、eta_II、P_rated_w、tau_q/m</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>11</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 120, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>除湿机 DEH</Text>
+                    <Text style={{ width: 400, fontSize: 17, color: '#4A5A54' }}>P_ref_w、smer、control、tau_q/m</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>13</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 120, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>LED</Text>
+                    <Text style={{ width: 400, fontSize: 17, color: '#4A5A54' }}>ppfd_target、efficacy、photoperiod</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>14</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 570, flexDirection: 'column' }}>
+                <Box style={{ flexDirection: 'row', height: 32, background: '#124B36', alignItems: 'center', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 130, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>模型</Text>
+                    <Text style={{ width: 390, fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>核心参数</Text>
+                    <Text style={{ width: 30, fontSize: 16, fontWeight: 700, color: '#FFFFFF', textAlign: 'right' }}>页</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 130, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>压缩机 / 滞后</Text>
+                    <Text style={{ width: 390, fontSize: 17, color: '#4A5A54' }}>deadband、min_on/off、tau_rise/fall</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>15</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 130, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>CO2 注入</Text>
+                    <Text style={{ width: 390, fontSize: 17, color: '#4A5A54' }}>capacity_g_per_h、band_ppm、tau_s</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>16</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 130, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>蒸腾</Text>
+                    <Text style={{ width: 390, fontSize: 17, color: '#4A5A54' }}>method×5、k_van_henten、dark_frac</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>17</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 130, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>生长 1 态 / 3 态</Text>
+                    <Text style={{ width: 390, fontSize: 17, color: '#4A5A54' }}>c_rad_phot、c_alpha_beta、c_resp_d</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>18</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 130, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>光伏 PV</Text>
+                    <Text style={{ width: 390, fontSize: 17, color: '#4A5A54' }}>gamma_pmp、NOCT、eta_inv/system</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>20</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 130, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>电池</Text>
+                    <Text style={{ width: 390, fontSize: 17, color: '#4A5A54' }}>c_rate、eta_ch/dis、SOC 带、cycle_life</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>21</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 36, alignItems: 'center', borderBottom: '1px solid #E5EBE8', paddingLeft: 12, paddingRight: 8 }}>
+                    <Text style={{ width: 130, fontSize: 17, fontWeight: 700, color: '#1A2420' }}>电价 / 组件库</Text>
+                    <Text style={{ width: 390, fontSize: 17, color: '#4A5A54' }}>hourly_prices、export_price</Text>
+                    <Text style={{ width: 30, fontSize: 17, color: '#1F6E4E', textAlign: 'right' }}>22</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 20, marginTop: 14, height: 178 }}>
+            <Box style={{ width: 570, padding: 16, background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#A8D5C0' }}>第 15 个模型 · 详页 23</Text>
+                <Text style={{ fontSize: 22, fontWeight: 700, color: '#FFFFFF', marginTop: 4 }}>调度 / LCOE：CRF、利率、寿命</Text>
+                <Text style={{ fontSize: 18, color: '#E9F3EE', lineHeight: 1.45, marginTop: 6 }}>
+                    pvbes/energy_system.py 与 design/sweep.py——经济口径只在这两个文件里，页 23 单独讲。
+                </Text>
+            </Box>
+            <Box style={{ width: 570, padding: 16, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>4 个全局控制设定点（不属于单一模型）</Text>
+                <Box style={{ flexDirection: 'row', gap: 14, marginTop: 10 }}>
+                    <Box style={{ width: 128 }}>
+                        <Text style={{ fontSize: 15, color: '#4A5A54' }}>光期 / 暗期温度</Text>
+                        <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>22 / 18 °C</Text>
+                        <Text style={{ fontSize: 14, color: '#66786F' }}>[15,30] / [10,28]</Text>
+                    </Box>
+                    <Box style={{ width: 124 }}>
+                        <Text style={{ fontSize: 15, color: '#4A5A54' }}>白天 RH 目标</Text>
+                        <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>65 %</Text>
+                        <Text style={{ fontSize: 14, color: '#66786F' }}>[40,90]</Text>
+                    </Box>
+                    <Box style={{ width: 112 }}>
+                        <Text style={{ fontSize: 15, color: '#4A5A54' }}>CO2 设定</Text>
+                        <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>800 ppm</Text>
+                        <Text style={{ fontSize: 14, color: '#66786F' }}>[300,2000]</Text>
+                    </Box>
+                    <Box style={{ width: 116 }}>
+                        <Text style={{ fontSize: 15, color: '#4A5A54' }}>收获周期</Text>
+                        <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>30 d</Text>
+                        <Text style={{ fontSize: 14, color: '#66786F' }}>[15,60]</Text>
+                    </Box>
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>project.py L1273–1304 控制设定点 · 范围由 HARD_LIMITS（L100–133）统一管理</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>04 / 32</Text>
+    </Box>
+</Slide>

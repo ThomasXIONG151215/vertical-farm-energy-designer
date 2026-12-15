@@ -1,0 +1,128 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>sweep 两阶段扫描：贵的跑一次，便宜的跑一片</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'column', height: 476, marginTop: 10 }}>
+        <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>嵌套结构：外层建筑参数组合 × 内层 PV·电池网格（sweep.py，991 行）</Text>
+        <Box style={{ height: 8 }} />
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', height: 80, paddingLeft: 14, paddingRight: 12, background: '#F7FAF8', border: '1px solid #D6E0DB', borderRadius: 4, gap: 10 }}>
+            <Box style={{ width: 92 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#124B36' }}>外层</Text>
+                <Text style={{ fontSize: 14, color: '#66786F' }}>× N 组合</Text>
+            </Box>
+            <Box style={{ width: 214, padding: '7px 10px', background: '#FFFFFF', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>itertools.product</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54' }}>建筑参数字典组合枚举</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#4C9C7A', width: 22, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 214, padding: '7px 10px', background: '#FFFFFF', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>_override_project</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54' }}>按组合重建配置对象</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#4C9C7A', width: 22, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 230, padding: '7px 10px', background: '#FFFFFF', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>engine.run 全年仿真</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54' }}>8760 h 步进，每组合一次</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#4C9C7A', width: 22, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 176, padding: '7px 10px', background: '#E9F3EE', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#124B36' }}>负荷 / 天气曲线</Text>
+                <Text style={{ fontSize: 14, color: '#3C6B57' }}>冻结，供内层反复复用</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ height: 6 }} />
+        <Box style={{ flexDirection: 'row', alignItems: 'center', height: 22, paddingLeft: 14, gap: 10 }}>
+            <Text style={{ fontSize: 16, color: '#1F6E4E', fontWeight: 700 }}>内层循环嵌套在上面这一次仿真的结果里</Text>
+            <Box style={{ height: 1, background: '#D6E0DB', flex: 1 }} />
+        </Box>
+        <Box style={{ height: 6 }} />
+
+        <Box style={{ flexDirection: 'row', alignItems: 'center', height: 80, paddingLeft: 14, paddingRight: 12, background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4, gap: 10 }}>
+            <Box style={{ width: 92 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#124B36' }}>内层</Text>
+                <Text style={{ fontSize: 14, color: '#3C6B57' }}>× M 格点</Text>
+            </Box>
+            <Box style={{ width: 214, padding: '7px 10px', background: '#FFFFFF', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>np.arange 网格</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54' }}>PV 面积 × 电池容量，含 [0,0] 基线格</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#1F6E4E', width: 22, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 230, padding: '7px 10px', background: '#FFFFFF', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>es.calculate_metrics</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54' }}>只重跑能量系统调度，不重跑物理</Text>
+            </Box>
+            <Text style={{ fontSize: 20, color: '#1F6E4E', width: 22, textAlign: 'center' }}>→</Text>
+            <Box style={{ width: 230, padding: '7px 10px', background: '#FFFFFF', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#1A2420' }}>LCOE / 成本 / 资本分列</Text>
+                <Text style={{ fontSize: 14, color: '#4A5A54' }}>每格一行写入结果表</Text>
+            </Box>
+            <Box style={{ width: 176, padding: '7px 10px', background: '#124B36', borderRadius: 4 }}>
+                <Text style={{ fontSize: 16, fontWeight: 700, color: '#FFFFFF' }}>这是 sweep 快的原因</Text>
+                <Text style={{ fontSize: 14, color: '#E9F3EE' }}>物理口径在同一组合内不变</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ height: 12 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 24, height: 220 }}>
+            <Box style={{ width: 620, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>每格产出的列（结果 CSV 的字段）</Text>
+                <Box style={{ height: 8 }} />
+                <Box style={{ flexDirection: 'row', height: 30, alignItems: 'center', paddingLeft: 12, paddingRight: 10, background: '#E9F3EE', borderBottom: '1px solid #D6E0DB' }}>
+                    <Text style={{ width: 200, fontSize: 15, fontWeight: 700, color: '#124B36' }}>字段</Text>
+                    <Text style={{ width: 396, fontSize: 15, fontWeight: 700, color: '#124B36' }}>含义</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 32, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                    <Text style={{ width: 200, fontSize: 16, fontWeight: 700, color: '#1A2420' }}>lcoe</Text>
+                    <Text style={{ width: 396, fontSize: 16, color: '#4A5A54' }}>度电成本，objective 默认排序键</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 32, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                    <Text style={{ width: 200, fontSize: 16, fontWeight: 700, color: '#1A2420' }}>cost_per_kg_fresh</Text>
+                    <Text style={{ width: 396, fontSize: 16, color: '#4A5A54' }}>每公斤鲜重成本</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 32, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                    <Text style={{ width: 200, fontSize: 16, fontWeight: 700, color: '#1A2420' }}>capital（8 组件）</Text>
+                    <Text style={{ width: 396, fontSize: 16, color: '#4A5A54' }}>PV / 电池 / HVAC / DEH / LED 等分列</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 32, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                    <Text style={{ width: 200, fontSize: 16, fontWeight: 700, color: '#1A2420' }}>delta / npv_25yr</Text>
+                    <Text style={{ width: 396, fontSize: 16, color: '#4A5A54' }}>相对 [0,0] 基线格的增量投资与净现值</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', height: 32, alignItems: 'center', paddingLeft: 12, paddingRight: 10, borderBottom: '1px solid #E5EBE8' }}>
+                    <Text style={{ width: 200, fontSize: 16, fontWeight: 700, color: '#1A2420' }}>irr_pct</Text>
+                    <Text style={{ width: 396, fontSize: 16, color: '#4A5A54' }}>增量内部收益率（%）</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 516, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 15, color: '#1F6E4E', fontWeight: 700 }}>增量口径的写法</Text>
+                <Box style={{ height: 8 }} />
+                <Box style={{ padding: '10px 16px', background: '#124B36', borderRadius: 4, height: 106 }}>
+                    <Text style={{ fontSize: 15, color: '#9FD4BC', fontWeight: 700 }}>25 年视界下的增量 NPV</Text>
+                    <Box style={{ marginTop: 6 }}><Math latex={"\\mathrm{NPV}_{25} = -\\Delta C + \\Delta S\\,A_{25} - \\sum_{k} C_{\\mathrm{bat}}\\,(1+r)^{-t_k}"} width={420} color="#FFFFFF" /></Box>
+                    <Text style={{ fontSize: 15, color: '#E9F3EE', marginTop: 6 }}>电池按寿命年末折现更换，t_k 由循环次数推得</Text>
+                </Box>
+                <Box style={{ height: 8 }} />
+                <Box style={{ padding: '8px 14px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 16, color: '#1A2420', lineHeight: 1.5 }}>
+                        <span style={{ fontWeight: 700, color: '#124B36' }}>IRR：</span>手写二分，无根返回 NaN，不静默置零。
+                    </Text>
+                    <Text style={{ fontSize: 16, color: '#1A2420', lineHeight: 1.5 }}>
+                        <span style={{ fontWeight: 700, color: '#124B36' }}>规模：</span>N 次全年仿真 × M 次调度重算。
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>design/sweep.py（991 行）· 外层 product、内层 np.arange、L345–403 二分 IRR</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>31 / 32</Text>
+    </Box>
+</Slide>

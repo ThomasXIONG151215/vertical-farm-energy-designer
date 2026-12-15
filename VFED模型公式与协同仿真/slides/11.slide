@@ -1,0 +1,119 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P2 · 物理核心 physics/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>显热比 SHR：BF-ADP 方法与自凝结截止</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 604, flexDirection: 'column', gap: 8 }}>
+            <Box style={{ height: 74, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 30, height: 30, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>I1</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>器械露点</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L71</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"T_{adp} = \\frac{T_{supply}-BF\\cdot T_{return}}{1-BF}"} width={230} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 74, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 30, height: 30, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>I2</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>出口湿度（质量加权混合）</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L80–81</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"W_{out} = BF\\,W_{return} + (1-BF)\\,W_{sat}(T_{adp})"} width={310} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 74, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 30, height: 30, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>I3</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>显 / 潜拆分</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L85–91</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"q_{sens}=c_p\\Delta T,\\ \\ q_{lat}=L_v\\Delta W,\\ \\ SHR=\\frac{q_{sens}}{q_{sens}+q_{lat}}"} width={360} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 74, flexDirection: 'row', padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Box style={{ width: 30, height: 30, background: '#124B36', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>I4</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>自凝结截止</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L78–79</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"T_{adp} \\geq T_{dp}\\ \\ \\Rightarrow\\ \\ SHR = 1"} width={220} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ height: 74, flexDirection: 'row', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 30, height: 30, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>I5</Text>
+                </Box>
+                <Box style={{ flex: 1, marginLeft: 12 }}>
+                    <Box style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>露点附近平滑带</Text>
+                        <Text style={{ fontSize: 13, color: '#66786F' }}>L93–102</Text>
+                    </Box>
+                    <Box style={{ marginTop: 4 }}><Math latex={"SHR = SHR_{adp} + \\left(1 - SHR_{adp}\\right)\\frac{T_{adp}-T_{dp}}{0.5}"} width={300} color="#124B36" /></Box>
+                </Box>
+            </Box>
+            <Box style={{ padding: '8px 14px', background: '#E9F3EE', borderRadius: 4 }}>
+                <Text style={{ fontSize: 17, color: '#124B36' }}>参数：BF = 0.15（4 排 DX 典型 0.10–0.20）· shr_min = 0.45 · t_coil_drop = 9 °C</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 532, flexDirection: 'column', gap: 12 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 92 }}>
+                <Box style={{ width: 128, padding: 8, background: '#F7FAF8', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>回风</Text>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>T_ret, W_ret</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#4C9C7A' }}>→</Text>
+                <Box style={{ width: 208, padding: 8, background: '#124B36', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#A8D5C0' }}>盘管面（当量露点 T_adp）</Text>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#FFFFFF' }}>(1 − BF) 达 W_sat(T_adp)</Text>
+                </Box>
+                <Text style={{ fontSize: 18, color: '#4C9C7A' }}>→</Text>
+                <Box style={{ width: 128, padding: 8, background: '#F0F7F3', border: '1px solid #D6E0DB', borderRadius: 4 }}>
+                    <Text style={{ fontSize: 15, color: '#4A5A54' }}>旁通 BF 混合</Text>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#124B36' }}>送风 W_out</Text>
+                </Box>
+            </Box>
+
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>截止是物理自限，不是设定点</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    盘管表面温度不低于房间露点时不会发生凝结，潜热通道自然关闭，SHR 置 1；代码注释明示这不是控制逻辑。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>0.5 °C 平滑带只是数值手段</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    BF-ADP 在 T_dp 处本已连续，平滑只消除单步翻转的刀沿；代码两处注明属数值处理，不改物理。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>SHR 钳 [0.45, 1.00] 的依据</Text>
+                <Text style={{ fontSize: 19, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    真实机组很少把 55% 以上冷量用于潜热；下限 0.45 即按此经验取值，注释给出出处。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>physics/shr.py（153 行）· 行号含 2026-12-14 未提交的 bf 取值域校验新增</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>10 / 32</Text>
+    </Box>
+</Slide>

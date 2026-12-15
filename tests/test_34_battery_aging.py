@@ -17,8 +17,9 @@ Gates:
 - G11: SOH monotonically non-increasing through dispatch; LFP annual
   calendar fade at 25 degC inside the anchor-derived envelope; 50 degC fades
   faster than 25 degC (Arrhenius monotone); sqrt(t) law (4x time -> 2x
-  fade); invalid chemistry raises ValueError; NMC reports 'not implemented'
-  honestly (anchor NMC data is to_follow).
+  fade); invalid chemistry raises ValueError; NMC dispatches with the
+  digitized Keil 2016 Fig. 2b anchor (anchor status: verified, keys
+  nmc_fade_rate_* present since 2026-11-04).
 """
 
 import math

@@ -987,5 +987,8 @@ def sweep_design(project: DesignProject, cache_dir: str = "weather_cache") -> Di
 
     results = pd.DataFrame(rows) if rows else pd.DataFrame()
     if not results.empty and objective in results.columns:
-        results = results.sort_values(objective)
+        # stable kind: equal-objective rows keep scan order, so two
+        # identical sweep_design() calls return an identical row order
+        # (same convention as optimize.py).
+        results = results.sort_values(objective, kind="stable")
     return {"results": results, "best": best, "objective": objective}

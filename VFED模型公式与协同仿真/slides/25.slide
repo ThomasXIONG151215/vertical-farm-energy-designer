@@ -1,0 +1,80 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P6 · 协同仿真：主循环时序与集成打包</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>启动流程：run() 里的四个关键决定</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 700, flexDirection: 'column', gap: 10 }}>
+            <Box style={{ flexDirection: 'row', gap: 14, padding: '12px 16px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#124B36', width: 28 }}>01</Text>
+                <Box style={{ width: 640 }}>
+                    <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>入口与单区 / 多区分流</Text>
+                    <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                        DesignEngine.run(project)（L1210）；zones 非空走 _run_multizone（L1847）。v1 无区间换热，多区退化为多次独立全年仿真。
+                    </Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 14, padding: '12px 16px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 28 }}>02</Text>
+                <Box style={{ width: 640 }}>
+                    <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>天气取一次，分两种视图用</Text>
+                    <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                        fetch_weather（Open-Meteo，NASA-POWER 回退）：报告走 to_hourly，循环内走 WeatherSeries 的 ZOH 阶梯查找表（L1279–1309）。
+                    </Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 14, padding: '12px 16px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 28 }}>03</Text>
+                <Box style={{ width: 640 }}>
+                    <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>时间网格必须整除</Text>
+                    <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                        dt = timestep_s、sub = 3600 / dt；不整除直接 raise（L1311–1319）。默认 600 s → 每小时 6 子步、全年 8760 步（闰年 8784）。
+                    </Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 14, padding: '12px 16px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1F6E4E', width: 28 }}>04</Text>
+                <Box style={{ width: 640 }}>
+                    <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>延迟 import 打断循环依赖</Text>
+                    <Text style={{ fontSize: 17, color: '#4A5A54', lineHeight: 1.4, marginTop: 2 }}>
+                        engine_loop / engine_report 在顶层反向 import engine 的冻结常量；engine 只在 run() 体内 import 它们（L1560–1566）。
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 434, flexDirection: 'column', gap: 14 }}>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>为什么不插值</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    ZOH（零阶保持）意味着每个子步都用本小时快照：天气是外生边界，不该在小时内被平滑成物理上不存在的中间态。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>为什么年长不硬编码</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    步数直接取天气行数（L1310），因此闰年 8784 步自然成立，无需特判；报告层的年长校验同源。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 20, fontWeight: 700, color: '#1A2420' }}>双视图的一致性风险</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    报告用 to_hourly（小时聚合）、循环用 ZOH 查表，两者若口径不同会出现「时序与月报对不上」；当前由同一份原始序列派生。
+                </Text>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#E9F3EE', borderRadius: 4 }}>
+                <Text style={{ fontSize: 17, color: '#124B36', lineHeight: 1.4 }}>
+                    这四个决定都在进入逐时循环之前完成，之后循环体只做数学。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>design/engine.py（约 1900 行 hub）· L1210 入口、L1254–1276 分流、L1279–1297 天气、L1560–1566 延迟 import</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>24 / 32</Text>
+    </Box>
+</Slide>

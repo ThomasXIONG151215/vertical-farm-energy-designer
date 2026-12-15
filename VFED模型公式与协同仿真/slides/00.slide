@@ -1,0 +1,14 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420' }}>公式渲染自检</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+    <Box style={{ marginTop: 20, flexDirection: 'column', gap: 18 }}>
+        <Math latex={"e_{sat} = c\\exp\\left(\\frac{aT}{T+b}\\right)"} width={260} color="#124B36" />
+        <Math latex={"W = 0.622\\,\\frac{p_v}{P-p_v}"} width={200} color="#124B36" />
+        <Math latex={"\\frac{\\mathrm{d}T_z}{\\mathrm{d}t} = \\frac{Q_{total}}{C_z\\cdot 3600}"} width={260} color="#124B36" display={true} />
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text style={{ fontSize: 22, color: '#4A5A54' }}>含湿量反算：</Text>
+            <Math latex={"RH = \\frac{p_v}{p_{sat}}\\times 100\\%"} width={190} color="#124B36" />
+            <Text style={{ fontSize: 22, color: '#4A5A54' }}>钳 [0,100]</Text>
+        </Box>
+    </Box>
+</Slide>

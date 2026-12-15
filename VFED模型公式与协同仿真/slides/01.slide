@@ -1,0 +1,66 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ position: 'absolute', left: 0, top: 0, width: 14, height: 720, background: '#1F6E4E' }} />
+    <Box style={{ position: 'absolute', left: 0, top: 0, width: 1280, height: 6, background: '#124B36' }} />
+
+    <Text style={{ fontSize: 16, color: '#4C9C7A', letterSpacing: 2 }}>课题组过稿 · 单区主线 · 2026 年 12 月 14 日</Text>
+
+    <Text style={{ fontSize: 62, fontWeight: 700, color: '#1A2420', lineHeight: 1.16, marginTop: 18 }}>
+        VFED：植物工厂
+        <br />
+        光—热—湿—能耦合设计器
+    </Text>
+
+    <Text style={{ fontFamily: 'Times New Roman', fontStyle: 'italic', fontSize: 20, color: '#4A5A54', lineHeight: 1.5, marginTop: 16 }}>
+        A Coupled Light–Heat–Moisture–Energy Simulator for
+        <br />
+        PV–Battery–Grid Sizing of Plant Factories
+    </Text>
+
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 26 }} />
+
+    <Text style={{ fontSize: 22, color: '#4A5A54', lineHeight: 1.65, marginTop: 24, width: 1000 }}>
+        以第一性原理热湿 ODE 取代 EnergyPlus，逐小时推进房间状态；耦合光伏、电池与电网调度，给出 LCOE 最优的太阳能与储能容量配置。
+    </Text>
+
+    <Box style={{ flex: 1 }} />
+
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 0 }}>
+        <Box style={{ flexDirection: 'column', width: 186 }}>
+            <Text style={{ fontSize: 26, fontWeight: 700, color: '#1F6E4E', lineHeight: 1.1 }}>P1</Text>
+            <Text style={{ fontSize: 18, color: '#1A2420', marginTop: 6 }}>整体：架构与参数</Text>
+            <Text style={{ fontSize: 15, color: '#66786F', marginTop: 2 }}>页 1–6</Text>
+        </Box>
+        <Box style={{ flexDirection: 'column', width: 186 }}>
+            <Text style={{ fontSize: 26, fontWeight: 700, color: '#1F6E4E', lineHeight: 1.1 }}>P2</Text>
+            <Text style={{ fontSize: 18, color: '#1A2420', marginTop: 6 }}>物理核心 physics/</Text>
+            <Text style={{ fontSize: 15, color: '#66786F', marginTop: 2 }}>页 7–10</Text>
+        </Box>
+        <Box style={{ flexDirection: 'column', width: 186 }}>
+            <Text style={{ fontSize: 26, fontWeight: 700, color: '#1F6E4E', lineHeight: 1.1 }}>P3</Text>
+            <Text style={{ fontSize: 18, color: '#1A2420', marginTop: 6 }}>设备 devices/</Text>
+            <Text style={{ fontSize: 15, color: '#66786F', marginTop: 2 }}>页 11–16</Text>
+        </Box>
+        <Box style={{ flexDirection: 'column', width: 186 }}>
+            <Text style={{ fontSize: 26, fontWeight: 700, color: '#1F6E4E', lineHeight: 1.1 }}>P4</Text>
+            <Text style={{ fontSize: 18, color: '#1A2420', marginTop: 6 }}>植物 plants/</Text>
+            <Text style={{ fontSize: 15, color: '#66786F', marginTop: 2 }}>页 17–19</Text>
+        </Box>
+        <Box style={{ flexDirection: 'column', width: 186 }}>
+            <Text style={{ fontSize: 26, fontWeight: 700, color: '#1F6E4E', lineHeight: 1.1 }}>P5</Text>
+            <Text style={{ fontSize: 18, color: '#1A2420', marginTop: 6 }}>能源系统 pvbes/</Text>
+            <Text style={{ fontSize: 15, color: '#66786F', marginTop: 2 }}>页 20–23</Text>
+        </Box>
+        <Box style={{ flexDirection: 'column', width: 186 }}>
+            <Text style={{ fontSize: 26, fontWeight: 700, color: '#1F6E4E', lineHeight: 1.1 }}>P6</Text>
+            <Text style={{ fontSize: 18, color: '#1A2420', marginTop: 6 }}>协同仿真机制</Text>
+            <Text style={{ fontSize: 15, color: '#66786F', marginTop: 2 }}>页 24–32</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 1, background: '#E5EBE8', marginTop: 18 }} />
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>主线三件事：核心物理公式 · 协同仿真时序 · 参数含义与范围</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>正文 32 页</Text>
+    </Box>
+</Slide>

@@ -1,0 +1,94 @@
+<Slide style={{ width: 1280, height: 720, padding: 60, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 22 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>VFED 组会过稿 · 单区主线</Text>
+        <Text style={{ fontSize: 15, color: '#4C9C7A' }}>P5 · 能源系统 pvbes/</Text>
+    </Box>
+    <Text style={{ fontSize: 32, fontWeight: 700, color: '#1A2420', lineHeight: 1.2, marginTop: 6 }}>光伏：单二极管 MPP 的工程化简化链</Text>
+    <Box style={{ height: 1, background: '#D6E0DB', marginTop: 8 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 26, marginTop: 12, height: 476 }}>
+        <Box style={{ width: 660, flexDirection: 'column', gap: 8 }}>
+            <Box style={{ height: 76, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>P1</Text>
+                </Box>
+                <Box style={{ width: 170, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>电池温度（NOCT）</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>L151–155</Text>
+                </Box>
+                <Box style={{ width: 410 }}><Math latex={"T_{cell} = T_{amb} + \\frac{(NOCT-20)\\,G}{800}"} width={250} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ height: 76, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>P2</Text>
+                </Box>
+                <Box style={{ width: 170, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>MPP 电流</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>线性于辐照</Text>
+                </Box>
+                <Box style={{ width: 410 }}><Math latex={"I_{mp} = I_{mp,stc}\\,\\frac{G}{1000}"} width={190} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ height: 76, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>P3</Text>
+                </Box>
+                <Box style={{ width: 170, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>电压比修正</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>k_v 经验系数</Text>
+                </Box>
+                <Box style={{ width: 410 }}><Math latex={"k_v = \\mathrm{clip}\\!\\left(\\frac{V_{mp,stc}}{V_{oc,stc}}\\left(1+0.03\\ln\\frac{G}{1000}\\right),\\,0.5,\\,0.95\\right)"} width={370} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ height: 76, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F7FAF8', border: '1px solid #E5EBE8', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#1F6E4E', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>P4</Text>
+                </Box>
+                <Box style={{ width: 170, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#1A2420' }}>温度功率因子</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>γ_pmp 铭牌值</Text>
+                </Box>
+                <Box style={{ width: 410 }}><Math latex={"p_{temp} = \\mathrm{clip}\\!\\left(1+\\gamma_{pmp}\\left(T_{cell}-25\\right),\\,0,\\,\\infty\\right)"} width={330} color="#124B36" /></Box>
+            </Box>
+            <Box style={{ height: 88, flexDirection: 'row', alignItems: 'center', padding: '8px 12px', background: '#F0F7F3', border: '1px solid #4C9C7A', borderRadius: 4 }}>
+                <Box style={{ width: 28, height: 28, background: '#124B36', borderRadius: 3, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>P5</Text>
+                </Box>
+                <Box style={{ width: 170, marginLeft: 10 }}>
+                    <Text style={{ fontSize: 17, fontWeight: 700, color: '#124B36' }}>交流侧全链</Text>
+                    <Text style={{ fontSize: 13, color: '#66786F' }}>与 PVWatts v5 同构</Text>
+                </Box>
+                <Box style={{ width: 410 }}><Math latex={"P_{AC} = I_{mp}V_{mp}\\,p_{temp}\\,\\eta_{rel}(G)\\,N\\,\\eta_{inv}\\eta_{sys}(1-d)^{year}"} width={390} color="#124B36" /></Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 474, flexDirection: 'column', gap: 12 }}>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>温度依赖只由 γ_pmp 驱动</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    alpha_sc / beta_voc 仅作元数据保留。旧隐式系数 −0.205 %/K 比 TOPCon 铭牌 −0.30 %/K 弱约 32%；gamma_pmp = −0.00205 可复现旧行为。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>低辐照效率曲线的可信度</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    huasun 为 datasheet 五点拟合、longi 为 De Soto / CEC 管线外推；准确说法是「有署名生成曲线，实测验证锚待补」。
+                </Text>
+            </Box>
+            <Box>
+                <Text style={{ fontSize: 19, fontWeight: 700, color: '#1A2420' }}>综合效率 0.9215 偏乐观</Text>
+                <Text style={{ fontSize: 18, color: '#4A5A54', lineHeight: 1.45, marginTop: 4 }}>
+                    η_inv = 0.97、η_sys = 0.95 合计 0.9215，而 PVWatts v5 默认综合损失约 0.8256；保守口径应在 YAML override。
+                </Text>
+            </Box>
+            <Box style={{ padding: '10px 14px', background: '#E9F3EE', borderRadius: 4 }}>
+                <Text style={{ fontSize: 17, color: '#124B36', lineHeight: 1.4 }}>
+                    eta_pv 参数不参与功率计算；G ≤ 0 时输出置 0，避免夜间负功率。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 20, marginTop: 16 }}>
+        <Text style={{ fontSize: 15, color: '#66786F' }}>pvbes/pv.py · L79–82 eta_pv 不参与、L92–99 元数据字段、L157–169 eta_rel 曲线</Text>
+        <Text style={{ fontSize: 15, color: '#1F6E4E' }}>20 / 32</Text>
+    </Box>
+</Slide>
