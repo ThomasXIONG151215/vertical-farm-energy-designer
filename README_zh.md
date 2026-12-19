@@ -628,7 +628,8 @@ Van Henten 生物量只响应光照与温度 — 没有水分胁迫耦合：灌�
 | 电池充电量 | `battery_charge_kwh` | kWh/年 | 年电池充电（端侧口径，**已含**年末对账补电 `battery_recon_grid_kwh`） |
 | 电池对账电量 | `battery_recon_grid_kwh` | kWh/年 | 年末 SOC 对账跨电网接口的电量（带符号：+ 电网补电计入 `grid_import_kwh`，− 泵出计入 `grid_export_kwh`；见下方电池簿记） |
 | 年总辐照 | `annual_ghi_kwh_m2` | kWh/m²/年 | 年累计水平面总辐照（对齐窗口内逐时 `GHI` 求和 ÷ 1000；与 `climate.annual_ghi_kwh_m2` 同值） |
-| 免费能源 | `free_energy_kwh` | kWh/年 | PV 自用 + 电池放电 |
+| 电网充电电量 | `grid_charged_kwh` | kWh/年 | 电网侧电池充电（`battery.allow_grid_charging` 的 TOU 套利 + P4-18 年末正补电） |
+| PV 自供给 | `pv_self_supply_kwh` | kWh/年 | PV 自用 + 电池放电中来自 PV 充电的份额（比例归因：pv_share = PV 充入电量 ÷ 总充电量；由 `free_energy_kwh` 改名——旧口径把电网充电的放电也计入了 PV 自供给） |
 | 电网独立率 | `grid_independence_pct` | % | （1 − 电网购入 ÷ 负荷）× 100；**电网依赖率 = 100 − 该值** |
 
 其余附带输出：`energy_breakdown`（`hvac_pct`/`led_pct`/`deh_pct`/`misc_pct`，分数形式如 0.30=30%）、`monthly`（12 个月聚合）、`timeseries`（逐时列：`load_kw`/`T_z`/`RH_z`/`E_*_Wh` 等）、`typical_daily`（12×24 典型日负荷）、`sizing`（自动选型铭牌值）。仅当项目配置了 `pv`/`battery` 时 `evaluate` 才打印光伏/电网行。若能源系统禁用（`pv_area_m2=0` 且 `battery_kwh=0`），`grid_import_kwh=年负荷`，电费仍按 `grid_import_kwh × tariff` 计价——计入 `annual_grid_cost_net`、`total_electricity_cost`、`lcoe` 与 `specific_cost_per_kg`，与 sweep 路径的 `(0, 0)` 行口径一致——而光伏/电池相关列（`pv_generation_kwh`、`grid_export_kwh`、`battery_*`、`grid_independence_pct` 等）为 0。三个导出 CSV 的逐列语义见下方 **CSV 列字典**。
@@ -684,7 +685,7 @@ summary.csv（单行 — 标量 KPI）：
 | `capital_total` / `annual_capital` / `annual_om` | currency、currency/年、currency/年 | 总资本 / 按各组件折旧年限 CRF 年化的资本（即折入 `lcoe` 的那个值）/ 年运营 |
 | `total_electricity_cost` = `annual_grid_cost_net` | currency/年 | 净电费：Σ(`grid_import` × 逐时电价) − Σ(`grid_export` × `export_price`)。始终计价 — 没有"禁用电价"模式；yaml 无 `tariff` 节时用默认值（平价 0.10/kWh、上网 0.05） |
 | `grid_import_kwh` / `grid_export_kwh` / `pv_generation_kwh` | kWh/年 | 年购电 / 售电 / 光伏发电（纯电网运行为 0，此时购电 = 负荷） |
-| `battery_cycles` / `battery_discharge_kwh` / `battery_charge_kwh` / `battery_recon_grid_kwh` / `pv_self_consumed_kwh` / `pv_self_consumption_rate` / `free_energy_kwh` / `grid_independence_pct` | 混合 | 电池吞吐与簿记 KPI（见下方**电池簿记**）、光伏自用、电网独立率（见上方 KPI 表） |
+| `battery_cycles` / `battery_discharge_kwh` / `battery_charge_kwh` / `battery_recon_grid_kwh` / `grid_charged_kwh` / `pv_self_consumed_kwh` / `pv_self_consumption_rate` / `pv_self_supply_kwh` / `grid_independence_pct` | 混合 | 电池吞吐与簿记 KPI（见下方**电池簿记**）、光伏自用与自供给、电网独立率（见上方 KPI 表） |
 | `annual_ghi_kwh_m2` | kWh/m²/年 | 仿真窗口的年 GHI 总辐照（round 21）：对齐本地自然年内 `Σ GHI ÷ 1000` — 使太阳能资源可直接从 summary.csv 审计 |
 | `moisture_clamp_stats` / `temperature_clamp_stats` | dict | 湿度积分器削顶事件（饱和上限 / 零下限）与温度削顶事件 |
 | `dehumidifier_performance` | dict | 名义 vs 实际（受室内湿存水限制）除湿量；`removal_limited_*` |

@@ -135,6 +135,10 @@ def preset_609() -> DesignProject:
             # OFF — no model-structure change.
             "hvac": {"eta_II": 0.33},
             "deh": {"smer": 3.5},
+            # battery.temperature_c pinned for YAML-contract visibility; the
+            # value equals the BatteryConfig class default, so this is a
+            # zero-drift pin (calendar-aging k_cal anchor, device clamps [25,50]).
+            "battery": {"temperature_c": 25.0},
         }
     )
 

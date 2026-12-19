@@ -178,6 +178,9 @@ class EnergySystem:
             # + grid top-up / import, - dump / export) exported alongside the
             # arrays so annual bookkeeping identities close from summary.csv.
             "battery_recon_grid_kwh": float(bat.get("recon_grid_kwh", 0.0)),
+            # P1-4/D7: hourly grid-sourced charging (TOU arbitrage), so
+            # the report can attribute battery discharge to its sources.
+            "grid_charged": grid_charged,
             "grid_import": grid_import,
             "grid_export": grid_export,
             "load": load,
@@ -426,7 +429,13 @@ class EnergySystem:
         net_grid_cost = tcost["net_grid_cost"]
 
         # Baseline: same load served entirely from grid (no PV/battery).
-        baseline_cost = float(np.sum(load * self.tariff.price_array(hours) * dt))
+        # P0-1 (D3): use the shared Tariff.baseline_annual_cost so the
+        # baseline includes the demand charge on load peaks, matching the
+        # net_grid_cost side of annual_savings.  With the charge off this
+        # is bit-identical to the previous sum(load * price * dt).
+        baseline_cost = self.tariff.baseline_annual_cost(
+            load, hours, dt=dt, months=months
+        )
 
         annual_savings = baseline_cost - net_grid_cost
         payback = (capital_cost / annual_savings) if annual_savings > 0 else float("inf")
@@ -459,8 +468,11 @@ class EnergySystem:
         # inside ``sweep._annualized_capital`` (NOT as an additive cost here,
         # which would double count against the existing per-component CRF).
         annual_cycles = float(perf["battery_cycles"])
-        battery_life_years = (
-            self.battery.cycle_life / annual_cycles if annual_cycles > 0.0 else float(self.lifetime)
+        # P1-5: life = min(cycle life, calendar life).  For 'legacy'
+        # chemistry calendar life is inf, so this equals the old
+        # cycle-only formula bitwise (default/golden zero drift).
+        battery_life_years = min(
+            self.battery.equivalent_life_years(annual_cycles), float(self.lifetime)
         )
         battery_replacement_annual = 0.0
         if np.isfinite(battery_life_years) and battery_life_years < self.lifetime:

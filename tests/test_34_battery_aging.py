@@ -394,3 +394,39 @@ def test_nmc_vs_lfp_matches_digitized_physics():
     # temperature monotonicity holds for both chemistries
     assert k_nmc_25 < k_nmc_50
     assert k_lfp_25 < k_lfp_50
+
+
+def test_p15_legacy_equivalent_life_is_cycle_only_bitwise():
+    """P1-5 zero-drift contract: for 'legacy' chemistry the calendar
+    component is inf, so equivalent_life_years equals the old cycle-only
+    formula cycle_life / annual_cycles exactly (and inf when never
+    cycled)."""
+    bat = BatterySystem()
+    assert bat.calendar_life_years() == math.inf
+    assert bat.equivalent_life_years(125.06) == 4000.0 / 125.06
+    assert bat.equivalent_life_years(0.0) == math.inf
+
+
+def test_p15_lfp_calendar_life_matches_closed_form():
+    """P1-5: calendar life solves k_cal(T)*sqrt(t_months) = 1 - soh_eol,
+    i.e. t_years = ((1 - soh_eol) / k_cal)**2 / 12.  Finite at 25 degC and
+    monotonically shorter as temperature rises (Arrhenius)."""
+    bat = BatterySystem(chemistry="lfp", temperature_c=25.0)
+    k = bat.calendar_sqrt_coeff()
+    expected = ((1.0 - bat.soh_eol) / k) ** 2 / 12.0
+    assert bat.calendar_life_years() == pytest.approx(expected, rel=1e-12)
+    hot = BatterySystem(chemistry="lfp", temperature_c=50.0)
+    assert hot.calendar_life_years() < bat.calendar_life_years()
+
+
+def test_p15_equivalent_life_is_min_cycle_calendar():
+    """P1-5 semantics: never cycled -> calendar-bound; heavy cycling ->
+    cycle-bound; cycling exactly at the calendar crossover -> the
+    crossover value."""
+    bat = BatterySystem(chemistry="lfp", temperature_c=25.0)
+    cl = bat.calendar_life_years()
+    assert bat.equivalent_life_years(0.0) == cl
+    assert bat.equivalent_life_years(1.0e6) == pytest.approx(
+        4000.0 / 1.0e6, rel=1e-12
+    )
+    assert bat.equivalent_life_years(4000.0 / cl) == pytest.approx(cl, rel=1e-12)

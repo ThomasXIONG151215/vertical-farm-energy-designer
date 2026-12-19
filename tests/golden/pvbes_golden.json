@@ -36,7 +36,6 @@
     "removal_limited_water_kg": 11412.324
   },
   "dry_matter_fraction": 0.05,
-  "free_energy_kwh": 31088.39,
   "full_load_diagnostics": {
     "criteria": {
       "deh_pct_warn": 60.0,
@@ -60,6 +59,7 @@
       "pct": 0.0
     }
   },
+  "grid_charged_kwh": 21.84,
   "grid_export_kwh": 74.66,
   "grid_import_kwh": 30516.04,
   "grid_independence_pct": 50.4,
@@ -87,6 +87,7 @@
   "pv_generation_kwh": 32322.38,
   "pv_self_consumed_kwh": 25398.07,
   "pv_self_consumption_rate": 0.7858,
+  "pv_self_supply_kwh": 31070.3,
   "rh_disease_risk_hours": 0,
   "rh_exceed_hours": 5368,
   "rh_exceed_pct": 0.6128,

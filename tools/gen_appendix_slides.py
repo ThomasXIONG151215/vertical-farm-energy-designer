@@ -395,8 +395,14 @@ PAGES = [
     ),
 ]
 
-for i, content in enumerate(PAGES, start=5):
-    path = os.path.join(BASE, "slides", f"0{i}.slide")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(content)
-    print("wrote", path, len(content))
+def main():
+    for i, content in enumerate(PAGES, start=5):
+        path = os.path.join(BASE, "slides", f"0{i}.slide")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+        print("wrote", path, len(content))
+
+
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,12 @@ import warnings
 from .fx import USD_C_ENERGY, USD_C_PV, resolve_unit_price
 from .result import SimulationResult
 from ..weather.weather_bridge import fetch_weather
+from .engine_loop import (
+    HOURLY_LEDGER_KEY,
+    MOISTURE_ADDITIVE_COLUMNS,
+    MOISTURE_COLUMNS,
+    MOISTURE_STATE_COLUMNS,
+)
 
 # module-level helpers/constants stay in engine.py (frozen surface)
 from .engine import (
@@ -22,6 +28,41 @@ from .engine import (
     _monthly_sum,
     _warn_opex_dominance,
 )
+
+
+def _moisture_timeseries(deh_perf, zones, ts):
+    """W2: assemble the hourly moisture ledger (side table).
+
+    Single-zone path: the loop published its arrays in place under
+    ``deh_perf[HOURLY_LEDGER_KEY]``.  Multi-zone path: each zone's dict
+    travels in the ``zones`` payload, so the facility columns follow the
+    ``build_report`` conventions -- additive columns are summed over zones
+    in declared order, state columns come from the first declared zone --
+    and every zone's own columns are re-emitted with the ``{zone_id}.``
+    prefix.  The key is popped (consume-once), so the accounting dicts keep
+    their scalar-only shape afterwards.
+    """
+    if zones:
+        ledgers = [z["deh_perf"].pop(HOURLY_LEDGER_KEY, None) for z in zones]
+    else:
+        ledgers = [deh_perf.pop(HOURLY_LEDGER_KEY, None)]
+    if any(led is None for led in ledgers):
+        raise RuntimeError(
+            "hourly moisture ledger missing: run_hourly_loop publishes it under "
+            f"deh_perf[{HOURLY_LEDGER_KEY!r}] and must run before build_report"
+        )
+    out = {key: ts[key] for key in ("hour_of_year", "month", "day", "hour_of_day")}
+    for col in MOISTURE_STATE_COLUMNS:
+        out[col] = ledgers[0][col].tolist()
+    for col in MOISTURE_ADDITIVE_COLUMNS:
+        acc = ledgers[0][col].copy()
+        for led in ledgers[1:]:
+            acc += led[col]
+        out[col] = acc.tolist()
+    for z, led in zip(zones or (), ledgers):
+        for col in MOISTURE_COLUMNS:
+            out[f"{z['zone_id']}.{col}"] = led[col].tolist()
+    return out
 
 
 def build_report(
@@ -200,7 +241,20 @@ def build_report(
 
     dry_fraction = p.growth.dry_matter_fraction
 
-    annual_harvest_fw_kg = total_harvest_kg / dry_fraction
+    # P1-3/D4: fresh weight is a per-zone conversion of a mass sum --
+    # convert each zone's harvest with ITS dry-matter fraction, then sum
+    # (equal fractions reduce to total/global bitwise-equivalently for
+    # the single-zone path, which keeps the original expression).
+    if zones:
+        annual_harvest_fw_kg = float(
+            sum(
+                (z["total_harvest_events_kg"] + z["standing_kg"])
+                / z["zp"].growth.dry_matter_fraction
+                for z in zones
+            )
+        )
+    else:
+        annual_harvest_fw_kg = total_harvest_kg / dry_fraction
 
     kwh_per_kg_fresh = total_kwh / max(annual_harvest_fw_kg, 1e-6)
 
@@ -212,7 +266,15 @@ def build_report(
 
     led_kwh = float(np.sum(P_led)) / 1000.0
 
-    misc_kwh = p.equipment_power_w * n / 1000.0
+    # P1-3/D4: misc (equipment) is energy-class -> SUM the per-zone
+    # equipment power on the multi-zone path (each zone's E_misc column
+    # already carries its own equipment draw); single zone keeps the
+    # shared-project value bitwise.
+    if zones:
+        _equip_w = float(sum(float(z["zp"].equipment_power_w) for z in zones))
+    else:
+        _equip_w = float(p.equipment_power_w)
+    misc_kwh = _equip_w * n / 1000.0
 
     # CO2 M1: injector electricity is folded into the "misc" bucket so
 
@@ -493,9 +555,15 @@ def build_report(
 
     # from timeseries.csv reproduces every value.  No physics touched.
 
-    rh_set = p.setpoints.RH
+    # P1-3/D4: the compliance threshold must match the RH sample basis.
+    # The sample (RH_z_out) is the FIRST declared zone's column, so the
+    # setpoint / disease threshold also come from the first zone's
+    # effective config (zone deltas included); single zone keeps p.
+    _sp_src = zones[0]["zp"] if zones else p
 
-    thr = p.setpoints.rh_disease_risk_threshold
+    rh_set = _sp_src.setpoints.RH
+
+    thr = _sp_src.setpoints.rh_disease_risk_threshold
 
     rh_exceed_hours = int(np.count_nonzero(RH_z_out > rh_set))
 
@@ -579,6 +647,16 @@ def build_report(
 
     # keep save_monthly_csv's `__`-flattening style consistent.
 
+    if zones:
+        _monthly_harvest_fw_kg = [0.0] * 12
+        for _z in zones:
+            _zm = _z["monthly_harvest"]
+            _zf = _z["zp"].growth.dry_matter_fraction
+            for _m in range(12):
+                _monthly_harvest_fw_kg[_m] += _zm[_m] / _zf
+    else:
+        _monthly_harvest_fw_kg = (monthly_harvest / dry_fraction).tolist()
+
     monthly = {
         "month": months_1_12,
         "energy_kwh": {
@@ -590,7 +668,9 @@ def build_report(
         },
         "harvest_kg": monthly_harvest.tolist(),
         # fresh-weight conversion of the monthly harvest events
-        "harvest_fw_kg": (monthly_harvest / dry_fraction).tolist(),
+        # (P1-3/D4: multi-zone converts per zone with its own dry-matter
+        # fraction, then sums; single zone keeps the shared fraction)
+        "harvest_fw_kg": _monthly_harvest_fw_kg,
         # transpiration water, m³ (= kg / 1000)
         "water_m3": (monthly_water_kg / 1000.0).tolist(),
         # P1-4: hours per month with indoor RH above the setpoint
@@ -770,6 +850,7 @@ def build_report(
                 allow_grid_charging=p.battery.allow_grid_charging,  # P1-2 passthrough
                 power_kw=p.battery.power_kw,  # G10 (Wave 1): independent PCS cap
                 chemistry=p.battery.chemistry,  # G11 (Wave 1): fade model
+                temperature_c=p.battery.temperature_c,  # P1-5: calendar-aging anchor
             )
 
             tariff = Tariff(
@@ -970,7 +1051,17 @@ def build_report(
 
             cap = _total_capital(p, _pv_area_total, p.battery_kwh)
 
-            annual_cap = _annualized_capital(p, cap)
+            # P1-9: fold the battery wear-out year into the annualised
+            # capital, matching the sweep.py / optimize.py paths
+            # (min(depreciation_years, life_years) inside
+            # _annualized_capital).  P1-5: life = min(cycle, calendar) via
+            # BatterySystem.equivalent_life_years ('legacy' chemistry:
+            # calendar = inf → old cycle-only value bitwise).  Default
+            # configs give life (~32 y) > battery depreciation (15 y) →
+            # bitwise no-op.
+            _cycles = float(perf["battery_cycles"])
+            _battery_life_years = bat_sys.equivalent_life_years(_cycles)
+            annual_cap = _annualized_capital(p, cap, _battery_life_years)
 
             annual_om = (
                 p.opex.maintenance_pct * cap["total"]
@@ -1028,7 +1119,21 @@ def build_report(
 
                 grid_independence = 1.0 - grid_total_import / max(load_total, 1e-6)
 
-                free_energy_kwh = pv_self_consumed + bat_total_discharge
+                # P1-4/D7: the former "free_energy_kwh" counted ALL battery
+                # discharge, including discharge sourced from grid-charged
+                # energy (battery.allow_grid_charging TOU arbitrage and the
+                # P4-18 year-end grid top-up) -- overstating PV self-supply.
+                # Greedy dispatch carries no per-discharge source labels, so
+                # the PV share of charge throughput is attributed
+                # PROPORTIONALLY: pv_share = pv-charged kWh / total charged
+                # kWh, applied to discharge (rule documented in REVIEW.md).
+                bat_total_charge = float(np.sum(perf["battery_charge"]))
+                grid_charged_kwh = float(np.sum(perf["grid_charged"])) + max(
+                    float(perf.get("battery_recon_grid_kwh", 0.0)), 0.0
+                )
+                pv_charged_kwh = max(bat_total_charge - grid_charged_kwh, 0.0)
+                _pv_share = pv_charged_kwh / bat_total_charge if bat_total_charge > 0.0 else 0.0
+                pv_self_supply_kwh = pv_self_consumed + bat_total_discharge * _pv_share
 
                 summary["pv_generation_kwh"] = round(float(pv_total_gen), 2)
 
@@ -1054,15 +1159,15 @@ def build_report(
 
                 # annual-balance identities close from summary.csv alone.
 
-                bat_total_charge = float(np.sum(perf["battery_charge"]))
-
                 summary["battery_charge_kwh"] = round(bat_total_charge, 2)
 
                 summary["battery_recon_grid_kwh"] = round(
                     float(perf.get("battery_recon_grid_kwh", 0.0)), 2
                 )
 
-                summary["free_energy_kwh"] = round(free_energy_kwh, 2)
+                summary["grid_charged_kwh"] = round(grid_charged_kwh, 2)
+
+                summary["pv_self_supply_kwh"] = round(pv_self_supply_kwh, 2)
 
                 summary["grid_independence_pct"] = round(float(grid_independence) * 100, 1)
 
@@ -1266,7 +1371,9 @@ def build_report(
 
         summary["battery_recon_grid_kwh"] = 0.0
 
-        summary["free_energy_kwh"] = 0.0
+        summary["grid_charged_kwh"] = 0.0
+
+        summary["pv_self_supply_kwh"] = 0.0
 
         summary["grid_independence_pct"] = 0.0
 
@@ -1294,7 +1401,7 @@ def build_report(
             "deh_M_design_kgs": float(z0["deh_P_ref_w"] * z0p.deh.smer / 3.6e6),
         }
 
-    return SimulationResult(
+    result = SimulationResult(
         project_name=p.name,
         currency=p.currency,
         exchange_rate=p.exchange_rate,
@@ -1310,3 +1417,7 @@ def build_report(
         zone_ids=[z["zone_id"] for z in zones] if zones else [],
         zone_timeseries=zone_ts,
     )
+    # W2: hourly moisture ledger rides as a side table on the result.  The
+    # legacy ``timeseries`` dict is not touched (zero-drift sha256 oracles).
+    result.moisture_timeseries = _moisture_timeseries(deh_perf, zones, ts)
+    return result

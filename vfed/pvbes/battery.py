@@ -277,6 +277,39 @@ class BatterySystem:
             return 0.0
         return self.calendar_sqrt_coeff() * math.sqrt(elapsed_hours / CALENDAR_MONTH_HOURS)
 
+    def calendar_life_years(self) -> float:
+        """Years of calendar-only storage until the EOL fade criterion.
+
+        Solves k_cal(T) * sqrt(t_months) = (1 - soh_eol) for t — the same
+        remaining-capacity criterion the cycle life meets at ``cycle_life``
+        equivalent cycles.  Returns ``inf`` for 'legacy' (k_cal == 0,
+        calendar aging off) and when soh_eol >= 1 leaves no fade budget.
+        P1-5: calendar aging must enter the replacement-life figure, not
+        only the fade model.
+        """
+        k_cal = self.calendar_sqrt_coeff()
+        if k_cal <= 0.0:
+            return math.inf
+        fade_to_eol = 1.0 - self.soh_eol
+        if fade_to_eol <= 0.0:
+            return math.inf
+        t_months = (fade_to_eol / k_cal) ** 2
+        return t_months / 12.0
+
+    def equivalent_life_years(self, annual_cycles: float) -> float:
+        """Replacement life in years: min(cycle life, calendar life).
+
+        P1-5.  Cycle component: ``cycle_life / annual_cycles`` (inf when
+        ``annual_cycles <= 0``).  Calendar component:
+        :meth:`calendar_life_years`.  Callers cap the result at the system
+        lifetime as before; for 'legacy' chemistry the calendar component
+        is inf, so the value equals the old cycle-only formula bitwise.
+        """
+        cycle_years = (
+            float(self.cycle_life) / annual_cycles if annual_cycles > 0.0 else math.inf
+        )
+        return min(cycle_years, self.calendar_life_years())
+
     def calculate_battery_flows(
         self,
         power_balance: np.ndarray,  # pv - load (kW)

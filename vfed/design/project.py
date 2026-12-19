@@ -16,8 +16,9 @@ does not exist, and any ``strategy`` top-level YAML key is rejected by
 field (P5-14).
 """
 
+import math
 import re
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, fields
 from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
@@ -1302,6 +1303,74 @@ class SetpointConfig:
     RH_dark: Optional[float] = None
 
 
+# P1-6: PVConfig fields materialized from the ModuleSpec (G3), and the
+# subset the SDM power chain cannot run without.  Shared by the from_dict
+# (YAML) path and the programmatic-construction path (PVConfig.__post_init__)
+# so both use ONE materialization core.
+_PV_MODULE_SPEC_FIELDS = (
+    "eta_pv",
+    "area_to_power",
+    "N_s",
+    "I_sc_stc",
+    "V_oc_stc",
+    "I_mp_stc",
+    "V_mp_stc",
+    "gamma_pmp",
+    "NOCT",
+    "degradation",
+)
+_PV_MODULE_REQUIRED = (
+    "I_sc_stc",
+    "V_oc_stc",
+    "I_mp_stc",
+    "V_mp_stc",
+    "gamma_pmp",
+)
+
+
+def _materialize_pv_module(module: str, values: Dict[str, Any], defaults: Dict[str, Any]) -> Dict[str, Any]:
+    """P1-6: the shared G3 module-materialization core.
+
+    ``values`` maps each spec field to its current value.  A field counts as
+    ABSENT when its value is None (from_dict sentinel semantics) or equal to
+    the legacy jinko dataclass default supplied via ``defaults``
+    (programmatic-construction semantics: a bare ``PVConfig()`` carries the
+    jinko inline set, which must never silently mix into another module --
+    jinko STC points + longi eta_rel_nodes).  Absent fields are filled from
+    the module library; explicit values win.  Raises ValueError when required
+    fields remain missing (partial reference data).
+    """
+    from ..pvbes.modules import resolve_module
+
+    spec = resolve_module(module)  # unknown name fails fast
+    out = dict(values)
+    absent = [
+        fname
+        for fname in _PV_MODULE_SPEC_FIELDS
+        if out.get(fname) is None or out.get(fname) == defaults.get(fname)
+    ]
+    for fname in absent:
+        spec_v = getattr(spec, fname)
+        if spec_v is not None:
+            out[fname] = spec_v
+    # A required field is missing when it is still None (from_dict path) or
+    # when it was treated as absent and the spec could not supply it, so the
+    # legacy jinko default would silently remain (programmatic path).
+    missing = [
+        f
+        for f in _PV_MODULE_REQUIRED
+        if out.get(f) is None or (f in absent and getattr(spec, f) is None)
+    ]
+    if missing:
+        raise ValueError(
+            f"pv.module = {module!r} lacks datasheet values for "
+            f"{', '.join(missing)} and they were not set explicitly; "
+            f"refusing to mix the legacy jinko defaults into another "
+            f"module (fail-fast until anchors land)."
+        )
+    return out
+
+
 @dataclass
 class PVConfig:
     module: str = "jinko_jkm580n"
@@ -1342,6 +1411,30 @@ class PVConfig:
     #   仅作 capital 块缺省时的 legacy 回退计价 (sweep._total_capital)。
     degradation: float = 0.004  # 年衰减率 (1/年, 0.4 %/年)
     capital: CapitalCostConfig = field(default_factory=CapitalCostConfig)
+
+    def __post_init__(self):
+        """P1-6: programmatic constructions share from_dict's G3
+        materialization path.  Naming a non-default module on a bare
+        ``PVConfig(module=...)`` must not silently keep the jinko inline
+        defaults (that mixes jinko STC points with another module's
+        eta_rel_nodes); fields still at their jinko dataclass defaults are
+        materialized from the module library, and an incomplete spec fails
+        fast exactly like the YAML path.  The default module skips this
+        entirely -- bit-identical construction."""
+        if self.module == "jinko_jkm580n":
+            return
+        defaults = {
+            f.name: f.default
+            for f in fields(PVConfig)
+            if f.name in _PV_MODULE_SPEC_FIELDS
+        }
+        filled = _materialize_pv_module(
+            self.module,
+            {name: getattr(self, name) for name in _PV_MODULE_SPEC_FIELDS},
+            defaults,
+        )
+        for name in _PV_MODULE_SPEC_FIELDS:
+            setattr(self, name, filled[name])
 
 
 @dataclass
@@ -1397,6 +1490,11 @@ class BatteryConfig:
     #   "legacy" = linear-cycle fade only; lfp adds calendar aging.
     #   from_dict whitelists legacy|lfp|nmc; nmc additionally raises at
     #   dispatch time until its calendar-aging path is implemented.
+    temperature_c: float = 25.0
+    #   Annual-mean battery operating temperature (degC).  Anchor for the
+    #   calendar-aging rate k_cal(T); the device layer clamps to [25, 50].
+    #   Lifetime = min(cycle aging, calendar aging) — wiring the temperature
+    #   path into presets/lifetime selection is a later batch.
     capital: CapitalCostConfig = field(default_factory=CapitalCostConfig)
 
 
@@ -1497,9 +1595,13 @@ class DesignProject:
     # R26: internal provenance -- which opex fields the source YAML spelled
     # out with a non-null value.  ``to_dict`` emits exactly these keys (a
     # defaulted field re-derives from its USD-baseline default on reload);
-    # an empty tuple drops the whole section.  Set only by ``from_dict``;
-    # never emitted / rejected as a user key like ``opex_was_defaulted``.
-    opex_explicit_keys: Tuple[str, ...] = ()
+    # an empty tuple drops the whole section.  Set by ``from_dict``; for a
+    # directly-constructed project ``__post_init__`` derives it as "every
+    # opex field whose value is not None" (P1-8: without this, a programmatic
+    # project with custom OPEX lost the custom values on the
+    # ``to_dict -> from_dict`` clone path -- LCOE repriced silently).
+    # Never emitted / rejected as a user key like ``opex_was_defaulted``.
+    opex_explicit_keys: Optional[Tuple[str, ...]] = None
     interest_rate: float = 0.06  # annual discount rate (fraction)
     currency: str = "USD"  # monetary unit for all costs
     exchange_rate: float = 1.0  # project-currency units per 1 USD (7.2 = CNY)
@@ -1532,6 +1634,23 @@ class DesignProject:
     # when non-empty (pv_arrays rule); the tool itself never edits a
     # project file (B1 ruling 2026-11-12).
     curves: Tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        # P1-8: derive opex provenance for programmatic construction.
+        # ``from_dict`` always passes an explicit tuple (``()`` when the YAML
+        # omits the opex section), so only the ``None`` default of a
+        # directly-constructed DesignProject reaches here.  A value that
+        # differs from the dataclass default is an explicit user value and
+        # must survive the ``to_dict -> from_dict`` clone path
+        # (sweep._override_project / optimize); a default-equal value
+        # re-derives on reload, keeping ``to_dict`` section-dropping aligned
+        # with the YAML-omitted case (value-identical roundtrip either way).
+        if self.opex_explicit_keys is None:
+            self.opex_explicit_keys = tuple(
+                _f.name
+                for _f in fields(OpexConfig)
+                if getattr(self.opex, _f.name, None) != _f.default
+            )
 
     # ---- (de)serialisation ---------------------------------------------
     @staticmethod
@@ -1879,6 +1998,11 @@ class DesignProject:
                     "peak_hours",
                     "valley_hours",
                     "export_price",
+                    # P1-10: a legacy (TOU-flat) tariff may carry the G12
+                    # demand charge too -- it was previously rejected as an
+                    # unknown key, making the charge impossible to combine
+                    # with legacy tariffs.
+                    "demand_charge_per_kw",
                 }
                 _unknown = set(d.keys()) - _legacy_keys
                 if _unknown:
@@ -1891,14 +2015,50 @@ class DesignProject:
                 _require_number(
                     ["peak_price", "normal_price", "valley_price", "export_price"], d, "tariff"
                 )
-                hp = [d.get("normal_price", 0.10)] * 24
-                for h in d.get("peak_hours", []):
-                    hp[min(int(h), 23)] = d.get("peak_price", 0.12)
-                for h in d.get("valley_hours", []):
-                    hp[min(int(h), 23)] = d.get("valley_price", 0.06)
+                # P1-7: the legacy branch used to silently inject USD-baseline
+                # defaults (normal 0.10 / peak 0.12 / valley 0.06 currency/kWh)
+                # for missing prices.  Those literals bypassed the R26 fx
+                # conversion (a CNY project at fx 7.2 priced electricity at
+                # 0.10 CNY instead of 0.10 USD x fx, understating the annual
+                # bill by ~86%).  Import prices are now required explicitly
+                # (fail loud); prices are literals in the project currency.
+                _normal = d.get("normal_price")
+                if _normal is None:
+                    raise ValueError(
+                        "legacy tariff: 'normal_price' is required -- the "
+                        "USD-baseline default 0.10 was removed (prices are "
+                        "literals in the project currency)"
+                    )
+                _peak_hours = d.get("peak_hours", [])
+                _valley_hours = d.get("valley_hours", [])
+                _peak = d.get("peak_price")
+                if _peak_hours and _peak is None:
+                    raise ValueError(
+                        "legacy tariff: 'peak_hours' given without 'peak_price'"
+                        " -- the USD-baseline default 0.12 was removed (prices"
+                        " are literals in the project currency)"
+                    )
+                _valley = d.get("valley_price")
+                if _valley_hours and _valley is None:
+                    raise ValueError(
+                        "legacy tariff: 'valley_hours' given without "
+                        "'valley_price' -- the USD-baseline default 0.06 was "
+                        "removed (prices are literals in the project currency)"
+                    )
+                hp = [_normal] * 24
+                for h in _peak_hours:
+                    hp[min(int(h), 23)] = _peak
+                for h in _valley_hours:
+                    hp[min(int(h), 23)] = _valley
                 return TariffConfig(
                     hourly_prices=hp,
-                    export_price=d.get("export_price", 0.05),
+                    # P1-7: pass the None sentinel through so the R26 engine
+                    # applies the fx-converted baseline (USD_EXPORT x fx);
+                    # the old hardcoded 0.05 bypassed the conversion.
+                    export_price=d.get("export_price"),
+                    # P1-10: legacy tariffs may carry the G12 demand charge
+                    # (validated downstream by Tariff.__post_init__).
+                    demand_charge_per_kw=d.get("demand_charge_per_kw"),
                 )
             return TariffConfig(**sub(TariffConfig, d, yaml_path="tariff"))
 
@@ -2081,44 +2241,17 @@ class DesignProject:
         # values at load time (fail-fast).
         pv_cfg = sub(PVConfig, d.get("pv", {}), yaml_path="pv", has_nested_capital=True)
         _check_capital(pv_cfg, "pv")  # P0-1: reject per_watt on PV at load
-        # G3 (Wave 1): materialize pv.module from the library
-        # (vfed/pvbes/modules.py).  Only fields the user did NOT set are
-        # filled from the spec (explicit YAML wins); a merged STC point set
-        # that is still incomplete fails fast here -- never silently mix
-        # the legacy jinko defaults into another module.
+        # G3 (Wave 1) + P1-6: materialize pv.module from the library
+        # (vfed/pvbes/modules.py) through the SHARED materialization core
+        # (_materialize_pv_module -- PVConfig.__post_init__ runs the same
+        # path for programmatic constructions).  Only fields the user did
+        # NOT set are filled from the spec (explicit YAML wins; a None value
+        # counts as unset); a merged STC point set that is still incomplete
+        # fails fast here -- never silently mix the legacy jinko defaults
+        # into another module.
         _pv_module = pv_cfg.get("module")
         if _pv_module is not None and _pv_module != "jinko_jkm580n":
-            from ..pvbes.modules import resolve_module
-
-            _spec = resolve_module(_pv_module)  # unknown name fails fast
-            for _f in (
-                "eta_pv",
-                "area_to_power",
-                "N_s",
-                "I_sc_stc",
-                "V_oc_stc",
-                "I_mp_stc",
-                "V_mp_stc",
-                "gamma_pmp",
-                "NOCT",
-                "degradation",
-            ):
-                if pv_cfg.get(_f) is None:
-                    _v = getattr(_spec, _f)
-                    if _v is not None:
-                        pv_cfg[_f] = _v
-            _missing = [
-                _f
-                for _f in ("I_sc_stc", "V_oc_stc", "I_mp_stc", "V_mp_stc", "gamma_pmp")
-                if pv_cfg.get(_f) is None
-            ]
-            if _missing:
-                raise ValueError(
-                    f"pv.module = {_pv_module!r} lacks datasheet values for "
-                    f"{', '.join(_missing)} and they were not set explicitly; "
-                    f"refusing to mix the legacy jinko defaults into another "
-                    f"module (fail-fast until anchors land)."
-                )
+            pv_cfg.update(_materialize_pv_module(_pv_module, pv_cfg, {}))
         _pv_alpha = pv_cfg.get("alpha_sc")
         if _pv_alpha is not None and not (0.0 < _pv_alpha < 0.01):
             raise ValueError(f"pv.alpha_sc must be in (0, 0.01) /K (relative), got {_pv_alpha}")
@@ -2587,6 +2720,14 @@ class DesignProject:
         _chem = battery_cfg.get("chemistry")
         if _chem is not None and _chem not in ("legacy", "lfp", "nmc"):
             raise ValueError(f"battery.chemistry must be one of legacy | lfp | nmc, got {_chem!r}")
+        _btemp = battery_cfg.get("temperature_c")
+        if _btemp is not None:
+            if (
+                isinstance(_btemp, bool)
+                or not isinstance(_btemp, (int, float))
+                or not math.isfinite(_btemp)
+            ):
+                raise ValueError(f"battery.temperature_c must be a finite number (degC), got {_btemp!r}")
         # Tariff (G12, Wave 1): validated on the raw dict because _tariff()
         # has a legacy peak/normal/valley branch with its own key handling.
         # export_limit_kw / demand_charge_per_kw are consumed downstream by

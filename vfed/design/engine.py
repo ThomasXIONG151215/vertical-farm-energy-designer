@@ -1975,8 +1975,10 @@ class DesignEngine:
             P_misc += zs.P_misc
             monthly_energy += zs.monthly_energy
             monthly_harvest += zs.monthly_harvest
-            monthly_t_sum += zs.monthly_t_sum
-            monthly_rh_sum += zs.monthly_rh_sum
+            # P1-3/D4: monthly_t_sum / monthly_rh_sum are climate-class
+            # means -- they follow the FIRST declared zone (same basis as
+            # the facility T_z/RH columns), not a cross-zone sum.  The
+            # first-zone arrays are assigned after the loop below.
             monthly_hours += zs.monthly_hours
             monthly_water_kg += zs.monthly_water_kg
             typical_load_sum += zs.typical_load_sum
@@ -2011,6 +2013,10 @@ class DesignEngine:
             standing_by_zone[zid] = standing
 
         total_harvest_kg = total_harvest_events_kg + sum(standing_by_zone.values())
+
+        # P1-3/D4: climate-class monthly means take the first zone.
+        monthly_t_sum = z0s.monthly_t_sum
+        monthly_rh_sum = z0s.monthly_rh_sum
 
         # Facility climate columns: first-declared zone (v1 basis).
         T_z_out = z0s.T_z_out
@@ -2053,6 +2059,9 @@ class DesignEngine:
                     "co2_inj_total_kg": lp.co2_inj_total_kg,
                     "total_harvest_events_kg": lp.total_harvest_kg,
                     "standing_kg": standing_by_zone[zid],
+                    # P1-3/D4: per-zone monthly harvest (kg DM) lets the
+                    # report convert fresh weight per zone before summing.
+                    "monthly_harvest": zs.monthly_harvest,
                     "total_water_kg": lp.total_water_kg,
                     "hvac_cool_full_h": zs.hvac_cool_full_h,
                     "hvac_heat_full_h": zs.hvac_heat_full_h,

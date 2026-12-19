@@ -67,7 +67,9 @@ OLD_SUMMARY_KEYS = {
     "deh_smer",
     "dehumidifier_performance",
     "dry_matter_fraction",
-    "free_energy_kwh",
+    # P1-4/D7: renamed from free_energy_kwh (semantics fixed: PV-charged
+    # share of battery discharge only, not all discharge).
+    "pv_self_supply_kwh",
     "full_load_diagnostics",
     "grid_export_kwh",
     "grid_import_kwh",
@@ -112,6 +114,9 @@ def test_summary_additive_keys(sim_shanghai_2025):
         "annual_ghi_kwh_m2",
         "battery_charge_kwh",
         "battery_recon_grid_kwh",
+        # P1-4/D7: grid-sourced charging ledger (TOU arbitrage + P4-18
+        # year-end top-up), emitted alongside pv_self_supply_kwh.
+        "grid_charged_kwh",
     }
     # R34: HVAC additive-upgrade self-evidence block (H1a cop_soft_cap /
     # H2 crankcase / H3 defrost flags + meters, all-off defaults on the

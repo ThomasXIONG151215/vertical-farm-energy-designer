@@ -238,6 +238,27 @@ def test_to_dict_omits_none_sentinels_on_programmatic_construction():
     assert "opex_explicit_keys" not in d  # internal key never serialized
 
 
+def test_programmatic_custom_opex_survives_roundtrip():
+    """P1-8: a directly-constructed project with custom OPEX keeps the
+    custom values on the ``to_dict -> from_dict`` clone path
+    (sweep._override_project / optimize).  Before the fix the whole opex
+    section was dropped and the USD-baseline defaults were silently
+    re-priced (LCOE +248% for a labor=0 scenario)."""
+    from vfed.design.project import OpexConfig
+
+    p1 = DesignProject(
+        opex=OpexConfig(labor_cost_per_year=0.0, maintenance_pct=0.0)
+    )
+    d1 = p1.to_dict()
+    assert d1["opex"] == {"labor_cost_per_year": 0.0, "maintenance_pct": 0.0}
+    p2 = DesignProject.from_dict(d1)
+    assert p2.opex.labor_cost_per_year == 0.0
+    assert p2.opex.maintenance_pct == 0.0
+    # unspecified fields re-derive the USD-baseline default as before
+    assert p2.opex.misc_opex_per_year == 5000.0
+    assert p2.opex.water_cost_per_m3 == 2.0
+
+
 def test_roundtrip_defaulted_cny_project():
     """A defaulted CNY project roundtrips with identical numbers; the
     materialized tariff is re-emitted explicitly, the defaulted opex section

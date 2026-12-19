@@ -151,7 +151,10 @@ class TestMergePriority:
 
 class TestControlModuleIsPureLeaf:
     def test_imports_stdlib_and_numpy_only(self):
-        source = Path("vfed/design/control.py").read_text(encoding="utf-8")
+        repo_root = Path(__file__).resolve().parents[1]
+        source = (repo_root / "vfed" / "design" / "control.py").read_text(
+            encoding="utf-8"
+        )
         tree = ast.parse(source)
         allowed = set(getattr(sys, "stdlib_module_names", ())) or {
             # py3.8 fallback: the modules control.py can legitimately use.

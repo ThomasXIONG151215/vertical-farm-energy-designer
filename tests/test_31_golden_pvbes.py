@@ -12,6 +12,15 @@ A deliberate bitstream change requires regenerating the golden file AND
 recording why in this docstring.  A failure here means a wave leaked
 behavior into the closed-switch path -- fix it before merging.
 
+Regenerated 2026-12-18 (B3 batch, E1-d): D7/P1-4 renamed
+``free_energy_kwh`` to ``pv_self_supply_kwh`` (31088.39 -> 31070.3: the
+21.84 kWh of year-end positive recharging from the grid, P4-18, is now
+attributed to the grid via the PV-charge-share rule and excluded from
+self-supply) and added ``grid_charged_kwh`` (21.84).  Every other summary
+key -- including the PV generation and capital fields -- is bit-identical
+(P1-6's shared module materialization skips the default jinko module
+entirely, so the golden path is untouched).
+
 Regenerate::
 
     python tests/_capture_pvbes_golden.py tests/golden/pvbes_golden.json

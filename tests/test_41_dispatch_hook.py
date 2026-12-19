@@ -41,6 +41,9 @@ LEGACY_PERF_KEYS = {
     "grid_export",
     "load",
     "power_deficit",
+    # P1-4/D7: hourly grid-charging series feeding the report layer's
+    # PV-charge-share attribution (pv_self_supply_kwh / grid_charged_kwh).
+    "grid_charged",
 }
 
 # 24 hourly prices: valley h0-7 (0.10), mid h8-17 (0.45), peak h18-23 (0.80).

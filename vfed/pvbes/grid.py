@@ -113,3 +113,30 @@ class Tariff:
             cost["demand_charge"] = demand
             cost["net_grid_cost"] = import_cost - export_credit + demand
         return cost
+
+    def baseline_annual_cost(
+        self,
+        load: np.ndarray,
+        hours: np.ndarray,
+        dt: float = 1.0,
+        months: Optional[np.ndarray] = None,
+    ) -> float:
+        """All-grid baseline annual bill for a load series (P0-1, D3).
+
+        The baseline is the same plant with PV and battery absent, so the
+        grid serves the full load: the energy term is
+        ``sum(load * price * dt)`` and, while the G12 demand charge is
+        active, its monthly peaks are the LOAD peaks (the baseline's grid
+        import equals the load, so peak == load peak).  This is one
+        definition everywhere for the ``annual_savings`` /
+        ``payback_period`` baselines (REVIEW.md 口径约定 D3: the
+        baseline includes the demand charge).  Implementation reuses
+        ``annual_cost`` with zero export, so fail-fast and length checks
+        on ``months`` are identical.  With the charge off, the result is
+        the pure energy term -- bit-identical to the historical
+        ``sum(load * price * dt)`` baselines.
+        """
+        zero_export = np.zeros_like(np.asarray(load, dtype=float))
+        return self.annual_cost(
+            load, zero_export, hours, dt=dt, months=months
+        )["net_grid_cost"]

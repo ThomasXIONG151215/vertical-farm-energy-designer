@@ -200,6 +200,26 @@ def test_resolve_tariff_yaml_path_legacy_peak_valley(tmp_path):
     assert cfg.export_price == pytest.approx(0.20)
 
 
+def test_resolve_tariff_yaml_path_legacy_with_demand_charge(tmp_path):
+    """P1-10: the legacy peak/valley form accepts demand_charge_per_kw
+    (G12 coexistence); the value lands in the parsed TariffConfig."""
+    f = tmp_path / "legacy_g12.yaml"
+    f.write_text(
+        "tariff:\n"
+        "  peak_price: 0.90\n"
+        "  normal_price: 0.50\n"
+        "  valley_price: 0.30\n"
+        "  peak_hours: [8, 9, 18]\n"
+        "  valley_hours: [0, 1, 2]\n"
+        "  export_price: 0.20\n"
+        "  demand_charge_per_kw: 12.0\n"
+    )
+    cfg = _resolve_tariff_arg(str(f))
+    assert cfg.demand_charge_per_kw == pytest.approx(12.0)
+    assert cfg.hourly_prices[8] == pytest.approx(0.90)
+    assert cfg.hourly_prices[3] == pytest.approx(0.50)
+
+
 def test_resolve_tariff_yaml_path_bad_prices_fails_fast(tmp_path, capsys):
     f = tmp_path / "bad.yaml"
     f.write_text("tariff:\n  hourly_prices: [0.5, 0.6]\n")

@@ -194,17 +194,27 @@ class TestWiredNonDefaultValues:
         ):
             assert getattr(p.pv, f) == getattr(spec, f), f
 
-    def test_module_swap_in_full_round_trip_dump_keeps_explicit_values(self):
-        # to_dict() emits the full electrical field set as explicit values,
-        # so swapping ONLY the module key in a round-trip dump keeps those
-        # values (explicit wins -- same semantic as engine construction).
-        # This documents the boundary: materialization fills only ABSENT
-        # fields, it never overrides present ones.
+    def test_module_swap_in_full_round_trip_dump_rematrializes_default_equal_fields(self):
+        # P1-6: to_dict() emits the full electrical field set as explicit
+        # values, and a dump cannot distinguish "explicitly jinko" from
+        # "left at the jinko default".  With the shared materialization
+        # path (P1-6), swapping ONLY the module key re-materializes the
+        # fields that still carry the jinko defaults -- the module
+        # parameters follow the module -- while values that DIFFER from
+        # the defaults are kept verbatim (explicit wins).
+        from vfed.pvbes.modules import resolve_module
+
+        spec = resolve_module("huasun_himalaya")
         d = _preset_dict()
         d["pv"]["module"] = "huasun_himalaya"
-        p = DesignProject.from_dict(d)  # must not raise: all points present
+        d["pv"]["I_mp_stc"] = 12.0  # diverges from the jinko default 12.66
+        d["pv"]["eta_inv"] = 0.96  # non-spec field: kept verbatim
+        p = DesignProject.from_dict(d)  # must not raise: complete points
         assert p.pv.module == "huasun_himalaya"
-        assert p.pv.eta_pv == PVConfig().eta_pv  # explicit dump value kept
+        assert p.pv.eta_pv == spec.eta_pv  # default-equal -> follows module
+        assert p.pv.area_to_power == spec.area_to_power
+        assert p.pv.I_mp_stc == 12.0  # explicit divergent value wins
+        assert p.pv.eta_inv == 0.96
 
     def test_power_kw_accepted(self):
         p = _load_with("battery", "power_kw", 30.0)

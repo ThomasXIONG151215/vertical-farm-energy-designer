@@ -540,6 +540,60 @@ class TestCapitalUnitArithmetic:
         assert cap["LED"] == pytest.approx(2.0 * led_w)
         assert cap["LED"] == pytest.approx(14400.0)
 
+    def test_equipment_per_watt_prices_equipment_power_w(self):
+        """P1-2: equipment per_watt mode prices the explicit rated-W base
+        (equipment_power_w) instead of silently rating 0 W."""
+        from vfed.design.sweep import _total_capital
+
+        p = DesignProject.from_dict(
+            {
+                "equipment_power_w": 10000.0,
+                "equipment_capital": {"mode": "per_watt", "rate_per_watt": 2.0},
+            }
+        )
+        cap = _total_capital(p, 0.0, 0.0)
+        assert cap["Equipment"] == pytest.approx(2.0 * 10000.0)
+
+    def test_equipment_direct_mode_unchanged(self):
+        """P1-2: direct mode ignores the rated value; defaults stay bitwise."""
+        from vfed.design.sweep import _total_capital
+
+        p = DesignProject()  # all defaults: direct mode, equipment_power_w = 0
+        cap = _total_capital(p, 0.0, 0.0)
+        assert cap["Equipment"] == 0.0
+
+    def test_envelope_per_watt_rejected_no_sizing_base(self):
+        """P1-2: envelope has no rated-W base; per_watt must fail loud."""
+        from vfed.design.sweep import _total_capital
+
+        p = DesignProject.from_dict(
+            {"envelope_capital": {"mode": "per_watt", "rate_per_watt": 1.0}}
+        )
+        with pytest.raises(ValueError, match="envelope.*no rated-power basis"):
+            _total_capital(p, 0.0, 0.0)
+
+    def test_pump_per_watt_rejected_no_sizing_base(self):
+        """P1-2: pump has no rated-W base; per_watt must fail loud."""
+        from vfed.design.sweep import _total_capital
+
+        p = DesignProject.from_dict({"pump_capital": {"mode": "per_watt", "rate_per_watt": 1.0}})
+        with pytest.raises(ValueError, match="pump.*no rated-power basis"):
+            _total_capital(p, 0.0, 0.0)
+
+    def test_envelope_pump_direct_still_works(self):
+        """P1-2: direct mode on envelope/pump is unaffected."""
+        from vfed.design.sweep import _total_capital
+
+        p = DesignProject.from_dict(
+            {
+                "envelope_capital": {"mode": "direct", "cost": 800.0},
+                "pump_capital": {"mode": "direct", "cost": 300.0},
+            }
+        )
+        cap = _total_capital(p, 0.0, 0.0)
+        assert cap["Envelope"] == pytest.approx(800.0)
+        assert cap["Pump"] == pytest.approx(300.0)
+
     def test_legacy_pv_fallback_uses_market_c_pv(self):
         """No pv.capital block -> C_pv x kWp with the market-anchored default
         (USD baseline 500 currency/kWp; the pre-P0-1 default of 110 was 4-8x

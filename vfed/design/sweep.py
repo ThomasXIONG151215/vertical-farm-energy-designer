@@ -125,6 +125,19 @@ def _resolve_capital(
     return cfg.cost
 
 
+def _reject_unbased_per_watt(component: str) -> float:
+    """P1-2: fail loud on per_watt mode for components without a rated-W base.
+
+    Envelope and pump have no rated power to price against, so per_watt mode
+    always silently priced 0.  Direct that config to "direct" mode instead.
+    """
+    raise ValueError(
+        f"capital config for '{component}' uses mode 'per_watt' but this "
+        "component has no rated-power basis (always priced 0 W). Use "
+        "mode 'direct' with an absolute 'cost' instead."
+    )
+
+
 def _total_capital(project: DesignProject, pv_area: float, battery_kwh: float) -> Dict[str, float]:
     """Compute per-component capital breakdown, including legacy fallbacks.
 
@@ -177,18 +190,35 @@ def _total_capital(project: DesignProject, pv_area: float, battery_kwh: float) -
             currency=_cur,
             exchange_rate=_fx,
         ),
+        # P1-2: equipment has an explicit rated-W base (equipment_power_w);
+        # price it in per_watt mode instead of silently rating 0 W.
         "Equipment": _resolve_capital(
-            project.equipment_capital, 0, component="equipment", currency=_cur, exchange_rate=_fx
-        ),
-        "Envelope": _resolve_capital(
-            project.envelope_capital, 0, component="envelope", currency=_cur, exchange_rate=_fx
-        ),
-        "Pump": _resolve_capital(
-            project.pump_capital,
-            0,
-            component="pump",
+            project.equipment_capital,
+            project.equipment_power_w,
+            component="equipment",
             currency=_cur,
             exchange_rate=_fx,
+        ),
+        # P1-2: envelope/pump have no rated-W sizing base, so per_watt mode
+        # would always price 0 -- reject the combination instead of silently
+        # returning 0 (use "direct" mode for absolute costs).
+        "Envelope": (
+            _resolve_capital(
+                project.envelope_capital, 0, component="envelope", currency=_cur, exchange_rate=_fx
+            )
+            if project.envelope_capital.mode != "per_watt"
+            else _reject_unbased_per_watt("envelope")
+        ),
+        "Pump": (
+            _resolve_capital(
+                project.pump_capital,
+                0,
+                component="pump",
+                currency=_cur,
+                exchange_rate=_fx,
+            )
+            if project.pump_capital.mode != "per_watt"
+            else _reject_unbased_per_watt("pump")
         ),  # P5-1: pump capital was never counted
     }
     breakdown["total"] = sum(breakdown.values())
@@ -444,6 +474,7 @@ def _build_energy_system(project: DesignProject) -> EnergySystem:
         allow_grid_charging=project.battery.allow_grid_charging,  # P1-2
         power_kw=project.battery.power_kw,  # G10 (Wave 1): independent PCS cap
         chemistry=project.battery.chemistry,  # G11 (Wave 1): fade model
+        temperature_c=project.battery.temperature_c,  # P1-5: calendar-aging anchor
     )
     tariff = Tariff(
         hourly_prices=list(project.tariff.hourly_prices),
@@ -638,7 +669,12 @@ def sweep_design(project: DesignProject, cache_dir: str = "weather_cache") -> Di
         # for an enabled system the savings carry that (±0.005) rounding;
         # when the config IS the baseline (pv=0 & battery=0) the savings are
         # exactly zero by construction.
-        _baseline = float(np.sum(_load * _es.tariff.price_array(_hours)))
+        # P0-1 (D3): baseline via the shared Tariff.baseline_annual_cost --
+        # includes the demand charge on load peaks, matching the annual_cost
+        # side.  Charge off -> pure energy term, bit-identical to before.
+        _baseline = _es.tariff.baseline_annual_cost(
+            _load, _hours, months=sim["weather"].get("month")
+        )
         _grid_only = float(project.pv_area_m2) <= 0.0 and float(project.battery_kwh) <= 0.0
         _sav = 0.0 if _grid_only else _baseline - s.get("annual_grid_cost_net", 0.0)
         # P1-2 incremental economics vs the no-PV/no-battery baseline (see
@@ -738,13 +774,12 @@ def sweep_design(project: DesignProject, cache_dir: str = "weather_cache") -> Di
             export_limit_kw=project.tariff.export_limit_kw,  # G12
             demand_charge_per_kw=project.tariff.demand_charge_per_kw,  # G12
         )
-        baseline_grid_cost = _tariff.annual_cost(
+        baseline_grid_cost = _tariff.baseline_annual_cost(
             _load_arr,
-            np.zeros_like(_load_arr),
             _hours_arr,
             months=(np.asarray(_months_arr, dtype=int) if _months_arr is not None else None),
             dt=1.0,  # T2 (B8-2): hourly arrays, cadence stated at the call
-        )["net_grid_cost"]
+        )
         # F1 (round 21): payback baseline capital for this building combo —
         # the same config priced at pv=0 / battery=0.  Pure config arithmetic
         # (no simulation), so it works whether or not the scan grid contains

@@ -11,6 +11,8 @@ Van Henten, E.J. (2003). Sensitivity analysis of an optimal control problem in
 greenhouse climate management. *Biosystems Engineering*, 85(3), 355–364.
 """
 
+from __future__ import annotations
+
 __all__ = ["VanHenten"]
 
 

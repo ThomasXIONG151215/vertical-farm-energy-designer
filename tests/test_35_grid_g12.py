@@ -41,6 +41,9 @@ LEGACY_PERF_KEYS = {
     "grid_export",
     "load",
     "power_deficit",
+    # P1-4/D7: hourly grid-charging series feeding the report layer's
+    # PV-charge-share attribution (pv_self_supply_kwh / grid_charged_kwh).
+    "grid_charged",
 }
 LEGACY_METRIC_KEYS = {
     "grid_dependency_pct",
@@ -417,7 +420,12 @@ def test_energy_system_demand_charge_integration():
     assert set(m_on) - set(m_base) == {"annual_demand_charge"}
     assert m_on["annual_demand_charge"] == 720.0
     assert m_on["annual_grid_cost"] == m_base["annual_grid_cost"] + 720.0
-    assert m_on["annual_savings"] == m_base["annual_savings"] - 720.0
+    # P0-1: the baseline bills demand too (grid-only baseline peak == load
+    # peak), so with no PV both sides share the same 720 charge and the
+    # savings are zero either way (the legacy -720 pinned the bug where the
+    # baseline skipped the demand charge).
+    assert m_base["annual_savings"] == pytest.approx(0.0, abs=1e-9)
+    assert m_on["annual_savings"] == pytest.approx(0.0, abs=1e-9)
 
 
 def test_energy_system_demand_charge_missing_month_raises():
