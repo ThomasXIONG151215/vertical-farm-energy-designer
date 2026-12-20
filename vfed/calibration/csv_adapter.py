@@ -54,6 +54,14 @@ CANONICAL_COLUMNS = (
     "light",
     "setpoint",
     "s_dh",
+    # Wave 2 M4 additive HVAC / heat-pump / DEH columns.
+    "t_ext",
+    "t_wb_in",
+    "t_flow",
+    "q_thermal",
+    "cop",
+    "plr",
+    "mode",
 )
 
 _NUMERIC_COLUMNS = tuple(c for c in CANONICAL_COLUMNS if c != "time")

@@ -258,9 +258,15 @@ def test_deh_invalid_control_rejected():
 
 
 def test_deh_on_off_runs_full_speed_at_rated_smer():
-    """on_off: hysteresis ON -> m = 1 exactly, so the DOE speed modifier is
-    1.0 and moisture is extracted at the RATED SMER (no part-load penalty)."""
-    deh = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
+    """on_off (constant-SMER legacy mode): hysteresis ON -> m = 1 exactly, so
+    moisture is extracted at the RATED SMER (no part-load penalty)."""
+    deh = DEHDevice(
+        control="on_off",
+        P_ref_w=2000.0,
+        smer=2.0,
+        smer_map=False,
+        power_basis="legacy_poly",
+    )
     out = deh.step(T_z=22.0, RH_z=68.0, W_z=0.012, dt=600.0, deh_setpoint=60.0)
     # Demand strongly positive -> ON at full modulation (bang-bang)
     assert out["is_on"] is True
@@ -279,8 +285,14 @@ def test_deh_on_off_runs_full_speed_at_rated_smer():
 
 def test_deh_on_off_steady_state_moisture_at_rated():
     """After the transient lag settles, M_deh_kgs converges to the rated
-    extraction rate SMER * P_comp / 3.6e6 (no DOE part-load discount)."""
-    deh = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
+    extraction rate SMER * P_comp / 3.6e6 (constant-SMER legacy mode)."""
+    deh = DEHDevice(
+        control="on_off",
+        P_ref_w=2000.0,
+        smer=2.0,
+        smer_map=False,
+        power_basis="legacy_poly",
+    )
     for _ in range(60):  # 3600 s >> tau_m=120 s: lag fully settled
         out = deh.step(T_z=22.0, RH_z=68.0, W_z=0.012, dt=60.0, deh_setpoint=60.0)
     p_comp = out["P_elec_W"] - deh.fan_power_w

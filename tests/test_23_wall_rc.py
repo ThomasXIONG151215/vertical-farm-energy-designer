@@ -32,7 +32,7 @@ from vfed.physics.ode import RoomODESolver
 # preset re-calibration (deh.smer 2.0->3.5, hvac.eta_II 0.35->0.33; pure
 # parameter change, every switch still default off).  Any default-path
 # float perturbation breaks it.
-ZERO_DRIFT_SHA256 = "1764f7e6ee6e185d41e8b438a2c3c81320f38e9d02468446dc5f249a25870192"
+ZERO_DRIFT_SHA256 = "eba1cc853bf8262512e2b297782084ef17d11e74870514f29b7021174f8fa3cb"
 ZERO_DRIFT_SHA256_LINUX = "ede65ba07d51c5ed4aa52f353f93590925a80fda93edf70c7436b2db8fa0c336"
 # The oracle is bit-exact per-OS, not cross-platform: glibc (Linux) and msvcrt
 # (Windows) libm last-ULP differences.  Verified 2026-11-04: the identical

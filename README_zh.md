@@ -113,7 +113,7 @@ vfed sweep examples/example_sweep.yaml --cache weather_cache --out results.csv
 - **最小 CO₂ 平衡（M1）** — `co2:` 配置块（`co2.enabled`，默认关）新增室内 CO₂ 状态与带容量限制的注入器设备。源汇包括注入、作物光合吸收、作物呼吸与渗风；注入器电耗计入建筑总电耗；输出 `co2_mean_ppm` / `annual_co2_injected_kg` 及钳制诊断。
 - **标定引擎**（`vfed/calibration/`）— 数据集适配器（适配器 A 以 BJAAF 配对 LAI/X_d 比值为锚）、参数可辨识性规则、黄金分割拟合。参考用例：复现 BJAAF Exp_c 标定（`c_pl_d` = 32.7，`c_rad_phot` = 5.17e-9）。
 - **验证与基准**
-  - `benchmarks/bestest/` — EnergyPlus BESTEST 验证台（ASHRAE 140 Cases 600/600FF/900/900FF，Denver TMY3）。2R2C 墙体湿路径在 Case 600 上 4/4 项指标通过 EnergyPlus 参考对照。
+  - `benchmarks/bestest/` — EnergyPlus BESTEST 验证台（ASHRAE 140 Cases 600/600FF/900/900FF，Denver TMY3）。在干工况下使用一维有限差分（1-D FD）墙体时，Case 600 通过全部 4 项参考指标（年供热、年供冷同时落在参考带与 Standard 140 验收限值内，峰值供热、峰值供冷落在参考带内，详见 `benchmarks/bestest/README.md`）。
   - 公开数据生长基准：UC Davis 生菜（3 状态模型生物量 RMSE 21.49 g → 14.26 g）；BJAAF 分阶段留出集（3 状态 −1.6 %/+11.5 %，1 状态外推失败 +27 %）。
   - 1,305 个 pytest 用例全部通过。
 - **本地化的公开数据集**（`data/datasets/`）— AGC 2018/2019 温室（WUR，CC0）、UC Davis 生菜（30 分钟环境 + 逐日生物量 + 冠层 RGB）、BJAAF 北京生菜（配对 LAI/X_d）、CERTH 垂直农场能源（CC BY 4.0）、UniBo VF LCA、Frontiers 能耗强度基准表。

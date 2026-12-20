@@ -17,7 +17,7 @@ SMER convention (P2-5): Specific Moisture Extraction Rate is defined on the
 COMPRESSOR electrical input only (P_comp).  The fan (~2% of full load: 40 W /
 2233 W) is metered separately in P_elec / Q_DH, so it is neither hidden in nor
 double-counted against SMER.  Spec-sheet SMER is usually total-power based;
-convert first: smer_comp = smer_total * P_comp / (P_comp + P_fan).
+convert first: smer_comp = smer_total * (P_comp + P_fan) / P_comp.
 
 S_DH is the on/off modulation driven by a humidity setpoint (hysteresis).
 Moisture removal is governed solely by SMER (Specific Moisture Extraction Rate,
@@ -77,11 +77,29 @@ humidity error ``RH_z - deh_setpoint``:
 
 from typing import Dict, Optional, Tuple
 
-from ..physics.psychrometrics import latent_heat_vaporization, temp_rh_to_ah
+from ..physics.psychrometrics import (
+    latent_heat_vaporization,
+    saturation_humidity,
+    temp_rh_to_ah,
+    temp_rh_to_dewpoint,
+)
 from .compressor import CompressorState
 from .lag import FirstOrderLag
 
-__all__ = ["DEHDevice", "EnthalpyEfficiency", "size_deh"]
+__all__ = ["DEHDevice", "EnthalpyEfficiency", "size_deh", "total_to_compressor_smer"]
+
+
+def total_to_compressor_smer(smer_total: float, p_total_w: float, p_fan_w: float) -> float:
+    """Convert nameplate total-power SMER (kg/kWh) to compressor-only SMER (P2-5)."""
+    if smer_total <= 0.0:
+        raise ValueError(f"smer_total must be > 0, got {smer_total}")
+    if p_fan_w < 0.0:
+        raise ValueError(f"p_fan_w must be >= 0, got {p_fan_w}")
+    if p_total_w <= p_fan_w:
+        raise ValueError(
+            f"p_total_w ({p_total_w}) must be > p_fan_w ({p_fan_w})"
+        )
+    return float(smer_total) * float(p_total_w) / (float(p_total_w) - float(p_fan_w))
 
 
 def _as_tau_pair(value, name: str) -> Tuple[float, float]:
@@ -236,11 +254,11 @@ class DEHDevice:
         # SMER correction (SMER_eff = smer * clamp(0.25+0.75*(W_z/W_nom)^0.7,
         # 0.25, 1.0), W_nom anchored at DOE 26.7 C / 60 % RH).  False =
         # constant rated SMER, bit-identical to the pre-R33 path.
-        smer_map: bool = False,  # R34/W2-C (D1): EnergyPlus Dehumidifier:DX
+        smer_map: Optional[bool] = None,  # R34/W2-C (D1): EnergyPlus Dehumidifier:DX
         # isomorphic (T, RH) biquadratic maps (capacity M = M_nom*WR(T,RH),
         # SMER_eff = smer*EF(T,RH), both 1.0 at the DOE 26.7 C / 60 % RH
-        # rating point, inputs clamped to the E+ curve domain).  Mutually
-        # exclusive with smer_curve.  False = bit-identical pre-R34 path.
+        # rating point).  Wave 2 promoted default: None resolves to
+        # ``not smer_curve``.  Mutually exclusive with smer_curve.
         tau_q: float = 90.0,
         tau_m: float = 120.0,
         mod_band_rh: float = 4.0,  # VFD proportional band (% RH)
@@ -262,10 +280,24 @@ class DEHDevice:
         evaporation: str = "off",
         evap_rate_kgs: float = 0.0,
         evap_film_fraction: float = 0.0,
+        # Wave 2 promoted defaults.
+        power_basis: str = "rated_map",  # "legacy_poly" | "rated_map"
+        wr_map_coef: Optional[tuple] = None,
+        ef_map_coef: Optional[tuple] = None,
+        low_temp_mode: str = "dewpoint",  # "clamp" | "dewpoint"
+        smer_speed_poly: Optional[tuple] = None,
+        plf_cd: float = 0.0,
+        standby_w: float = 0.0,
     ):
         if control not in DEH_CONTROL_MODES:
             raise ValueError(
                 f"DEH control must be one of {'|'.join(DEH_CONTROL_MODES)}, got {control!r}"
+            )
+        if smer_map is None:
+            smer_map = not bool(smer_curve)
+        if not isinstance(smer_map, bool):
+            raise ValueError(
+                f"smer_map must be a boolean (true/false), got {type(smer_map).__name__}: {smer_map!r}"
             )
         if smer_map and smer_curve:
             raise ValueError(
@@ -348,6 +380,50 @@ class DEHDevice:
         if floor_w < 0.0:
             raise ValueError(f"floor_w must be >= 0, got {floor_w!r}")
         self.floor_w = floor_w
+        # Wave 2 opt-in upgrade validation & precomputation.
+        if power_basis not in ("legacy_poly", "rated_map"):
+            raise ValueError(
+                f"power_basis must be 'legacy_poly' or 'rated_map', got {power_basis!r}"
+            )
+        if low_temp_mode not in ("clamp", "dewpoint"):
+            raise ValueError(
+                f"low_temp_mode must be 'clamp' or 'dewpoint', got {low_temp_mode!r}"
+            )
+        for _cname, _cval in (("wr_map_coef", wr_map_coef), ("ef_map_coef", ef_map_coef)):
+            if _cval is not None:
+                _ct = tuple(_cval)
+                if len(_ct) != 6:
+                    raise ValueError(f"{_cname} must be a 6-tuple of biquadratic coeffs, got {len(_ct)}")
+                if _cname == "wr_map_coef":
+                    wr_map_coef = _ct
+                else:
+                    ef_map_coef = _ct
+        if smer_speed_poly is not None:
+            _pt = tuple(smer_speed_poly)
+            if len(_pt) != 3:
+                raise ValueError(f"smer_speed_poly must be a 3-tuple (b0, b1, b2), got {len(_pt)}")
+            if not (0.95 <= sum(_pt) <= 1.05):
+                raise ValueError(f"smer_speed_poly must sum to ~1.0 at m=1.0, got {sum(_pt):.4f}")
+            smer_speed_poly = _pt
+        if not (0.0 <= plf_cd <= 0.5):
+            raise ValueError(f"plf_cd must be in [0.0, 0.5], got {plf_cd}")
+        if standby_w < 0.0:
+            raise ValueError(f"standby_w must be >= 0, got {standby_w}")
+        self.power_basis = power_basis
+        self.low_temp_mode = low_temp_mode
+        self.wr_map_coef = wr_map_coef
+        self.ef_map_coef = ef_map_coef
+        self._wr_coef = wr_map_coef if wr_map_coef is not None else _WR_MAP_COEF
+        self._ef_coef = ef_map_coef if ef_map_coef is not None else _EF_MAP_COEF
+        self._wr_rated = _biquad_raw(self._wr_coef, 26.7, 60.0)
+        self._ef_rated = _biquad_raw(self._ef_coef, 26.7, 60.0)
+        if self._wr_rated <= 0.0:
+            raise ValueError(f"wr_map_coef evaluates to <= 0 at (26.7, 60.0): {self._wr_rated}")
+        if self._ef_rated <= 0.0:
+            raise ValueError(f"ef_map_coef evaluates to <= 0 at (26.7, 60.0): {self._ef_rated}")
+        self.smer_speed_poly = smer_speed_poly
+        self.plf_cd = float(plf_cd)
+        self.standby_w = float(standby_w)
         # P1-1: both modes share one CompressorState hysteresis (deadband +
         # min_on/min_off anti-short-cycling).  "on_off" passes
         # proportional_band=0 -> bang-bang, m = 1 exactly while ON, so the DOE
@@ -445,6 +521,9 @@ class DEHDevice:
         """SMER modifier vs speed ratio (DOE measured variable-speed curve):
         part-load SMER falls as the evaporator approaches the dew point."""
         m = min(max(m, _DEH_SPEED_M_MIN), 1.0)
+        if self.smer_speed_poly is not None:
+            b0, b1, b2 = self.smer_speed_poly
+            return max(b0 + b1 * m + b2 * m * m, 0.05)
         return max(_SMER_SPEED_B0 + _SMER_SPEED_B1 * m + _SMER_SPEED_B2 * m * m, 0.05)
 
     def _smer_air_mod(self, W_z: float) -> float:
@@ -458,19 +537,233 @@ class DEHDevice:
         )
 
     def _wr_map_mod(self, T_z: float, RH_z: float) -> float:
-        """Water-removal CAPACITY modifier (R34/W2-C): the E+ reference
-        biquadratic WR(T, RH), normalized to exactly 1.0 at the DOE rating
-        point (26.7 C / 60 % RH).  Falls steeply in cold/dry air (0.349 at
-        the 21 C / 40 % RH domain corner); may exceed 1.0 in warm/wet air."""
-        return max(_biquad_raw(_WR_MAP_COEF, T_z, RH_z) / _WR_MAP_RATED, _MAP_FLOOR)
+        """Water-removal CAPACITY modifier (R34/W2-C): normalized biquadratic
+        at (26.7 C, 60 % RH).  With ``low_temp_mode='dewpoint'``, applies smooth
+        frost-approach decay below 21 C and humidity scaling above 80 % RH."""
+        wr = max(_biquad_raw(self._wr_coef, T_z, RH_z) / self._wr_rated, _MAP_FLOOR)
+        if self.low_temp_mode == "dewpoint":
+            if T_z < _MAP_T_MIN:
+                tdp_cur = temp_rh_to_dewpoint(T_z, max(0.01, RH_z))
+                tdp_ref = temp_rh_to_dewpoint(_MAP_T_MIN, max(0.01, RH_z))
+                ratio_t = min(1.0, max(_MAP_FLOOR, (tdp_cur - 2.0) / max(tdp_ref - 2.0, 0.5)))
+                wr *= ratio_t
+            if RH_z > _MAP_RH_MAX:
+                t_eff = min(max(T_z, _MAP_T_MIN), _MAP_T_MAX)
+                w_cur = temp_rh_to_ah(t_eff, RH_z)
+                w_ref = temp_rh_to_ah(t_eff, _MAP_RH_MAX)
+                w_frost = saturation_humidity(2.0)
+                ratio_rh = min(1.25, max(1.0, (w_cur - w_frost) / max(w_ref - w_frost, 1e-6)))
+                wr *= ratio_rh
+        return max(wr, _MAP_FLOOR)
 
     def _ef_map_mod(self, T_z: float, RH_z: float) -> float:
-        """Energy-factor (SMER) modifier (R34/W2-C): the E+ reference
-        biquadratic EF(T, RH), normalized to exactly 1.0 at the DOE rating
-        point.  Drier air degrades (0.617 at the 21 C / 40 % RH corner, the
-        same DOE dry-air physics as the R33 power law); humid air may beat
-        the rating (1.124 at 21 C / 68 % RH) -- anchor, not cap, per E+."""
-        return max(_biquad_raw(_EF_MAP_COEF, T_z, RH_z) / _EF_MAP_RATED, _MAP_FLOOR)
+        """Energy-factor (SMER) modifier (R34/W2-C): normalized biquadratic
+        at (26.7 C, 60 % RH).  With ``low_temp_mode='dewpoint'``, applies smooth
+        frost-approach decay below 21 C and humidity scaling above 80 % RH."""
+        ef = max(_biquad_raw(self._ef_coef, T_z, RH_z) / self._ef_rated, _MAP_FLOOR)
+        if self.low_temp_mode == "dewpoint":
+            if T_z < _MAP_T_MIN:
+                tdp_cur = temp_rh_to_dewpoint(T_z, max(0.01, RH_z))
+                tdp_ref = temp_rh_to_dewpoint(_MAP_T_MIN, max(0.01, RH_z))
+                ratio_t = min(1.0, max(_MAP_FLOOR, (tdp_cur - 2.0) / max(tdp_ref - 2.0, 0.5)))
+                ef *= max(0.25, min(1.0, ratio_t ** 0.7))
+            if RH_z > _MAP_RH_MAX:
+                t_eff = min(max(T_z, _MAP_T_MIN), _MAP_T_MAX)
+                w_cur = temp_rh_to_ah(t_eff, RH_z)
+                w_ref = temp_rh_to_ah(t_eff, _MAP_RH_MAX)
+                w_frost = saturation_humidity(2.0)
+                ratio_rh = min(1.25, max(1.0, (w_cur - w_frost) / max(w_ref - w_frost, 1e-6)))
+                ef *= min(1.15, ratio_rh ** 0.5)
+        return max(ef, _MAP_FLOOR)
+
+    def eval_steady(
+        self,
+        T_z: float,
+        RH_z: float,
+        W_z: float,
+        mod: float = 1.0,
+        flow_fraction: Optional[float] = None,
+    ) -> Dict[str, float]:
+        """Stateless steady-state evaluation (never mutates device state)."""
+        if flow_fraction is not None and self.flow_design_m3h is None:
+            raise ValueError(
+                "flow_fraction requires a configured design airflow (deh.deh_flow_m3h)"
+            )
+        mod_c = min(max(float(mod), 0.0), 1.0)
+        if self.flow_design_m3h is None:
+            f_flow = None
+            fan_w = self.fan_power_w
+        else:
+            f_flow = (
+                min(max(float(flow_fraction), 0.0), 1.0)
+                if flow_fraction is not None
+                else (mod_c if mod_c > 0.0 else 0.0)
+            )
+            fan_w = self._calc_fan_power(f_flow)
+        smer_air = self._smer_air_mod(W_z) if self.smer_curve else 1.0
+        if self.smer_map:
+            wr_map = self._wr_map_mod(T_z, RH_z)
+            ef_map = self._ef_map_mod(T_z, RH_z)
+        else:
+            wr_map = 1.0
+            ef_map = 1.0
+        L_v = latent_heat_vaporization(T_z) * 1000.0
+        fan_only = f_flow is not None and f_flow > 0.0 and mod_c <= 0.0
+        if mod_c <= 0.0:
+            p_off = (fan_w + self.standby_w) if fan_only else self.standby_w
+            return {
+                "Q_DH_W": p_off,
+                "M_deh_kgs": 0.0,
+                "P_comp_W": 0.0,
+                "fan_w": fan_w if fan_only else 0.0,
+                "P_elec_W": p_off,
+                "latent_cop": 0.0,
+                "smer_eff": 0.0,
+                "smer_air_mod": smer_air,
+                "wr_map_mod": wr_map,
+                "ef_map_mod": ef_map,
+                "mod": 0.0,
+                "flow_fraction": f_flow,
+            }
+        P_full = self.P_ref if self.power_basis == "rated_map" else self._poly_power(T_z, W_z)
+        smer_mod = self._smer_speed_mod(mod_c)
+        wr_flow = self._calc_wr_flow(f_flow)
+        P_comp = P_full * mod_c * wr_map / max(smer_mod * smer_air * ef_map, 1e-6)
+        m_dh = self.smer * smer_mod * smer_air * ef_map * P_comp / 3.6e6
+        if f_flow is not None:
+            m_dh *= wr_flow
+        P_elec = P_comp + fan_w
+        Q_dh = m_dh * L_v + P_elec
+        smer_eff = (m_dh * 3.6e6 / P_comp) if P_comp > 0.0 else 0.0
+        latent_cop = (m_dh * L_v / P_comp) if P_comp > 0.0 else 0.0
+        return {
+            "Q_DH_W": Q_dh,
+            "M_deh_kgs": m_dh,
+            "P_comp_W": P_comp,
+            "fan_w": fan_w,
+            "P_elec_W": P_elec,
+            "latent_cop": latent_cop,
+            "smer_eff": smer_eff,
+            "smer_air_mod": smer_air,
+            "wr_map_mod": wr_map,
+            "ef_map_mod": ef_map,
+            "mod": mod_c,
+            "flow_fraction": f_flow,
+        }
+
+    def eval_for_load(
+        self,
+        M_req_kgs: float,
+        T_z: float,
+        RH_z: float,
+        W_z: float,
+        flow_fraction: Optional[float] = None,
+    ) -> Dict[str, float]:
+        """Stateless load-driven evaluation matching required moisture removal ``M_req_kgs``."""
+        if M_req_kgs <= 0.0:
+            return {
+                "Q_DH_W": self.standby_w,
+                "M_deh_kgs": 0.0,
+                "P_comp_W": 0.0,
+                "fan_w": 0.0,
+                "P_elec_W": self.standby_w,
+                "latent_cop": 0.0,
+                "smer_eff": 0.0,
+                "plr": 0.0,
+                "duty": 0.0,
+                "mod": 0.0,
+                "flow_fraction": flow_fraction,
+            }
+        full = self.eval_steady(T_z, RH_z, W_z, mod=1.0, flow_fraction=flow_fraction)
+        m_full = full["M_deh_kgs"]
+        if m_full <= 0.0:
+            return self.eval_for_load(0.0, T_z, RH_z, W_z, flow_fraction=flow_fraction)
+        if M_req_kgs >= m_full:
+            out = dict(full)
+            out["plr"] = 1.0
+            out["duty"] = 1.0
+            return out
+        L_v = latent_heat_vaporization(T_z) * 1000.0
+        if self.control == "on_off":
+            duty = min(1.0, max(0.0, M_req_kgs / m_full))
+            plf = max(0.7, 1.0 - self.plf_cd * (1.0 - duty))
+            p_comp = full["P_comp_W"] * (duty / plf)
+            fan_eff = full["fan_w"] if flow_fraction is not None else full["fan_w"] * duty
+            p_off = (1.0 - duty) * self.standby_w
+            p_elec = p_comp + fan_eff + p_off
+            return {
+                "Q_DH_W": M_req_kgs * L_v + p_elec,
+                "M_deh_kgs": M_req_kgs,
+                "P_comp_W": p_comp,
+                "fan_w": fan_eff,
+                "P_elec_W": p_elec,
+                "latent_cop": (M_req_kgs * L_v / p_comp) if p_comp > 0.0 else 0.0,
+                "smer_eff": (M_req_kgs * 3.6e6 / p_comp) if p_comp > 0.0 else 0.0,
+                "plr": duty,
+                "duty": duty,
+                "mod": duty,
+                "flow_fraction": full["flow_fraction"],
+            }
+        # VFD mode: modulate down to _DEH_SPEED_M_MIN, then duty-cycle with PLF.
+        low = self.eval_steady(
+            T_z, RH_z, W_z, mod=_DEH_SPEED_M_MIN, flow_fraction=flow_fraction
+        )
+        m_min = low["M_deh_kgs"]
+        if M_req_kgs >= m_min:
+            lo, hi = _DEH_SPEED_M_MIN, 1.0
+            for _ in range(40):
+                mid = 0.5 * (lo + hi)
+                cand = self.eval_steady(T_z, RH_z, W_z, mod=mid, flow_fraction=flow_fraction)
+                if cand["M_deh_kgs"] < M_req_kgs:
+                    lo = mid
+                else:
+                    hi = mid
+                if hi - lo < 1e-5:
+                    break
+            out = self.eval_steady(T_z, RH_z, W_z, mod=0.5 * (lo + hi), flow_fraction=flow_fraction)
+            out["plr"] = M_req_kgs / m_full
+            out["duty"] = 1.0
+            return out
+        duty = min(1.0, max(0.0, M_req_kgs / max(m_min, 1e-9)))
+        plf = max(0.7, 1.0 - self.plf_cd * (1.0 - duty))
+        p_comp = low["P_comp_W"] * (duty / plf)
+        fan_eff = low["fan_w"] if flow_fraction is not None else low["fan_w"] * duty
+        p_off = (1.0 - duty) * self.standby_w
+        p_elec = p_comp + fan_eff + p_off
+        return {
+            "Q_DH_W": M_req_kgs * L_v + p_elec,
+            "M_deh_kgs": M_req_kgs,
+            "P_comp_W": p_comp,
+            "fan_w": fan_eff,
+            "P_elec_W": p_elec,
+            "latent_cop": (M_req_kgs * L_v / p_comp) if p_comp > 0.0 else 0.0,
+            "smer_eff": (M_req_kgs * 3.6e6 / p_comp) if p_comp > 0.0 else 0.0,
+            "plr": M_req_kgs / m_full,
+            "duty": duty,
+            "mod": _DEH_SPEED_M_MIN * duty,
+            "flow_fraction": low["flow_fraction"],
+        }
+
+    def _calc_fan_power(self, f_flow: float) -> float:
+        if self.fan_power_law == "cube":
+            return self.fan_power_w * f_flow * f_flow * f_flow
+        if self.fan_power_law == "poly":
+            frac = 0.0
+            for _c in reversed(self.fan_power_poly):
+                frac = frac * f_flow + _c
+            return self.fan_power_w * max(frac, 0.0)
+        return self.fan_power_w * f_flow
+
+    def _calc_wr_flow(self, f_flow: Optional[float]) -> float:
+        if f_flow is None:
+            return 1.0
+        f_proc = max(f_flow, _DEH_SPEED_M_MIN)
+        if f_proc >= 1.0:
+            return 1.0
+        wr_flow = (
+            f_proc * (1.0 - _BF_RATED ** (1.0 / f_proc)) / (1.0 - _BF_RATED)
+        )
+        return min(1.0, max(0.0, wr_flow))
 
     def step(
         self,
@@ -490,6 +783,12 @@ class DEHDevice:
         #   override propagates to S_DH and hence to power and moisture; in
         #   the identified ``setpoint_modulation`` mode S_DH keeps coming
         #   from the measured table and the override only gates ON/OFF.
+        m_max_kgs: Optional[float] = None,
+        #   W9 pre-step available moisture removal cap (kg/s).  When given on
+        #   the stock vfd/on_off paths, compressor modulation/duty cycle and
+        #   electrical power are capped so delivered moisture does not exceed
+        #   m_max_kgs.  None keeps direct callers bit-identical.  Bypassed in
+        #   commissioning ``setpoint_modulation`` mode.
     ) -> Dict[str, float]:
         """Advance one timestep.
 
@@ -582,6 +881,7 @@ class DEHDevice:
         Q_sens_target, M_target, P_elec = 0.0, 0.0, 0.0
         s_dh = 0.0
         latent_cop = 0.0
+        mod_eff = mod
         # R33/B10: operating-condition SMER correction.  The rated SMER holds
         # only at the DOE rating point (26.7 C / 60 % RH); in drier air the
         # moisture-per-power relation degrades by the air-side factor below.
@@ -606,124 +906,176 @@ class DEHDevice:
         # (M_act > 0) releases latent heat at the current room temperature.
         L_v = latent_heat_vaporization(T_z) * 1000.0
         if mod > 0.0:
-            P_full = self._poly_power(T_z, W_z)
+            P_full = (
+                self.P_ref
+                if self.power_basis == "rated_map"
+                else self._poly_power(T_z, W_z)
+            )
             if self.setpoint_modulation is not None:
                 # Identified commissioning map: S_DH from the measured
                 # setpoint-grading table (+ proportional rh_err feedback).
                 # Power is LINEAR in S_DH (no DOE part-load division) and the
                 # SMER is an EFFECTIVE constant — see module docstring.
-                # smer_air / ef_map / wr_map are intentionally bypassed: the
-                # effective SMER already absorbs the air-side behaviour.
+                # smer_air / ef_map / wr_map / m_max_kgs are intentionally
+                # bypassed: the effective SMER already absorbs them.
                 s_dh = self._map_modulation(deh_setpoint, RH_z, is_light)
                 P_comp = P_full * s_dh
                 m_dh = self.smer * P_comp / 3.6e6
                 P_elec = max(P_comp + fan_w, self.floor_w)
                 Q_sens_target = P_elec
             else:
-                s_dh = mod
-                smer_mod = self._smer_speed_mod(s_dh)
-                # VFD compressor power: P/P_rated = m / smer_mod (DOE curve:
-                # capacity linear, SMER falling, so power super-linear).  With an
-                # air-side factor on (smer_air from smer_curve, or ef_map from
-                # smer_map) and the capacity map wr_map (smer_map only), the SAME
-                # removal demand draws P = M*3.6e6/SMER_eff
-                #                            = P_full*m*wr_map/(smer_mod*ef_map*smer_air).
-                P_comp = P_full * s_dh * wr_map / max(smer_mod * smer_air * ef_map, 1e-6)
-                # Specific Moisture Extraction Rate (kg water / kWh COMPRESSOR
-                # input, P2-5): m_dh [kg/s] = SMER * P_comp [W] / 3.6e6 [J/kWh].
-                # The fan is intentionally excluded from the SMER denominator and
-                # counted exactly once in P_elec below -- no double-count.
-                m_dh = self.smer * smer_mod * smer_air * ef_map * P_comp / 3.6e6
-                # MINOR-7 (D): latent heat evaluated at room temperature T_z so the
-                # condenser term exactly cancels the engine's evaporative sink
-                # (engine L_v = latent_heat_vaporization(T_z)*1000) — the closure
-                # gap is identically zero at every temperature (no fixed h_fg).
-                P_elec = P_comp + fan_w
-                # Fan motor + air friction heat is released into the room airflow
-                # (dehumidifier exhausts into the same space).
-                Q_sens_target = P_comp + fan_w
-                # F2 (DEH-B): flow-coupled water removal.  A bypass-factor
-                # frame (same NTU anchor as the HVAC D5-A coupling) gives
-                # single-pass removal eta(f) = 1 - _BF_RATED**(1/f), and the
-                # processed-air mass scales with f, so
-                #   WR(f)/WR(1) = f * (1 - BF**(1/f)) / (1 - BF),
-                # monotone <= 1 on (0, 1] and exactly 1.0 at f = 1 (the
-                # _DEH_SPEED_M_MIN floor bounds the exponent).  Legacy
-                # devices (no design flow) skip this entirely.
-                if f_flow is not None:
-                    f_proc = max(f_flow, _DEH_SPEED_M_MIN)
-                    if f_proc >= 1.0:
-                        wr_flow = 1.0
+                wr_flow = self._calc_wr_flow(f_flow)
+                M_base = (P_full * self.smer / 3.6e6) * wr_map
+                M_full = M_base * wr_flow
+                M_nom_mod = M_full * mod
+                if m_max_kgs is not None and M_nom_mod > m_max_kgs:
+                    if m_max_kgs <= 0.0 or M_full <= 0.0:
+                        s_dh = 0.0
+                        mod_eff = 0.0
+                        P_comp = 0.0
+                        m_dh = 0.0
+                        if flow_fraction_override is None:
+                            fan_w = 0.0
+                            if self.flow_design_m3h is not None:
+                                f_flow = 0.0
+                            P_elec = 0.0
+                            Q_sens_target = 0.0
+                        elif f_flow is not None and f_flow > 0.0:
+                            fan_only = True
+                            P_elec = fan_w
+                            Q_sens_target = fan_w
+                        else:
+                            fan_w = 0.0
+                            P_elec = 0.0
+                            Q_sens_target = 0.0
+                    elif self.control == "on_off":
+                        duty = min(1.0, max(0.0, m_max_kgs / M_full))
+                        s_dh = duty
+                        mod_eff = duty
+                        P_comp = (
+                            P_full * wr_map / max(smer_air * ef_map, 1e-6)
+                        ) * duty
+                        if self.plf_cd > 0.0:
+                            P_comp = P_comp / max(0.7, 1.0 - self.plf_cd * (1.0 - duty))
+                        m_dh = M_full * duty
+                        if flow_fraction_override is None:
+                            fan_w = fan_w * duty
+                        P_elec = P_comp + fan_w
+                        Q_sens_target = P_comp + fan_w
                     else:
-                        wr_flow = (
-                            f_proc * (1.0 - _BF_RATED ** (1.0 / f_proc))
-                            / (1.0 - _BF_RATED)
-                        )
-                        wr_flow = min(1.0, max(0.0, wr_flow))
-                    m_dh *= wr_flow
+                        # VFD: reduce compressor speed to match m_max_kgs;
+                        # below _DEH_SPEED_M_MIN duty-cycle at min turndown.
+                        m_req = min(mod, max(0.0, m_max_kgs / M_full))
+                        if self.flow_design_m3h is not None and flow_fraction_override is None and M_base > 0.0:
+                            m_cand = min(mod, max(0.0, m_max_kgs / M_base))
+                            for _ in range(3):
+                                f_eff = max(m_cand, _DEH_SPEED_M_MIN)
+                                wr_flow = self._calc_wr_flow(f_eff)
+                                M_full = M_base * wr_flow
+                                if M_full <= 0.0:
+                                    m_cand = 0.0
+                                    break
+                                m_cand = min(mod, max(0.0, m_max_kgs / M_full))
+                            m_req = m_cand
+                            f_flow = max(m_req, _DEH_SPEED_M_MIN)
+                            fan_w = self._calc_fan_power(f_flow)
+                        if m_req <= 0.0:
+                            s_dh = 0.0
+                            mod_eff = 0.0
+                            P_comp = 0.0
+                            m_dh = 0.0
+                            if flow_fraction_override is None:
+                                fan_w = 0.0
+                                P_elec = 0.0
+                                Q_sens_target = 0.0
+                            else:
+                                P_elec = fan_w
+                                Q_sens_target = fan_w
+                        elif m_req >= _DEH_SPEED_M_MIN:
+                            s_dh = m_req
+                            mod_eff = m_req
+                            smer_mod = self._smer_speed_mod(s_dh)
+                            P_comp = P_full * s_dh * wr_map / max(
+                                smer_mod * smer_air * ef_map, 1e-6
+                            )
+                            m_dh = M_full * s_dh
+                            P_elec = P_comp + fan_w
+                            Q_sens_target = P_comp + fan_w
+                        else:
+                            duty = m_req / _DEH_SPEED_M_MIN
+                            s_dh = m_req
+                            mod_eff = m_req
+                            smer_mod = self._smer_speed_mod(_DEH_SPEED_M_MIN)
+                            P_comp = (
+                                P_full
+                                * _DEH_SPEED_M_MIN
+                                * wr_map
+                                / max(smer_mod * smer_air * ef_map, 1e-6)
+                            ) * duty
+                            if self.plf_cd > 0.0:
+                                P_comp = P_comp / max(0.7, 1.0 - self.plf_cd * (1.0 - duty))
+                            m_dh = M_full * m_req
+                            if flow_fraction_override is None:
+                                fan_w = fan_w * duty
+                            P_elec = P_comp + fan_w
+                            Q_sens_target = P_comp + fan_w
+                else:
+                    s_dh = mod
+                    smer_mod = self._smer_speed_mod(s_dh)
+                    # VFD compressor power: P/P_rated = m / smer_mod (DOE curve:
+                    # capacity linear, SMER falling, so power super-linear).
+                    P_comp = P_full * s_dh * wr_map / max(smer_mod * smer_air * ef_map, 1e-6)
+                    # Specific Moisture Extraction Rate (kg water / kWh COMPRESSOR
+                    # input, P2-5): m_dh [kg/s] = SMER * P_comp [W] / 3.6e6 [J/kWh].
+                    m_dh = self.smer * smer_mod * smer_air * ef_map * P_comp / 3.6e6
+                    P_elec = P_comp + fan_w
+                    Q_sens_target = P_comp + fan_w
+                    if f_flow is not None:
+                        m_dh *= wr_flow
             M_target = m_dh
             # Latent COP for reporting (P2-10): condensation power per unit of
-            # compressor input (fan excluded) — renamed from the misleading
-            # "eta"; the module's deprecated EnthalpyEfficiency is unrelated.
-            # No longer constant: SMER falls with m, so latent_cop falls too
-            # (and with W_z when smer_curve is on — R33).
-            latent_cop = m_dh * L_v / max(P_comp, 1e-6)
+            # compressor input (fan excluded).
+            latent_cop = m_dh * L_v / max(P_comp, 1e-6) if P_comp > 0.0 else 0.0
         elif fan_only:
             # F1 fan-only circulation: the compressor is idle and the policy
             # commanded airflow.  All fan power becomes room sensible heat
             # (through the tau_q lag); there is no moisture removal.
             Q_sens_target = fan_w
             P_elec = fan_w
+        if self.standby_w > 0.0 and mod_eff <= 0.0:
+            Q_sens_target = Q_sens_target + self.standby_w
+            P_elec = P_elec + self.standby_w
 
         # Energy-self-consistent transient (P2-6): Q_act is DERIVED from M_act,
         #   Q_act = M_act * L_v + Q_sens_act
-        # so the latent heat released tracks exactly the moisture condensed at
-        # the same lag (tau_m = coil retained-condensate inertia), and the
-        # compressor+fan heat is lagged separately at tau_q (coil thermal
-        # inertia).  Previously Q (tau_q=90 s) and M (tau_m=120 s) lagged
-        # independently, so on/off transients released "heat without moisture"
-        # (~283 W excess on the first dt=60 s step at full load).  Post-shutdown
-        # residual (exponential decay) models condensate dripping: M_act>0 and
-        # Q_act>0 while P_elec=0 (compressor/fan off) — correct, and the
-        # engine's q_removal_corr now backs out phantom latent heat exactly.
         Q_sens_act = self.lag_q.step(Q_sens_target, dt)
         M_act = self.lag_m.step(M_target, dt)
-        # B2 evaporator-film re-evaporation (Modelica Buildings DXSystems
-        # Evaporation-style phantom latent load; docs/planning/future-upgrades/
-        # 04-evaporation-model.md).  While running, a user-set fraction of the
-        # lagged condensate stays on the coil as a film; while stopped, that
-        # film evaporates at a constant user-supplied rate.  The film is the
-        # inertia, so the evaporated moisture bypasses the tau_m lag; the
-        # enthalpy closure below then draws the latent heat from the room air
-        # automatically.  v1 ignores airflow ("coupled" tier is future work).
-        # Default "off" never enters this block (zero drift).
         m_evap = 0.0
         if self.evaporation == "constant":
-            if mod > 0.0:
+            if mod_eff > 0.0:
                 self._film_kg += self.evap_film_fraction * M_act * dt
             elif self._film_kg > 0.0:
                 m_evap = min(self.evap_rate_kgs * dt, self._film_kg) / dt
                 self._film_kg -= m_evap * dt
                 M_act -= m_evap
         Q_act = M_act * L_v + Q_sens_act
+        P_out = P_elec if (mod_eff > 0.0 or fan_only) else 0.0
+        if self.standby_w > 0.0 and mod_eff <= 0.0 and not fan_only:
+            P_out = self.standby_w
         return {
             "Q_DH_W": Q_act,
             "M_deh_kgs": M_act,
-            "P_elec_W": P_elec if (mod > 0.0 or fan_only) else 0.0,
-            "is_on": bool(mod > 0.0),
-            "mod": mod,
+            "P_elec_W": P_out,
+            "is_on": bool(mod_eff > 0.0),
+            "mod": mod_eff,
             "S_DH": s_dh,
             "latent_cop": latent_cop,
             "eta": latent_cop,  # DEPRECATED alias (P2-10) -- use "latent_cop"
             "smer_air_mod": smer_air,  # R33: air-side factor (1.0 when curve off)
             "wr_map_mod": wr_map,  # R34: E+ capacity factor (1.0 when map off)
             "ef_map_mod": ef_map,  # R34: E+ energy-factor factor (1.0 when map off)
-            # F1 fan-airflow reporting: effective flow fraction (None on the
-            # legacy constant-fan path) and the resolved fan electric power.
             "flow_fraction": f_flow,
             "fan_w": fan_w,
-            # B2 evaporation reporting: current evaporation rate and the
-            # retained coil-film mass (both 0.0 on the default off path).
             "evap_kgs": m_evap,
             "film_kg": self._film_kg,
         }
@@ -746,7 +1098,7 @@ def size_deh(
     compressor reference power.  The fan (~2% of full load) is added separately
     at runtime (P_elec = P_comp + fan_power_w), so it is never double-counted.
     Convert spec-sheet (total-power) SMER before use:
-    smer_comp = smer_total * P_comp / (P_comp + P_fan).
+    smer_comp = smer_total * (P_comp + P_fan) / P_comp.
     """
     p_comp = moisture_load_kgs * 3.6e6 / max(smer, 0.1)
     return p_comp * safety_factor

@@ -42,7 +42,7 @@ from vfed.physics.psychrometrics import latent_heat_vaporization, temp_rh_to_ah
 # below -- the SAME sha256 constant the test_23..28 suites pin (captured at
 # HEAD=4443f83, the R34/W3-D preset re-calibration).  Any default-path
 # float perturbation breaks it.
-ZERO_DRIFT_SHA256 = "1764f7e6ee6e185d41e8b438a2c3c81320f38e9d02468446dc5f249a25870192"
+ZERO_DRIFT_SHA256 = "eba1cc853bf8262512e2b297782084ef17d11e74870514f29b7021174f8fa3cb"
 ZERO_DRIFT_SHA256_LINUX = "ede65ba07d51c5ed4aa52f353f93590925a80fda93edf70c7436b2db8fa0c336"
 # The oracle is bit-exact per-OS, not cross-platform: glibc (Linux) and msvcrt
 # (Windows) libm last-ULP differences.  Verified 2026-11-04: the identical

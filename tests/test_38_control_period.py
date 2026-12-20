@@ -22,7 +22,7 @@ from vfed.design.project import DesignProject
 
 # Same per-OS constants the test_23..29 / co2 suites pin (duplicated per
 # the repo's standalone-test convention; see test_23_wall_rc.py:30-42).
-WIN = "1764f7e6ee6e185d41e8b438a2c3c81320f38e9d02468446dc5f249a25870192"
+WIN = "eba1cc853bf8262512e2b297782084ef17d11e74870514f29b7021174f8fa3cb"
 LINUX = "ede65ba07d51c5ed4aa52f353f93590925a80fda93edf70c7436b2db8fa0c336"
 ACCEPTED = frozenset({WIN, LINUX})
 

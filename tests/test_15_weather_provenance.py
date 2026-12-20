@@ -211,13 +211,14 @@ def test_engine_baseline_six_values_unchanged(sim_city_baseline):
     baseline must hold bitwise on the rounded summary values.  R34/W3-D:
     re-pinned after the 609 preset device re-calibration (deh.smer 2.0->3.5,
     hvac.eta_II 0.35->0.33; route3_sensitivity_scan.md candidate D1)."""
+    # Wave-2 promoted defaults re-pin (2026-12-20): 55312.39->54977.06 kWh
     s = sim_city_baseline.summary
-    assert s["annual_energy_kwh"] == 61582.59
-    assert s["specific_energy_kwh_per_kg"] == 30.6261
-    assert s["annual_harvest_kg"] == 100.54
-    assert s["annual_water_m3"] == 10.76
-    assert s["annual_grid_cost_net"] == 6158.26
-    assert s["lcoe"] == 0.6687
+    assert s["annual_energy_kwh"] == 54977.06
+    assert s["specific_energy_kwh_per_kg"] == 27.3579
+    assert s["annual_harvest_kg"] == 100.48
+    assert s["annual_water_m3"] == 10.73
+    assert s["annual_grid_cost_net"] == 5497.71
+    assert s["lcoe"] == 0.737
 
 
 def test_engine_caller_weather_without_attrs_degrades_to_empty():

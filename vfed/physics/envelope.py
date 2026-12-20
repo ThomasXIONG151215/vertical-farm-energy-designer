@@ -844,8 +844,11 @@ class Envelope:
             (kg/s, + into room) and the latent heat carried by that
             moisture (W, + into room).  Q_lat = M_lat * L_v(T_z); together
             Q_sens_W + Q_lat_W form the complete enthalpy flux of the
-            infiltrating air.  Callers MUST include Q_lat_W in the room
-            heat balance or energy conservation is violated.
+            infiltrating air for reporting.  Note: in a sensible-T +
+            water-vapor-W ODE balance (where indoor phase changes carry
+            ``L_v`` explicitly), pass only ``Q_sens_W`` to ``step_temperature``
+            and ``M_lat_kgs`` to ``step_humidity`` to avoid double-counting
+            latent heat upon condensation.
         """
         if self.ach <= 0.0:
             return 0.0, 0.0, 0.0
@@ -944,8 +947,10 @@ class Envelope:
         -------
         (Q_sens_W, M_lat_kgs, Q_lat_W) : (float, float, float)
             Same sign convention as :meth:`infiltration` (+ into room).
-            Callers MUST include Q_lat_W in the room heat balance or
-            energy conservation is violated.
+            ``Q_lat_W`` is returned for enthalpy reporting; callers using a
+            sensible-T + water-vapor-W ODE balance (with explicit indoor
+            phase-change terms) should add ``Q_sens_W`` to temperature and
+            ``M_lat_kgs`` to humidity only.
         """
         if flow_m3h <= 0.0:
             return 0.0, 0.0, 0.0

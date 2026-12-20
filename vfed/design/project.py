@@ -591,6 +591,11 @@ class EnvelopeConfig:
     #   heat into the room (conservative: both fans sit inside the
     #   envelope).  0 (default) = fan not modelled (legacy behaviour,
     #   zero drift).
+    # ── Wave 2 M3b: enthalpy economizer, humidity lockout, ERV fan law ──
+    economizer_mode: str = "enthalpy"  # "dry_bulb" | "enthalpy"
+    economizer_delta_h_kj_kg: float = 0.0  # enthalpy deadband (kJ/kg, [0, 50])
+    economizer_max_w_kg_kg: Optional[float] = None  # humidity lockout (> 0 when set)
+    erv_fan_power_law: str = "linear"  # "linear" | "cube"
     outdoor_co2_ppm: float = 420.0
     #   Outdoor / make-up air CO2 concentration (ppm).  NOAA GML 2024
     #   global annual mean ~424 ppm; default 420 (hard limit 350-800;
@@ -620,7 +625,7 @@ class HVACConfig:
     cop_table: dict = field(default_factory=dict)  # key = T_ext(°C), value = COP
     #   table mode: piecewise-linear between sorted edges (flat outside), COP floor 0.5;
     #   e.g. {20: 3.0, 35: 2.5}
-    cop_heat: float = 3.0  # heating COP at EN 14511 A7/W35 (7°C ext / 20°C int); Carnot-scaled vs T_ext, clamp [1.5, 5]
+    cop_heat: float = 3.0  # heating COP at A7/A20 air-to-air rating point (7°C ext / 20°C int); Carnot-scaled vs T_ext, clamp [1.5, 5]
     heat_mode: str = (
         "heat_pump"  # heat_pump (COP-scaled) | resistive (COP = 1, power ∝ modulation m)
     )
@@ -717,6 +722,17 @@ class HVACConfig:
         0.80  # design SHR for sizing: total capacity = sensible load / shr_design; PFAL 0.6-0.8
     )
     safety_factor: float = 1.2  # sizing margin multiplier on the computed P_rated; typical 1.1-1.3
+    # Wave 2 promoted defaults (explicitly pass legacy values if needed).
+    shr_mode: str = "auto"  # "auto" (enthalpy when hvac_flow_m3h set, else fallback) | "fallback" | "enthalpy"
+    power_model: str = "capacity_anchored"  # "legacy" | "capacity_anchored"
+    Q_rated_cool_w: Optional[float] = None  # rated total cooling capacity (W)
+    cap_ft_cool: Optional[Tuple[float, ...]] = None  # 6-coeff biquadratic (T_wb_in, T_ext)
+    eir_ft_cool: Optional[Tuple[float, ...]] = None  # 6-coeff biquadratic (T_wb_in, T_ext)
+    cap_speed_poly: Optional[Tuple[float, ...]] = None  # 3-coeff (a, b, c), sum ~1.0
+    eir_speed_poly: Optional[Tuple[float, ...]] = None  # 3-coeff (a, b, c), sum ~1.0
+    standby_w: float = 0.0  # parasitic off-cycle draw (W)
+    plf_cd: float = 0.0  # cycling degradation coeff [0.0, 0.5]
+    aux_heat_w: float = 0.0  # backup resistive heating capacity (W)
     capital: CapitalCostConfig = field(default_factory=CapitalCostConfig)
 
     def __post_init__(self) -> None:
@@ -764,6 +780,53 @@ class HVACConfig:
                 raise ValueError(
                     "hvac.evap_film_fraction must be in (0, 1] when hvac.evaporation='constant'"
                 )
+        # Wave 2 mode guards.
+        if self.shr_mode not in ("auto", "fallback", "enthalpy"):
+            raise ValueError(
+                f"hvac.shr_mode must be 'auto', 'fallback' or 'enthalpy', got {self.shr_mode!r}"
+            )
+        if self.shr_mode == "enthalpy" and self.hvac_flow_m3h is None:
+            raise ValueError(
+                "hvac.shr_mode='enthalpy' requires hvac.hvac_flow_m3h to be set"
+            )
+        if self.power_model not in ("legacy", "capacity_anchored"):
+            raise ValueError(
+                f"hvac.power_model must be 'legacy' or 'capacity_anchored', got {self.power_model!r}"
+            )
+        if self.Q_rated_cool_w is not None and (
+            isinstance(self.Q_rated_cool_w, bool) or self.Q_rated_cool_w <= 0.0
+        ):
+            raise ValueError(
+                f"hvac.Q_rated_cool_w must be > 0 when set, got {self.Q_rated_cool_w!r}"
+            )
+        for _cname in ("cap_ft_cool", "eir_ft_cool"):
+            _cval = getattr(self, _cname)
+            if _cval is not None:
+                _ct = tuple(float(v) for v in _cval)
+                if len(_ct) != 6:
+                    raise ValueError(
+                        f"hvac.{_cname} must be a 6-tuple of biquadratic coeffs, got {len(_ct)}"
+                    )
+                setattr(self, _cname, _ct)
+        for _pname in ("cap_speed_poly", "eir_speed_poly"):
+            _pval = getattr(self, _pname)
+            if _pval is not None:
+                _pt = tuple(float(v) for v in _pval)
+                if len(_pt) != 3:
+                    raise ValueError(
+                        f"hvac.{_pname} must be a 3-tuple (a, b, c), got {len(_pt)}"
+                    )
+                if not (0.95 <= sum(_pt) <= 1.05):
+                    raise ValueError(
+                        f"hvac.{_pname} must sum to ~1.0 at m=1.0, got {sum(_pt):.4f}"
+                    )
+                setattr(self, _pname, _pt)
+        if isinstance(self.standby_w, bool) or self.standby_w < 0.0:
+            raise ValueError(f"hvac.standby_w must be >= 0, got {self.standby_w!r}")
+        if isinstance(self.plf_cd, bool) or not (0.0 <= self.plf_cd <= 0.5):
+            raise ValueError(f"hvac.plf_cd must be in [0.0, 0.5], got {self.plf_cd!r}")
+        if isinstance(self.aux_heat_w, bool) or self.aux_heat_w < 0.0:
+            raise ValueError(f"hvac.aux_heat_w must be >= 0, got {self.aux_heat_w!r}")
 
 
 @dataclass
@@ -798,7 +861,11 @@ class DEHConfig:
     #   modes (vfd stacks with the DOE part-load speed curve; on_off gets the
     #   air factor at full speed).  false (default) = constant rated SMER,
     #   bit-identical to the pre-R33 baselines.
-    smer_map: bool = False
+    smer_map: Optional[bool] = None
+    #   Wave 2 promoted default: None resolves to ``not smer_curve`` in
+    #   __post_init__ (so default DEHConfig() uses smer_map=True, while
+    #   DEHConfig(smer_curve=True) cleanly disables smer_map). Explicitly
+    #   setting both smer_map=True and smer_curve=True still fails fast.
     #   R34/W2-C (D1, layerB top-1 upgrade): EnergyPlus
     #   ZoneHVAC:Dehumidifier:DX isomorphic operating-condition map.  true =
     #   two normalized biquadratic curves of the inlet air state (T_z, RH_z),
@@ -844,6 +911,14 @@ class DEHConfig:
     #    "lookup_dark": optional dark-period table,
     #    "rh_err_coef": float, default 0.0}.
     #   None → stock vfd/on_off behaviour (byte-identical legacy path).
+    inventory_power_coupling: bool = True
+    #   W9: true (default) = compute the room's available moisture removal
+    #   (above RH setpoint + concurrent net sources - HVAC coil removal)
+    #   BEFORE calling DEHDevice.step(), and pass it as m_max_kgs so the
+    #   compressor speed / duty cycle and electrical power track the actual
+    #   delivered dehumidification.  false = legacy post-step-only capping
+    #   (retains pre-W9 Energy & Buildings 361:117462 baseline behaviour,
+    #   where power was computed at the uncapped demand speed).
     floor_w: float = 0.0  # min electrical power while ON (W); commissioning floor for high-floor inverter units; 0 = off
     min_on_s: float = 180.0  # anti-short-cycle min compressor run time (s); typical 120-300
     min_off_s: float = 180.0  # anti-short-cycle min compressor stop time (s); typical 120-300
@@ -874,6 +949,14 @@ class DEHConfig:
         False  # true = size P_ref_w from the peak design moisture load (transp + infil + permeance)
     )
     safety_factor: float = 1.2  # sizing margin multiplier on the computed P_ref_w; typical 1.1-1.3
+    # Wave 2 promoted defaults (pass legacy values explicitly if needed).
+    power_basis: str = "rated_map"  # "legacy_poly" | "rated_map"
+    wr_map_coef: Optional[Tuple[float, ...]] = None  # 6-coeff biquadratic (T_z, RH_z)
+    ef_map_coef: Optional[Tuple[float, ...]] = None  # 6-coeff biquadratic (T_z, RH_z)
+    low_temp_mode: str = "dewpoint"  # "clamp" | "dewpoint"
+    smer_speed_poly: Optional[Tuple[float, ...]] = None  # 3-coeff (b0, b1, b2), sum ~1.0
+    plf_cd: float = 0.0  # cycling degradation coeff [0.0, 0.5]
+    standby_w: float = 0.0  # parasitic off-cycle draw (W)
     capital: CapitalCostConfig = field(default_factory=CapitalCostConfig)
 
     def __post_init__(self) -> None:
@@ -921,6 +1004,51 @@ class DEHConfig:
                 raise ValueError(
                     "deh.evap_film_fraction must be in (0, 1] when deh.evaporation='constant'"
                 )
+        # Wave 2 opt-in upgrade guards (all defaults pass trivially).
+        if self.power_basis not in ("legacy_poly", "rated_map"):
+            raise ValueError(
+                f"deh.power_basis must be 'legacy_poly' or 'rated_map', got {self.power_basis!r}"
+            )
+        if self.low_temp_mode not in ("clamp", "dewpoint"):
+            raise ValueError(
+                f"deh.low_temp_mode must be 'clamp' or 'dewpoint', got {self.low_temp_mode!r}"
+            )
+        for _cname in ("wr_map_coef", "ef_map_coef"):
+            _cval = getattr(self, _cname)
+            if _cval is not None:
+                _ct = tuple(float(v) for v in _cval)
+                if len(_ct) != 6:
+                    raise ValueError(
+                        f"deh.{_cname} must be a 6-tuple of biquadratic coeffs, got {len(_ct)}"
+                    )
+                setattr(self, _cname, _ct)
+        if self.smer_speed_poly is not None:
+            _pt = tuple(float(v) for v in self.smer_speed_poly)
+            if len(_pt) != 3:
+                raise ValueError(
+                    f"deh.smer_speed_poly must be a 3-tuple (b0, b1, b2), got {len(_pt)}"
+                )
+            if not (0.95 <= sum(_pt) <= 1.05):
+                raise ValueError(
+                    f"deh.smer_speed_poly must sum to ~1.0 at m=1.0, got {sum(_pt):.4f}"
+                )
+            self.smer_speed_poly = _pt
+        if self.smer_map is None:
+            self.smer_map = not bool(self.smer_curve)
+        if not isinstance(self.smer_map, bool):
+            raise ValueError(
+                f"deh.smer_map must be a boolean (true/false), got "
+                f"{type(self.smer_map).__name__}: {self.smer_map!r}."
+            )
+        if self.smer_map and self.smer_curve:
+            raise ValueError(
+                "deh.smer_map and deh.smer_curve are mutually exclusive air-side SMER "
+                "corrections (enable exactly one)."
+            )
+        if isinstance(self.plf_cd, bool) or not (0.0 <= self.plf_cd <= 0.5):
+            raise ValueError(f"deh.plf_cd must be in [0.0, 0.5], got {self.plf_cd!r}")
+        if isinstance(self.standby_w, bool) or self.standby_w < 0.0:
+            raise ValueError(f"deh.standby_w must be >= 0, got {self.standby_w!r}")
 
 
 @dataclass
@@ -2222,6 +2350,13 @@ class DesignProject:
                 "Enable exactly one -- smer_map is the EnergyPlus "
                 "Dehumidifier:DX (T, RH) biquadratic upgrade."
             )
+        # W9: inventory_power_coupling is a strict boolean switch.
+        _inv_pow = deh_cfg.get("inventory_power_coupling")
+        if _inv_pow is not None and not isinstance(_inv_pow, bool):
+            raise ValueError(
+                f"deh.inventory_power_coupling must be a boolean (true/false), "
+                f"got {type(_inv_pow).__name__}: {_inv_pow!r}."
+            )
         # setpoints.RH range: single source of truth is HARD_LIMITS["rh"]
         # ([40, 90], applied to every explicitly written value) — no
         # duplicate [0, 100] check here so the band lives in one place.
@@ -3079,6 +3214,35 @@ class DesignProject:
                 f"envelope.economizer_flow_m3h > 0 ({_econ_flow}) requires "
                 f"envelope.economizer_enabled=true -- otherwise the "
                 f"free-cooling airflow is silently ignored."
+            )
+        # Wave 2 M3b: enthalpy economizer, humidity lockout, ERV fan power law.
+        if _env_cfg.economizer_mode not in ("dry_bulb", "enthalpy"):
+            raise ValueError(
+                f"envelope.economizer_mode must be 'dry_bulb' or 'enthalpy', "
+                f"got {_env_cfg.economizer_mode!r}"
+            )
+        _econ_dh = _env_cfg.economizer_delta_h_kj_kg
+        if (
+            isinstance(_econ_dh, bool)
+            or not isinstance(_econ_dh, (int, float))
+            or not (0.0 <= float(_econ_dh) <= 50.0)
+        ):
+            raise ValueError(
+                f"envelope.economizer_delta_h_kj_kg must be in [0, 50] kJ/kg, got {_econ_dh!r}"
+            )
+        _econ_max_w = _env_cfg.economizer_max_w_kg_kg
+        if _econ_max_w is not None and (
+            isinstance(_econ_max_w, bool)
+            or not isinstance(_econ_max_w, (int, float))
+            or float(_econ_max_w) <= 0.0
+        ):
+            raise ValueError(
+                f"envelope.economizer_max_w_kg_kg must be > 0 when set, got {_econ_max_w!r}"
+            )
+        if _env_cfg.erv_fan_power_law not in ("linear", "cube"):
+            raise ValueError(
+                f"envelope.erv_fan_power_law must be 'linear' or 'cube', "
+                f"got {_env_cfg.erv_fan_power_law!r}"
             )
 
         # ── CO2 supplement (M1): fail-fast config guards ──

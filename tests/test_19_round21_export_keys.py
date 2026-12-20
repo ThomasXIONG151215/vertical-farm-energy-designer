@@ -133,12 +133,13 @@ def test_battery_keys_match_user13_audit_pins(econ):
     default battery fade soh_eol=0.80 shrinks usable capacity across the
     year, discharge 5,437.28 -> 5,433.37, import 30,764.83 -> 30,768.61,
     recon 17.58 -> 17.45)."""
+    # Wave-2 promoted defaults re-pin (2026-12-20)
     sim, _p = econ
     s = sim.summary
     assert s["battery_charge_kwh"] > 0.0
-    assert s["battery_discharge_kwh"] == pytest.approx(5433.37, abs=0.02)
-    assert s["battery_recon_grid_kwh"] == pytest.approx(17.45, abs=0.01)
-    assert s["grid_import_kwh"] == pytest.approx(30768.61, abs=0.02)
+    assert s["battery_discharge_kwh"] == pytest.approx(6016.48, abs=0.02)
+    assert s["battery_recon_grid_kwh"] == pytest.approx(17.44, abs=0.01)
+    assert s["grid_import_kwh"] == pytest.approx(24498.17, abs=0.02)
 
 
 def test_charge_free_residual_equals_recon(econ):

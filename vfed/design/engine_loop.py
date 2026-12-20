@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from typing import Any, List, Optional
 import numpy as np
 from ..devices.co2 import DM_TO_CO2, mixing_ratio_to_ppm
-from ..physics.psychrometrics import ah_to_temp_rh, latent_heat_vaporization, temp_rh_to_ah
+from ..physics.psychrometrics import ah_to_temp_rh, enthalpy, latent_heat_vaporization, temp_rh_to_ah
 from ..plants.van_henten_3state import VanHenten3State
 
 # module-level helpers/constants stay in engine.py (frozen surface)
@@ -36,6 +36,39 @@ from .engine import _FULL_LOAD_HOURLY_FRAC, _limit_removal_by_inventory
 # C1 (control protocol): pure-leaf protocol types; no engine import
 # cycle because control.py imports nothing from vfed.
 from .control import Observation, PolicyContext, ZoneAction, merge
+
+# ── W2 (validation phase 1): hourly moisture ledger ─────────────────────
+# Reporting-only diagnostic columns, one value per hour, accumulated from
+# the sub-step quantities the physics already used.  They are kept OUT of
+# ``SimulationResult.timeseries`` on purpose: the zero-drift sha256 oracles
+# (tests/test_23..47) hash that whole dict, so the ledger travels in a side
+# table (``result.moisture_timeseries``) instead.
+#
+# Transport: ``run_hourly_loop`` publishes the arrays in place under
+# ``deh_perf[HOURLY_LEDGER_KEY]`` (the accounting dict is the one mutable
+# object engine.py hands to BOTH the loop and the report layer); the report
+# layer pops it, so the key never reaches a summary or an aggregated dict.
+HOURLY_LEDGER_KEY = "_hourly_moisture_ledger"
+# State columns: a zone climate/control state, taken from the FIRST declared
+# zone on the multi-zone path (same convention as T_z / RH_z).
+MOISTURE_STATE_COLUMNS = ("W_z", "SHR", "removal_scale")
+# Additive columns: mass or energy per hour, SUMMED over zones in declared
+# order (same convention as load_kw / E_deh_Wh).
+MOISTURE_ADDITIVE_COLUMNS = (
+    "M_transp_kg",
+    "M_inf_kg",
+    "M_store_kg",
+    "clip_water_kg",
+    "M_deh_kg",
+    "M_deh_nom_kg",
+    "M_coil_kg",
+    "M_coil_nom_kg",
+    "Q_coil_lat_Wh",
+    "Q_deh_W",
+    "P_deh_comp_W",
+    "P_deh_comp_scaled_W",
+)
+MOISTURE_COLUMNS = MOISTURE_STATE_COLUMNS + MOISTURE_ADDITIVE_COLUMNS
 
 
 @dataclass
@@ -159,6 +192,11 @@ class ZoneState:
     erv_fan_j: float
     erv_rec_lat_j: float
     erv_rec_sens_j: float
+    # Wave 2 M3b opt-in ECO fields (defaults preserve legacy callers).
+    econ_mode: str = "dry_bulb"
+    econ_dh_kj_kg: float = 0.0
+    econ_max_w: Optional[float] = None
+    erv_fan_power_law: str = "linear"
 
 
 def run_hourly_loop(
@@ -201,6 +239,10 @@ def run_hourly_loop(
     econ_on = zone_state.econ_on
     econ_dt_k = zone_state.econ_dt_k
     econ_flow = zone_state.econ_flow
+    econ_mode = zone_state.econ_mode
+    econ_dh_kj_kg = zone_state.econ_dh_kj_kg
+    econ_max_w = zone_state.econ_max_w
+    erv_fan_power_law = zone_state.erv_fan_power_law
     erv_on = zone_state.erv_on
     erv_fan_w = zone_state.erv_fan_w
     erv_fan_ref_flow = zone_state.erv_fan_ref_flow
@@ -301,6 +343,10 @@ def run_hourly_loop(
         policy_owns = frozenset(getattr(policy, "owns", frozenset()))
         policy_field_names = tuple(ZoneAction.__dataclass_fields__)
 
+    # W2: hourly moisture-ledger buffers (allocated here because engine.py
+    # owns no setup field for them).
+    ledger = {col: np.zeros(n) for col in MOISTURE_COLUMNS}
+
     for h in range(n):
         energy_wh = 0.0
 
@@ -339,6 +385,18 @@ def run_hourly_loop(
         # effect on the ODE or device models below).
 
         cool_full_s = heat_full_s = deh_full_s = 0
+
+        # W2 moisture-ledger sub-step accumulators (kg, or Wh over the hour)
+
+        w_sum = store_kg = clip_kg = 0.0
+
+        transp_kg = inf_kg = deh_kg = deh_nom_kg = 0.0
+
+        coil_kg = coil_nom_kg = scale_sum = 0.0
+
+        coil_lat_wh = deh_heat_wh = comp_wh = comp_scaled_wh = 0.0
+
+        shr_num = shr_den = 0.0
 
         hour_of_day = int(hours[h])
 
@@ -506,16 +564,13 @@ def run_hourly_loop(
             )
 
             # C1: one RH_sp local feeds BOTH the dehumidifier setpoint
-            # here and the W_setpoint_kgs humidity-ratio conversion below
-            # (A7 consistency: a single source for the whole substep).
+            # (evaluated below after E_trans / infiltration / ERV) and the
+            # W_setpoint_kgs humidity-ratio conversion (A7 consistency: a
+            # single source for the whole substep).
             # C2b: setpoints.RH_dark (project config) narrows the dark
             # period only (light_now False); None (default) inherits RH
             # bit-identically.  Precedence: policy RH_sp > config RH_dark
-            # (dark only) > RH.  deh_m replaces the DEH modulation after
-            # the state machine; None keeps the legacy path.
-            # F3: deh_flow_m3h commands the DEH fan airflow independently
-            # of the compressor; clamp-to-design and fraction conversion
-            # mirror the HVAC wiring above.
+            # (dark only) > RH.
             RH_sp = p.setpoints.RH
             if not light_now and p.setpoints.RH_dark is not None:
                 RH_sp = p.setpoints.RH_dark
@@ -534,27 +589,14 @@ def run_hourly_loop(
                     max(zone_eff.deh_flow_m3h, 0.0), deh.flow_design_m3h
                 )
                 _deh_flow_frac = _ov_flow / deh.flow_design_m3h
-            dh = deh.step(
-                T_z,
-                RH_z,
-                W_z,
-                dt,
-                deh_setpoint=RH_sp,
-                is_light=light_now,
-                m_override=(zone_eff.deh_m if zone_eff is not None else None),
-                flow_fraction_override=_deh_flow_frac,
-            )
 
             # P0-4 full-load observation (read-only on device outputs).
 
-            if hv["mode"] == "cool" and hv["P_elec_W"] >= hvac_cool_full_w:
+            if hv["mode"] == "cool" and (hv["mod"] >= 0.999 or hv["P_elec_W"] >= hvac_cool_full_w):
                 cool_full_s += 1
 
             elif hv["mode"] == "heat" and hv["P_elec_W"] >= hvac_heat_full_w:
                 heat_full_s += 1
-
-            if dh["mod"] >= 0.999:
-                deh_full_s += 1
 
             # P4-11: runtime PAR from the LED power state (matches the
 
@@ -822,6 +864,13 @@ def run_hourly_loop(
             P_erv_fan_s = 0.0
 
             econ_active = econ_on and hv["mode"] == "cool" and T_ext_s <= T_z - econ_dt_k
+            # Wave 2 M3b: enthalpy economizer & humidity lockout (default-off zero drift).
+            if econ_active and econ_mode == "enthalpy":
+                if enthalpy(T_ext_s, W_ext) > enthalpy(T_z, W_z) - econ_dh_kj_kg:
+                    econ_active = False
+            if econ_active and econ_max_w is not None:
+                if W_ext > econ_max_w:
+                    econ_active = False
 
             # C1: econ_override — None keeps the legacy criterion above;
             # True forces the economizer on whenever the hardware is
@@ -855,7 +904,11 @@ def run_hourly_loop(
                 econ_active_s += dt
 
                 if erv_fan_w > 0.0 and erv_fan_ref_flow > 0.0:
-                    P_erv_fan_s = erv_fan_w * (_econ_flow_eff / erv_fan_ref_flow)
+                    _f_rat = _econ_flow_eff / erv_fan_ref_flow
+                    if erv_fan_power_law == "cube":
+                        P_erv_fan_s = erv_fan_w * _f_rat * _f_rat * _f_rat
+                    else:
+                        P_erv_fan_s = erv_fan_w * _f_rat
 
             elif erv_on:
                 # C2b: erv_flow_m3h (policy) overrides the core airflow,
@@ -886,7 +939,11 @@ def run_hourly_loop(
                     if _erv_flow_ov is None:
                         P_erv_fan_s = erv_fan_w
                     else:
-                        P_erv_fan_s = erv_fan_w * (_flow_eff / erv_fan_ref_flow)
+                        _f_rat = _flow_eff / erv_fan_ref_flow
+                        if erv_fan_power_law == "cube":
+                            P_erv_fan_s = erv_fan_w * _f_rat * _f_rat * _f_rat
+                        else:
+                            P_erv_fan_s = erv_fan_w * _f_rat
 
             # Transpiration evaporative cooling: water absorbs L_v from
 
@@ -911,6 +968,34 @@ def run_hourly_loop(
             # condensation heat is backed out of the heat balance.
 
             air_mass = p.envelope.V_room * p.envelope.rho_air
+            W_sp_kgs = temp_rh_to_ah(T_z, RH_sp, pressure_kpa=P_atm)
+
+            # W9: evaluate DEH AFTER HVAC, transpiration, infiltration, and
+            # ERV/economizer so the pre-step available moisture cap can drive
+            # compressor speed / duty cycle and power directly (inventory_power_coupling=True).
+            # When False, m_max_kgs=None preserves the legacy post-step-only cap.
+            m_deh_avail = None
+            if p.deh.inventory_power_coupling:
+                _src = max(0.0, E_trans + M_inf + M_perm + M_erv)
+                if W_z <= W_sp_kgs:
+                    _inv = 0.0
+                else:
+                    _inv = max(0.0, (W_z - W_sp_kgs) * air_mass) / dt
+                m_deh_avail = max(0.0, _inv + _src - hv["M_hvac_kgs"])
+
+            dh = deh.step(
+                T_z,
+                RH_z,
+                W_z,
+                dt,
+                deh_setpoint=RH_sp,
+                is_light=light_now,
+                m_override=(zone_eff.deh_m if zone_eff is not None else None),
+                flow_fraction_override=_deh_flow_frac,
+                m_max_kgs=m_deh_avail,
+            )
+            if dh["mod"] >= 0.999:
+                deh_full_s += 1
 
             M_deh_nom = dh["M_deh_kgs"]
 
@@ -926,7 +1011,7 @@ def run_hourly_loop(
                 M_inf_kgs=M_inf,
                 M_perm_kgs=M_perm,
                 M_erv_kgs=M_erv,
-                W_setpoint_kgs=temp_rh_to_ah(T_z, RH_sp, pressure_kpa=P_atm),
+                W_setpoint_kgs=W_sp_kgs,
             )
 
             # Heat-balance correction: dh["Q_DH_W"] carries the nominal
@@ -945,11 +1030,15 @@ def run_hourly_loop(
 
             # condenser).
 
-            q_removal_corr = -(1.0 - removal_scale) * M_deh_nom * L_v
+            q_removal_corr = -(M_deh_nom - M_deh_act) * L_v
 
-            # Infiltration latent: M_inf carries L_v*M_inf of latent energy
-
-            # into/out of the room — closed by +Q_lat_inf (P1-2).
+            # Sensible-T + water-vapor-W balance convention (Wave 1 ECO fix):
+            # step_temperature integrates dry-bulb sensible fluxes plus indoor
+            # phase changes (-E_trans*L_v, +M_deh*L_v, +sat_clip*L_v), while
+            # M_inf / M_perm / M_erv enter step_humidity directly.  Adding
+            # Q_lat_inf or Q_lat_erv here would double-count latent energy
+            # once moisture condenses on the DEH coil and would falsely heat
+            # the room when cool humid outdoor air enters via the economizer.
 
             Q_total = (
                 hv["Q_HVAC_W"]
@@ -958,7 +1047,6 @@ def run_hourly_loop(
                 + Q_wall
                 + Q_solar
                 + Q_inf
-                + Q_lat_inf
                 - E_trans * L_v
                 + q_removal_corr
             )
@@ -978,7 +1066,7 @@ def run_hourly_loop(
             # both sit in the room boundary; conservative).
 
             if erv_on or econ_active:
-                Q_total += Q_erv + Q_lat_erv
+                Q_total += Q_erv
 
                 M_total += M_erv
 
@@ -1005,7 +1093,9 @@ def run_hourly_loop(
 
             W_z_new, wmeta = ode.step_humidity(W_z, M_total, T_z=T_z_new, dt=dt, return_meta=True)
 
-            q_corr = (wmeta["sat_clipped_kg"] - wmeta["floor_clipped_kg"]) * L_v
+            store_kg += (W_z_new - W_z) * air_mass  # W2: vapour storage change
+
+            q_corr = (wmeta["sat_clipped_kg"] - wmeta["floor_clipped_kg"]) * L_v / dt
 
             if q_corr != 0.0:
                 T_z_new, tmeta = ode.step_temperature(T_z, Q_total + q_corr, dt, return_meta=True)
@@ -1048,7 +1138,7 @@ def run_hourly_loop(
             # (P_elec = P_comp + fan, device contract); zero when off.
 
             if dh["is_on"]:
-                deh_comp_kwh += (dh["P_elec_W"] - deh.fan_power_w) * dt / 3.6e6
+                deh_comp_kwh += (dh["P_elec_W"] - dh["fan_w"]) * dt / 3.6e6
 
             if removal_scale < 1.0:
                 deh_perf["removal_limited_events"] += 1
@@ -1056,6 +1146,45 @@ def run_hourly_loop(
                 deh_perf["removal_limited_water_kg"] += (
                     (1.0 - removal_scale) * (M_deh_nom + M_hvac_nom) * dt
                 )
+
+            # ── W2 moisture ledger (reporting only) ─────────────────────
+            # Every line re-reads a value the physics already consumed;
+            # nothing below feeds a state, a device or an existing meter.
+            # Definitions (per hour unless stated):
+            #   W_z             kg/kg, sub-step-mean zone humidity ratio
+            #   SHR             -, coil-capacity-weighted sub-step SHR; 1.0
+            #                   when the coil does not cool (device convention)
+            #   removal_scale   -, sub-step-mean inventory-cap ratio (1 = uncapped)
+            #   M_transp_kg     transpiration water
+            #   M_inf_kg        net infiltration + permeance + ERV/economizer moisture
+            #   M_store_kg      change of the vapour held in the room air
+            #   clip_water_kg   net water removed by the [0, W_sat] clamps
+            #                   (saturation clip positive, floor clip negative)
+            #   M_deh_kg / M_deh_nom_kg       DEH actual / nominal removal
+            #   M_coil_kg / M_coil_nom_kg     HVAC-coil actual / nominal condensate
+            #   Q_coil_lat_Wh   SHR-split coil latent heat (1 - SHR) * Q_total
+            #   Q_deh_W         W, heat the DEH adds to the room heat balance
+            #                   (device heat with the un-condensed share backed out)
+            #   P_deh_comp_W    W, DEH compressor power = P_elec - fan while ON
+            #   P_deh_comp_scaled_W  W, compressor power x removal_scale
+            transp_kg += E_trans * dt
+            inf_kg += (M_inf + M_perm + M_erv) * dt
+            deh_kg += M_deh_act * dt
+            deh_nom_kg += M_deh_nom * dt
+            coil_kg += M_hvac_act * dt
+            coil_nom_kg += M_hvac_nom * dt
+            scale_sum += removal_scale
+            p_comp_deh = dh["P_elec_W"] - dh["fan_w"] if dh["is_on"] else 0.0
+            comp_wh += p_comp_deh * dt / 3600.0
+            deh_scale = (M_deh_act / M_deh_nom) if M_deh_nom > 0.0 else 1.0
+            comp_scaled_wh += p_comp_deh * deh_scale * dt / 3600.0
+            deh_heat_wh += (dh["Q_DH_W"] + q_removal_corr) * dt / 3600.0
+            clip_kg += wmeta["sat_clipped_kg"] - wmeta["floor_clipped_kg"]
+            if hv["mode"] == "cool" and hv["mod"] > 0.0:
+                q_coil_total = hv["Q_total_W"]
+                coil_lat_wh += (1.0 - hv["SHR"]) * q_coil_total * dt / 3600.0
+                shr_num += q_coil_total * hv["SHR"]
+                shr_den += q_coil_total
 
             P_tot = hv["P_elec_W"] + dh["P_elec_W"] + P_led_s + p.equipment_power_w
 
@@ -1094,6 +1223,8 @@ def run_hourly_loop(
             t_sum += T_z
 
             rh_sum += RH_z
+
+            w_sum += W_z  # W2: sub-step-end humidity ratio
 
             if not (np.isfinite(T_z) and np.isfinite(W_z)):
                 raise RuntimeError(
@@ -1162,6 +1293,23 @@ def run_hourly_loop(
 
             E_co2_Wh[h] = co2_wh
 
+        # ── W2 moisture-ledger row ─────────────────────────────────────
+        ledger["W_z"][h] = w_sum / sub
+        ledger["SHR"][h] = shr_num / shr_den if shr_den > 0.0 else 1.0
+        ledger["removal_scale"][h] = scale_sum / sub
+        ledger["M_transp_kg"][h] = transp_kg
+        ledger["M_inf_kg"][h] = inf_kg
+        ledger["M_store_kg"][h] = store_kg
+        ledger["clip_water_kg"][h] = clip_kg
+        ledger["M_deh_kg"][h] = deh_kg
+        ledger["M_deh_nom_kg"][h] = deh_nom_kg
+        ledger["M_coil_kg"][h] = coil_kg
+        ledger["M_coil_nom_kg"][h] = coil_nom_kg
+        ledger["Q_coil_lat_Wh"][h] = coil_lat_wh
+        ledger["Q_deh_W"][h] = deh_heat_wh
+        ledger["P_deh_comp_W"][h] = comp_wh
+        ledger["P_deh_comp_scaled_W"][h] = comp_scaled_wh
+
         # ── monthly accumulation ──
 
         monthly_energy[month_idx, 0] += load_kw[h]
@@ -1228,6 +1376,8 @@ def run_hourly_loop(
             cycle_h = 0.0  # stage clock resets with X_d (staged methods)
 
             next_harvest_h += harvest_hours
+
+    deh_perf[HOURLY_LEDGER_KEY] = ledger
 
     return LoopState(
         X_d=X_d,

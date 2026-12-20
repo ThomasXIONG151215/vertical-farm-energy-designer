@@ -135,7 +135,7 @@ def temp_rh_to_wetbulb(
     tol: float = 1e-6,
 ) -> float:
     """Wet-bulb temperature (C) via Newton-Raphson on the psychrometric equation."""
-    ah = temp_rh_to_ah(temp_c, rh_pct)
+    ah = temp_rh_to_ah(temp_c, rh_pct, pressure_kpa=pressure_kpa)
     t_wb = temp_c * math.atan(0.151977 * math.sqrt(rh_pct + 8.313659))
     t_wb += math.atan(temp_c + rh_pct) - math.atan(rh_pct - 1.676331)
     t_wb += 0.00391838 * (rh_pct**1.5) * math.atan(0.023101 * rh_pct) - 4.686035

@@ -32,7 +32,7 @@ from vfed.design.presets import preset_609
 
 # Zero-drift oracle (shared with test_40 -- platform-dependent float
 # ordering gives two accepted digests).
-WIN = "1764f7e6ee6e185d41e8b438a2c3c81320f38e9d02468446dc5f249a25870192"
+WIN = "eba1cc853bf8262512e2b297782084ef17d11e74870514f29b7021174f8fa3cb"
 LINUX = "ede65ba07d51c5ed4aa52f353f93590925a80fda93edf70c7436b2db8fa0c336"
 ACCEPTED = frozenset({WIN, LINUX})
 
@@ -189,9 +189,13 @@ def test_hvac_m_override_scales_hvac_energy():
 
 
 def test_deh_m_override_scales_deh_energy():
+    # Under W9 inventory-power coupling, both m=1.0 and m=0.5 exceed the
+    # room's available moisture on preset_609 and land at the same capped
+    # output.  Compare an unconstrained high load (or m=0.5 vs m=0.05) so
+    # the test exercises the runtime deh_m override directly.
     weather = synthetic_weather(48)
-    hi = _run(preset_609(), weather, policy=ConstantPolicy(deh_m=1.0))
-    lo = _run(preset_609(), weather, policy=ConstantPolicy(deh_m=0.5))
+    hi = _run(preset_609(), weather, policy=ConstantPolicy(deh_m=0.5))
+    lo = _run(preset_609(), weather, policy=ConstantPolicy(deh_m=0.05))
     e_hi = float(np.sum(hi.timeseries["E_deh_Wh"]))
     e_lo = float(np.sum(lo.timeseries["E_deh_Wh"]))
     assert e_hi > 0.0  # DEH actually runs (transpiration loads the room)

@@ -37,6 +37,13 @@ CURVE_FAN_DEH = "deh_fan_power_poly"
 CURVE_DEH_POLY_E = "deh_poly_e"
 CURVE_DEH_SETPOINT = "deh_setpoint_lookup"
 
+# Wave 2 M4 additive curve constants (DEVICE_CURVES keeps the original 4).
+CURVE_HVAC_CARNOT_COP = "hvac_carnot_cop"
+CURVE_HVAC_CAP_EIR_FT = "hvac_cap_eir_ft"
+CURVE_HVAC_EIR_SPEED = "hvac_eir_speed"
+CURVE_DEH_WR_EF_MAP = "deh_wr_ef_map"
+CURVE_PLF_STANDBY = "plf_standby"
+
 DEVICE_CURVES = (CURVE_FAN_HVAC, CURVE_FAN_DEH, CURVE_DEH_POLY_E, CURVE_DEH_SETPOINT)
 
 # "Effectively distinct" rounding grid per column.

@@ -132,13 +132,14 @@ def test_summary_additive_keys(sim_shanghai_2025):
 
 
 def test_shanghai_2025_rh_kpi_pins(sim_shanghai_2025):
+    # Wave-2 promoted defaults re-pin (2026-12-20)
     s = sim_shanghai_2025.summary
     assert s["rh_setpoint_pct"] == 65.0
-    assert s["rh_exceed_hours"] == 5368
-    assert s["rh_exceed_pct"] == 0.6128
-    assert s["rh_p95_pct"] == 67.74
-    assert s["rh_max_pct"] == 68.16
-    assert s["rh_disease_risk_hours"] == 0  # max 68.16 % < 85 % default band
+    assert s["rh_exceed_hours"] == 5292
+    assert s["rh_exceed_pct"] == 0.6041
+    assert s["rh_p95_pct"] == 67.95
+    assert s["rh_max_pct"] == 68.33
+    assert s["rh_disease_risk_hours"] == 0  # max 68.33 % < 85 % default band
 
 
 # ── same-array self-consistency: recompute from exported timeseries.csv ────
@@ -204,12 +205,13 @@ def test_threshold_validation_fails_fast(bad):
 
 
 def test_physics_zero_drift_pins(sim_shanghai_2025):
+    # Wave-2 promoted defaults re-pin (2026-12-20): 55312.39->54977.06 kWh
     s = sim_shanghai_2025.summary
-    assert s["annual_energy_kwh"] == pytest.approx(61582.59, abs=5e-3)
-    assert s["specific_energy_kwh_per_kg"] == pytest.approx(30.6261, abs=5e-4)
-    assert s["annual_harvest_kg"] == pytest.approx(100.54, abs=5e-3)
-    assert s["annual_grid_cost_net"] == pytest.approx(6158.26, abs=0.01)
-    assert s["lcoe"] == pytest.approx(0.6687, abs=5e-5)
+    assert s["annual_energy_kwh"] == pytest.approx(54977.06, abs=5e-3)
+    assert s["specific_energy_kwh_per_kg"] == pytest.approx(27.3579, abs=5e-4)
+    assert s["annual_harvest_kg"] == pytest.approx(100.48, abs=5e-3)
+    assert s["annual_grid_cost_net"] == pytest.approx(5497.71, abs=0.01)
+    assert s["lcoe"] == pytest.approx(0.737, abs=5e-5)
 
 
 # ── monthly rh_exceed_hours closes against the annual scalar ───────────────

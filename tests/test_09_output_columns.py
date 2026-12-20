@@ -8,7 +8,10 @@ Pins the zero-drift additive fix set:
     shares flattened (hvac_pct / deh_pct / led_pct / misc_pct) and
     harvest_final_standing_kg (year-end standing crop, in NO monthly bucket);
   * every summary.csv cell is ast.literal_eval-parseable (no np.float64 repr);
-  * the sweep results.csv column set stays exactly the 32 P1-2 columns.
+  * the sweep results.csv column set stays exactly the 32 P1-2 columns;
+  * W2 (validation phase 1): the hourly moisture ledger is exposed as the
+    side table ``result.moisture_timeseries`` and the legacy ``timeseries``
+    key set is untouched (the zero-drift sha256 oracles hash that dict).
 """
 import ast
 import csv
@@ -18,6 +21,7 @@ import numpy as np
 import pytest
 
 from vfed.design.engine import DesignEngine
+from vfed.design.engine_loop import MOISTURE_COLUMNS
 from vfed.design.presets import preset_609
 from vfed.design.result import SimulationResult, _ensure_json_safe
 
@@ -142,25 +146,27 @@ def test_shanghai_2025_harvest_attribution(sim_shanghai_2025):
     scalar, not folded into any month."""
     m = sim_shanghai_2025.monthly
     s = sim_shanghai_2025.summary
-    assert m["harvest_kg"][0] == pytest.approx(8.3312, abs=5e-4)
-    assert s["harvest_final_standing_kg"] == pytest.approx(1.4617, abs=5e-4)
-    assert s["annual_harvest_kg"] == pytest.approx(100.54, abs=5e-3)
+    # Wave-2 promoted defaults re-pin (2026-12-20)
+    assert m["harvest_kg"][0] == pytest.approx(8.3189, abs=5e-4)
+    assert s["harvest_final_standing_kg"] == pytest.approx(1.4609, abs=5e-4)
+    assert s["annual_harvest_kg"] == pytest.approx(100.48, abs=5e-3)
     assert sum(m["harvest_kg"]) == pytest.approx(
         s["annual_harvest_kg"] - s["harvest_final_standing_kg"], abs=0.01
     )
 
 
 def test_shanghai_2025_zero_drift_and_cost_closure(sim_shanghai_2025):
+    # Wave-2 promoted defaults re-pin (2026-12-20): 55312.39->54977.06 kWh
     s = sim_shanghai_2025.summary
-    assert s["annual_energy_kwh"] == pytest.approx(61582.59, abs=5e-3)
-    assert s["specific_energy_kwh_per_kg"] == pytest.approx(30.6261, abs=5e-4)
+    assert s["annual_energy_kwh"] == pytest.approx(54977.06, abs=5e-3)
+    assert s["specific_energy_kwh_per_kg"] == pytest.approx(27.3579, abs=5e-4)
     assert s["annual_led_kwh"] == pytest.approx(42048.0, abs=0.01)
-    assert s["annual_hvac_kwh"] == pytest.approx(10259.65, abs=0.01)
-    assert s["lcoe"] == pytest.approx(0.6687, abs=5e-5)
-    assert s["annual_grid_cost_net"] == pytest.approx(6158.26, abs=0.01)
+    assert s["annual_hvac_kwh"] == pytest.approx(8954.53, abs=0.01)
+    assert s["lcoe"] == pytest.approx(0.737, abs=5e-5)
+    assert s["annual_grid_cost_net"] == pytest.approx(5497.71, abs=0.01)
     m = sim_shanghai_2025.monthly
-    assert sum(m["electricity_cost"]) == pytest.approx(6158.26, abs=0.01)
-    assert sum(m["grid_import_kwh"]) == pytest.approx(61582.59, abs=0.01)
+    assert sum(m["electricity_cost"]) == pytest.approx(5497.71, abs=0.01)
+    assert sum(m["grid_import_kwh"]) == pytest.approx(54977.06, abs=0.01)
 
 
 # ── PV/battery enabled: dispatch columns appear and close ────────────────
@@ -260,3 +266,47 @@ def test_sweep_column_set_unchanged(project_609):
     # no P1-3a summary scalars may leak into the sweep table
     for leaked in ("annual_led_kwh", "annual_hvac_kwh", "hvac_pct", "harvest_final_standing_kg"):
         assert leaked not in df.columns
+
+
+# ── W2: hourly moisture ledger (side table) ───────────────────────────────
+# The ledger columns are defined in vfed/design/engine_loop.py
+# (MOISTURE_COLUMNS).  They ride on ``result.moisture_timeseries`` and are
+# deliberately NOT merged into ``result.timeseries``: tests/test_23..47 pin
+# the sha256 of that whole dict, so the legacy key set below must not move.
+LEGACY_TIMESERIES_KEYS_609 = {
+    "hour_of_year",
+    "month",
+    "day",
+    "hour_of_day",
+    "T_z",
+    "RH_z",
+    "T_ext",
+    "RH_ext",
+    "GHI",
+    "load_kw",
+    "E_hvac_Wh",
+    "E_deh_Wh",
+    "E_led_Wh",
+    "E_misc_Wh",
+    "X_d",
+    "timestamp",
+    "price",
+}
+LEDGER_TIME_KEYS = ("hour_of_year", "month", "day", "hour_of_day")
+
+
+def test_moisture_ledger_columns_present(sim_609):
+    led = sim_609.moisture_timeseries
+    n = len(sim_609.timeseries["T_z"])
+    for col in MOISTURE_COLUMNS:
+        assert col in led, f"missing moisture-ledger column: {col}"
+        assert len(led[col]) == n
+        assert np.isfinite(np.asarray(led[col], dtype=float)).all()
+    # the ledger carries its own copy of the time axes, aligned row by row
+    for col in LEDGER_TIME_KEYS:
+        assert led[col] == sim_609.timeseries[col]
+
+
+def test_legacy_timeseries_keys_untouched_by_moisture_ledger(sim_609):
+    assert set(sim_609.timeseries) == LEGACY_TIMESERIES_KEYS_609
+    assert not (set(MOISTURE_COLUMNS) & set(sim_609.timeseries))

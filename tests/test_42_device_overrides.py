@@ -406,6 +406,7 @@ def test_condensate_transport_chain():
 
 
 def _hvac_f2(**kw) -> HVACDevice:
+    kw.setdefault("shr_mode", "fallback")
     return HVACDevice(cop=COPModel(mode="constant", value=4.0), **kw)
 
 

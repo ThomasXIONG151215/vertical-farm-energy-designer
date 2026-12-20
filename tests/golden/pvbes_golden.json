@@ -1,39 +1,39 @@
 {
   "annual_capital": 2329.83,
-  "annual_energy_kwh": 61582.59,
+  "annual_energy_kwh": 54977.06,
   "annual_ghi_kwh_m2": 1569.54,
-  "annual_grid_cost_net": 3047.87,
-  "annual_harvest_fw_kg": 2010.79,
-  "annual_harvest_kg": 100.54,
-  "annual_hvac_kwh": 10259.65,
+  "annual_grid_cost_net": 2405.29,
+  "annual_harvest_fw_kg": 2009.55,
+  "annual_harvest_kg": 100.48,
+  "annual_hvac_kwh": 8954.53,
   "annual_led_kwh": 42048.0,
-  "annual_om": 35474.07,
-  "annual_om_pct_of_cost": 0.8684,
-  "annual_water_m3": 10.76,
-  "battery_charge_kwh": 6871.49,
-  "battery_cycles": 125.06,
-  "battery_discharge_kwh": 5690.32,
-  "battery_recon_grid_kwh": 21.84,
+  "annual_om": 35474.02,
+  "annual_om_pct_of_cost": 0.8822,
+  "annual_water_m3": 10.73,
+  "battery_charge_kwh": 7722.96,
+  "battery_cycles": 140.56,
+  "battery_discharge_kwh": 6395.42,
+  "battery_recon_grid_kwh": 21.82,
   "capital_total": 22627.91,
-  "deh_pct": 0.1506,
+  "deh_pct": 0.0723,
   "deh_smer": {
     "control_mode": "vfd",
-    "deh_comp_energy_kwh": 8924.59,
-    "deh_total_energy_kwh": 9274.94,
-    "delivered_smer_kg_per_kwh": 1.03,
-    "effective_smer_kg_per_kwh": 2.063,
+    "deh_comp_energy_kwh": 3784.34,
+    "deh_total_energy_kwh": 3974.53,
+    "delivered_smer_kg_per_kwh": 1.925,
+    "effective_smer_kg_per_kwh": 1.926,
     "rated_smer_kg_per_kwh": 3.5,
     "smer_curve": false,
-    "smer_map": false
+    "smer_map": true
   },
   "dehumidifier_performance": {
-    "deh_actual_dehum_kg": 9190.2,
-    "deh_nominal_dehum_kg": 18408.5,
-    "deh_utilization": 0.4992,
-    "hvac_actual_dehum_kg": 1566.0,
-    "hvac_nominal_dehum_kg": 3760.1,
-    "removal_limited_events": 41269,
-    "removal_limited_water_kg": 11412.324
+    "deh_actual_dehum_kg": 7283.3,
+    "deh_nominal_dehum_kg": 7289.9,
+    "deh_utilization": 0.9991,
+    "hvac_actual_dehum_kg": 3449.1,
+    "hvac_nominal_dehum_kg": 3449.1,
+    "removal_limited_events": 18366,
+    "removal_limited_water_kg": 6.596
   },
   "dry_matter_fraction": 0.05,
   "full_load_diagnostics": {
@@ -49,9 +49,9 @@
       "pct": 0.0
     },
     "hvac_cool": {
-      "hours": 241,
-      "max_streak_h": 8,
-      "pct": 2.75
+      "hours": 14,
+      "max_streak_h": 4,
+      "pct": 0.16
     },
     "hvac_heat": {
       "hours": 0,
@@ -59,13 +59,13 @@
       "pct": 0.0
     }
   },
-  "grid_charged_kwh": 21.84,
-  "grid_export_kwh": 74.66,
-  "grid_import_kwh": 30516.04,
-  "grid_independence_pct": 50.4,
-  "harvest_final_standing_kg": 1.4617,
-  "harvest_per_month_avg_kg": 8.26,
-  "hvac_pct": 0.1666,
+  "grid_charged_kwh": 21.82,
+  "grid_export_kwh": 141.4,
+  "grid_import_kwh": 24123.62,
+  "grid_independence_pct": 56.1,
+  "harvest_final_standing_kg": 1.4609,
+  "harvest_per_month_avg_kg": 8.25,
+  "hvac_pct": 0.1629,
   "hvac_upgrades": {
     "cop_soft_cap": false,
     "crankcase_energy_kwh": 0.0,
@@ -73,8 +73,8 @@
     "defrost_energy_kwh": 0.0,
     "defrost_events": 0
   },
-  "lcoe": 0.6634,
-  "led_pct": 0.6828,
+  "lcoe": 0.7314,
+  "led_pct": 0.7648,
   "misc_pct": 0.0,
   "moisture_clamp_stats": {
     "floor_clip_events": 0,
@@ -85,20 +85,20 @@
   "opex_labor_per_year": 30000.0,
   "opex_misc_per_year": 5000.0,
   "pv_generation_kwh": 32322.38,
-  "pv_self_consumed_kwh": 25398.07,
-  "pv_self_consumption_rate": 0.7858,
-  "pv_self_supply_kwh": 31070.3,
+  "pv_self_consumed_kwh": 24479.84,
+  "pv_self_consumption_rate": 0.7574,
+  "pv_self_supply_kwh": 30857.19,
   "rh_disease_risk_hours": 0,
-  "rh_exceed_hours": 5368,
-  "rh_exceed_pct": 0.6128,
-  "rh_max_pct": 68.16,
-  "rh_p95_pct": 67.74,
+  "rh_exceed_hours": 5292,
+  "rh_exceed_pct": 0.6041,
+  "rh_max_pct": 68.33,
+  "rh_p95_pct": 67.95,
   "rh_setpoint_pct": 65.0,
-  "specific_cost_per_kg": 20.3163,
-  "specific_energy_kwh_per_kg": 30.6261,
+  "specific_cost_per_kg": 20.0091,
+  "specific_energy_kwh_per_kg": 27.3579,
   "temperature_clamp_stats": {
     "clip_events": 0,
     "clipped_deg_c": 0.0
   },
-  "total_electricity_cost": 3047.87
+  "total_electricity_cost": 2405.29
 }

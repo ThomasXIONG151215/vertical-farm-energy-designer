@@ -194,18 +194,21 @@ def _limit_removal_by_inventory(
     if removal_nom <= 0.0 or dt <= 0.0:
         return M_deh_kgs, M_hvac_kgs, 1.0
     source = max(0.0, E_trans_kgs + M_inf_kgs + M_perm_kgs + M_erv_kgs)  # kg/s
-    if W_setpoint_kgs is not None and W_z <= W_setpoint_kgs:
-        inventory = 0.0  # at/below set point: devices must not actively dry
-    else:
-        inventory = max(0.0, W_z * air_mass) / dt
-        if W_setpoint_kgs is not None:
-            # only the vapour above the set point may be drawn this step
-            inventory = max(0.0, (W_z - W_setpoint_kgs) * air_mass) / dt
-    available = inventory + source  # kg/s
-    if removal_nom <= available:
-        return M_deh_kgs, M_hvac_kgs, 1.0
-    scale = available / removal_nom
-    return M_deh_kgs * scale, M_hvac_kgs * scale, scale
+    if W_setpoint_kgs is None:
+        available = max(0.0, W_z * air_mass) / dt + source
+        if removal_nom <= available:
+            return M_deh_kgs, M_hvac_kgs, 1.0
+        scale = available / removal_nom
+        return M_deh_kgs * scale, M_hvac_kgs * scale, scale
+    # Temperature-driven HVAC DX coil condensation is governed by coil physics
+    # (bounded only by physical air vapour inventory >= 0), NOT by the DEH
+    # humidistat setpoint W_setpoint_kgs.
+    avail_phys = max(0.0, W_z * air_mass) / dt + source
+    M_hvac_act = min(M_hvac_kgs, avail_phys)
+    avail_deh = max(0.0, (W_z - W_setpoint_kgs) * air_mass / dt) + source - M_hvac_act
+    M_deh_act = min(M_deh_kgs, max(0.0, avail_deh))
+    scale = (M_deh_act + M_hvac_act) / removal_nom
+    return M_deh_act, M_hvac_act, scale
 
 
 # ── P0-4: full-load (saturation) diagnostics ───────────────────────────
@@ -349,11 +352,15 @@ def _wall_rc_stability_guard(p) -> None:
     c_z_j = e.C_z * 3600.0  # Wh/K -> J/K
     c_m_j = e.C_mass * 3600.0  # Wh/K -> J/K
     m_dot = e.ach * e.V_room * e.rho_air / 3600.0  # kg/s
-    # R34/W3-E: an enabled ERV adds its UNRECOVERED (1 - eps_s) share of
-    # the ventilation mass flow to the air-node conductance (the recovered
-    # share is exchanged inside the core, not with the room air).
+    # R34/W3-E + Wave-1 ECO fix: include the worst-case unrecovered fresh-air
+    # conductance across ERV and economizer bypass so RC walls cannot diverge
+    # when the economizer damper opens at full airflow.
+    _vent_flow = 0.0
     if e.erv_enabled:
-        m_dot += (1.0 - e.erv_sensible_eff) * e.erv_flow_m3h * e.rho_air / 3600.0
+        _vent_flow = (1.0 - e.erv_sensible_eff) * e.erv_flow_m3h
+    if e.economizer_enabled:
+        _vent_flow = max(_vent_flow, e.economizer_flow_m3h)
+    m_dot += _vent_flow * e.rho_air / 3600.0
     g_z_ext = e.U_wall_A + m_dot * e.cp_air  # W/K direct channel + infiltration
     a = (g_z_ext + e.g_im) / c_z_j
     b = (e.g_em + e.g_im) / c_m_j
@@ -399,9 +406,14 @@ def _wall_rc3_stability_guard(p) -> None:
     c_s_j = e.C_surface * 3600.0
     c_m_j = e.C_mass * 3600.0
     m_dot = e.ach * e.V_room * e.rho_air / 3600.0  # kg/s
-    # R34/W3-E: same unrecovered-ERV conductance term as the 2R2C guard.
+    # R34/W3-E + Wave-1 ECO fix: same worst-case unrecovered fresh-air term as
+    # the 2R2C guard (covers both ERV and economizer bypass flow).
+    _vent_flow = 0.0
     if e.erv_enabled:
-        m_dot += (1.0 - e.erv_sensible_eff) * e.erv_flow_m3h * e.rho_air / 3600.0
+        _vent_flow = (1.0 - e.erv_sensible_eff) * e.erv_flow_m3h
+    if e.economizer_enabled:
+        _vent_flow = max(_vent_flow, e.economizer_flow_m3h)
+    m_dot += _vent_flow * e.rho_air / 3600.0
     g_z_ext = e.U_wall_A + m_dot * e.cp_air  # W/K direct channel + infiltration
     a11 = -(g_z_ext + e.g_sa) / c_z_j
     a22 = -(e.g_sa + e.g_sm) / c_s_j
@@ -426,8 +438,8 @@ def _wall_rc3_stability_guard(p) -> None:
     if disc >= 0.0:
         # Trigonometric form: lam_k = m*cos(theta - 2*pi*k/3) - c2/3.
         m = 2.0 * math.sqrt(-pp / 3.0)
-        arg = 3.0 * qq / (pp * m)
-        theta = math.acos(arg if arg > -1.0 else -1.0) / 3.0
+        arg = max(-1.0, min(1.0, 3.0 * qq / (pp * m)))
+        theta = math.acos(arg) / 3.0
         lam_max = 0.0
         for k in range(3):
             lam = m * math.cos(theta - 2.0 * math.pi * k / 3.0) - c2 / 3.0
@@ -727,12 +739,22 @@ def _build_devices(p, P_atm: float = 101.325):
         evaporation=p.deh.evaporation,
         evap_rate_kgs=p.deh.evap_rate_kgs,
         evap_film_fraction=p.deh.evap_film_fraction,
+        # Wave 2 M3 opt-in upgrades (all default-off for zero drift).
+        power_basis=p.deh.power_basis,
+        wr_map_coef=p.deh.wr_map_coef,
+        ef_map_coef=p.deh.ef_map_coef,
+        low_temp_mode=p.deh.low_temp_mode,
+        smer_speed_poly=p.deh.smer_speed_poly,
+        plf_cd=p.deh.plf_cd,
+        standby_w=p.deh.standby_w,
     )
     # DEH net sensible heat rejection at the design point: P_comp + fan only.
     # m_dh*L_v must NOT be added here — the transpiration portion cancels
     # with E_trans*L_v, which the HVAC balance deliberately omits (adding
     # both double-counts).
-    deh_net_heat_w = deh._poly_power(T_sp, W_z) + p.deh.fan_power_w
+    deh_net_heat_w = (
+        P_ref if p.deh.power_basis == "rated_map" else deh._poly_power(T_sp, W_z)
+    ) + p.deh.fan_power_w
     # P2-2 (MAJOR): the DEH condenser releases M_deh*L_v to the room.  Only
     # the transpiration portion E_trans*L_v cancels against the evaporative
     # sink omitted from the HVAC balance; infiltration/permeance moisture
@@ -856,6 +878,17 @@ def _build_devices(p, P_atm: float = 101.325):
         evaporation=p.hvac.evaporation,
         evap_rate_kgs=p.hvac.evap_rate_kgs,
         evap_film_fraction=p.hvac.evap_film_fraction,
+        # Wave 2 M2 opt-in upgrades (all default-off for zero drift).
+        shr_mode=p.hvac.shr_mode,
+        power_model=p.hvac.power_model,
+        Q_rated_cool_w=p.hvac.Q_rated_cool_w,
+        cap_ft_cool=p.hvac.cap_ft_cool,
+        eir_ft_cool=p.hvac.eir_ft_cool,
+        cap_speed_poly=p.hvac.cap_speed_poly,
+        eir_speed_poly=p.hvac.eir_speed_poly,
+        standby_w=p.hvac.standby_w,
+        plf_cd=p.hvac.plf_cd,
+        aux_heat_w=p.hvac.aux_heat_w,
     )
 
     ode = RoomODESolver(
@@ -1061,6 +1094,10 @@ def _simulate_zone(
     econ_on = env.economizer_enabled
     econ_flow = env.economizer_flow_m3h
     econ_dt_k = env.economizer_delta_t_k
+    econ_mode = zp.envelope.economizer_mode
+    econ_dh_kj_kg = zp.envelope.economizer_delta_h_kj_kg
+    econ_max_w = zp.envelope.economizer_max_w_kg_kg
+    erv_fan_power_law = zp.envelope.erv_fan_power_law
     erv_fan_w = env.erv_fan_power_w
     # Reference flow for the fan-power linear scaling (EC motor,
     # first order): the flow the nameplate W refers to.
@@ -1132,6 +1169,10 @@ def _simulate_zone(
         econ_on=econ_on,
         econ_dt_k=econ_dt_k,
         econ_flow=econ_flow,
+        econ_mode=econ_mode,
+        econ_dh_kj_kg=econ_dh_kj_kg,
+        econ_max_w=econ_max_w,
+        erv_fan_power_law=erv_fan_power_law,
         erv_on=erv_on,
         erv_fan_w=erv_fan_w,
         erv_fan_ref_flow=erv_fan_ref_flow,
@@ -1550,6 +1591,10 @@ class DesignEngine:
         econ_on = env.economizer_enabled
         econ_flow = env.economizer_flow_m3h
         econ_dt_k = env.economizer_delta_t_k
+        econ_mode = p.envelope.economizer_mode
+        econ_dh_kj_kg = p.envelope.economizer_delta_h_kj_kg
+        econ_max_w = p.envelope.economizer_max_w_kg_kg
+        erv_fan_power_law = p.envelope.erv_fan_power_law
         erv_fan_w = env.erv_fan_power_w
         # Reference flow for the fan-power linear scaling (EC motor,
         # first order): the flow the nameplate W refers to.
@@ -1625,6 +1670,10 @@ class DesignEngine:
             econ_on=econ_on,
             econ_dt_k=econ_dt_k,
             econ_flow=econ_flow,
+            econ_mode=econ_mode,
+            econ_dh_kj_kg=econ_dh_kj_kg,
+            econ_max_w=econ_max_w,
+            erv_fan_power_law=erv_fan_power_law,
             erv_on=erv_on,
             erv_fan_w=erv_fan_w,
             erv_fan_ref_flow=erv_fan_ref_flow,

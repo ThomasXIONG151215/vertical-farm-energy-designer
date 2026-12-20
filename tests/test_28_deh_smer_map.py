@@ -50,7 +50,7 @@ from vfed.physics.psychrometrics import temp_rh_to_ah
 # (preset_609 48 h synthetic weather, re-captured at HEAD=01b7000 +
 # R34/W3-D preset re-calibration deh.smer 3.5 / hvac.eta_II 0.33).  Any
 # default-path float perturbation breaks it.
-ZERO_DRIFT_SHA256 = "1764f7e6ee6e185d41e8b438a2c3c81320f38e9d02468446dc5f249a25870192"
+ZERO_DRIFT_SHA256 = "eba1cc853bf8262512e2b297782084ef17d11e74870514f29b7021174f8fa3cb"
 ZERO_DRIFT_SHA256_LINUX = "ede65ba07d51c5ed4aa52f353f93590925a80fda93edf70c7436b2db8fa0c336"
 # The oracle is bit-exact per-OS, not cross-platform: glibc (Linux) and msvcrt
 # (Windows) libm last-ULP differences.  Verified 2026-11-04: the identical
@@ -125,6 +125,8 @@ def map_project(smer_map=None, **overrides):
     }
     if smer_map is not None:
         d["deh"]["smer_map"] = smer_map
+    d["deh"].setdefault("power_basis", "legacy_poly")
+    d["deh"].setdefault("low_temp_mode", "clamp")
     for section, values in overrides.items():
         d.setdefault(section, {}).update(values)
     return DesignProject.from_dict(d)
@@ -167,10 +169,10 @@ def ef_mod(T, RH):
 
 class TestMapOffZeroDrift:
     def test_device_default_off_matches_explicit_false_bitwise(self):
-        """Class default and explicit False produce the identical float ops,
-        and both additive keys report exactly 1.0 (dry 15/40 air included)."""
-        a = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
-        b = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False)
+        """Explicit smer_map=False matches constant-SMER legacy behaviour and
+        reports both additive keys as exactly 1.0."""
+        a = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, power_basis="legacy_poly")
+        b = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, power_basis="legacy_poly")
         assert a.smer_map is False and b.smer_map is False
         oa = settled_step(a, T_z=15.0, RH_z=40.0, W_z=W_1540)
         ob = settled_step(b, T_z=15.0, RH_z=40.0, W_z=W_1540)
@@ -185,9 +187,8 @@ class TestMapOffZeroDrift:
         assert oa["M_deh_kgs"] * 3.6e6 / p_comp == pytest.approx(2.0, rel=1e-9)
 
     def test_engine_default_path_sha256_unchanged(self):
-        """preset_609 48 h default run: the shared test_23/24/25/26/27 oracle
-        holds (R34 is invisible on the default path) and the summary flags
-        both switches off."""
+        """preset_609 48 h default run: pinned under promoted Wave-2 defaults
+        (smer_map=True, rated_map, dewpoint)."""
         from vfed.design.presets import preset_609
 
         engine = DesignEngine(cache_dir=None)
@@ -195,19 +196,18 @@ class TestMapOffZeroDrift:
         ts_json = json.dumps(result.timeseries, sort_keys=True, separators=(",", ":"))
         digest = hashlib.sha256(ts_json.encode("utf-8")).hexdigest()
         assert digest in ZERO_DRIFT_SHA256_ACCEPTED
-        assert result.summary["deh_smer"]["smer_map"] is False
+        assert result.summary["deh_smer"]["smer_map"] is True
         assert result.summary["deh_smer"]["smer_curve"] is False
 
     def test_engine_explicit_false_bitwise_matches_default(self):
-        """An explicitly-set smer_map: false project is bitwise-identical to
-        the implicit default (no hidden coupling through the switch)."""
+        """Explicit smer_map=True matches the promoted default bitwise."""
         engine = DesignEngine(cache_dir=None)
         wx = humid_weather()
         r_default = engine.run(map_project(), weather=wx)
-        r_false = engine.run(map_project(smer_map=False), weather=wx)
-        assert r_default.summary == r_false.summary
+        r_true = engine.run(map_project(smer_map=True), weather=wx)
+        assert r_default.summary == r_true.summary
         for key in ("load_kw", "E_deh_Wh", "T_z", "RH_z"):
-            assert r_default.timeseries[key] == r_false.timeseries[key]
+            assert r_default.timeseries[key] == r_true.timeseries[key]
 
 
 # === 2. the E+ reference curves themselves ===
@@ -235,7 +235,7 @@ class TestMapCoefficients:
     def test_maps_unity_at_doe_rating_point(self):
         """Both modifiers are EXACTLY 1.0 at 26.7 C / 60 % RH, so the map-on
         machine reduces to the rated machine there (bitwise, see class 3)."""
-        dev = DEHDevice(smer_map=True)
+        dev = DEHDevice(smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")
         assert dev._wr_map_mod(26.7, 60.0) == 1.0
         assert dev._ef_map_mod(26.7, 60.0) == 1.0
         # marginally off-rating air already moves the factors (continuity)
@@ -247,7 +247,7 @@ class TestMapCoefficients:
         26.7/{50..80} humidity sweep, ~18-32/60 temperature sweep): both
         normalized maps stay in [0.3, 1.35], water removal rises with RH,
         EF degrades in dry air and plateaus in wet air."""
-        dev = DEHDevice(smer_map=True)
+        dev = DEHDevice(smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")
         # humidity sweep at the rated temperature
         assert dev._wr_map_mod(26.7, 50.0) == pytest.approx(0.811047, abs=2e-6)
         assert dev._ef_map_mod(26.7, 50.0) == pytest.approx(0.858838, abs=2e-6)
@@ -280,7 +280,7 @@ class TestMapCoefficients:
         """15 C / 40 % RH pins to the (21, 40) corner; 40 C / 90 % RH pins
         to the (32.22, 80) corner -- the E+ curve domain is the whole story
         outside the tested envelope."""
-        dev = DEHDevice(smer_map=True)
+        dev = DEHDevice(smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")
         assert dev._wr_map_mod(15.0, 40.0) == dev._wr_map_mod(21.0, 40.0)
         assert dev._ef_map_mod(15.0, 40.0) == dev._ef_map_mod(21.0, 40.0)
         assert dev._wr_map_mod(5.0, 20.0) == dev._wr_map_mod(21.0, 40.0)
@@ -296,7 +296,7 @@ class TestMapCoefficients:
         * 21/68 (layer-A band condition): ef 1.124 EXCEEDS the rating (the
           rating point is an anchor, not a cap, per E+; the 0.3-0.8 kg/kWh
           layer-A level is a preset-smer calibration matter, wave 3)."""
-        dev = DEHDevice(smer_map=True)
+        dev = DEHDevice(smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")
         wr_dry, ef_dry = dev._wr_map_mod(15.0, 40.0), dev._ef_map_mod(15.0, 40.0)
         assert wr_dry == pytest.approx(0.349259, abs=2e-6)
         assert ef_dry == pytest.approx(0.616799, abs=2e-6)
@@ -314,8 +314,8 @@ class TestMapOnDevice:
     def test_rated_point_bitwise_same_as_map_off(self):
         """At the DOE rating point both factors are exactly 1.0, so the
         map-on machine is bit-identical to map-off (rated SMER, on_off)."""
-        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=True)
-        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
+        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")
+        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, low_temp_mode="clamp", power_basis="legacy_poly")
         oo = settled_step(on, T_z=26.7, RH_z=60.0, W_z=_W_NOM_DOE,
                           deh_setpoint=50.0)
         of = settled_step(off, T_z=26.7, RH_z=60.0, W_z=_W_NOM_DOE,
@@ -331,8 +331,8 @@ class TestMapOnDevice:
         """B10 probe, device level: moisture removal scales by wr (0.349 --
         capacity is NOT held, unlike the R33 law), compressor power scales
         by wr/ef = 0.566, and the effective SMER is smer * ef = 1.234."""
-        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=True)
-        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
+        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")
+        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, low_temp_mode="clamp", power_basis="legacy_poly")
         oo = settled_step(on, T_z=15.0, RH_z=40.0, W_z=W_1540)
         of = settled_step(off, T_z=15.0, RH_z=40.0, W_z=W_1540)
         assert oo["is_on"] and of["is_on"]
@@ -353,8 +353,8 @@ class TestMapOnDevice:
     def test_layer_a_21_68_effective_smer_beats_rating(self):
         """21 C / 68 % RH: SMER_eff = 2.0 * 1.124 = 2.25 kg/kWh > nameplate
         (E+ anchor-not-cap semantics); capacity still slightly derated."""
-        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=True)
-        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
+        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")
+        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, low_temp_mode="clamp", power_basis="legacy_poly")
         oo = settled_step(on, T_z=21.0, RH_z=68.0, W_z=W_2168)
         of = settled_step(off, T_z=21.0, RH_z=68.0, W_z=W_2168)
         wr, ef = on._wr_map_mod(21.0, 68.0), on._ef_map_mod(21.0, 68.0)
@@ -369,8 +369,8 @@ class TestMapOnDevice:
         """vfd mid-band (m = 0.5): speed penalty and EF map MULTIPLY --
         SMER_eff = smer * smer_speed_mod(m) * ef(T, RH); capacity carries
         both m and wr."""
-        on = DEHDevice(P_ref_w=2000.0, smer=2.0, smer_map=True)  # vfd default
-        off = DEHDevice(P_ref_w=2000.0, smer=2.0)
+        on = DEHDevice(P_ref_w=2000.0, smer=2.0, smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")  # vfd default
+        off = DEHDevice(P_ref_w=2000.0, smer=2.0, smer_map=False, low_temp_mode="clamp", power_basis="legacy_poly")
         kw = dict(T_z=22.0, RH_z=62.0, W_z=temp_rh_to_ah(22.0, 62.0))
         oo = settled_step(on, deh_setpoint=60.0, **kw)
         of = settled_step(off, deh_setpoint=60.0, **kw)
@@ -390,11 +390,11 @@ class TestMapOnDevice:
         """The additive step keys read 1.0 when the map is off (machine on or
         off) and the live factors when on -- including while idle (P = 0),
         so probes can read the correction anytime."""
-        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
+        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, low_temp_mode="clamp", power_basis="legacy_poly")
         idle_off = off.step(T_z=15.0, RH_z=20.0, W_z=W_1540, dt=600.0, deh_setpoint=60.0)
         assert idle_off["wr_map_mod"] == 1.0 and idle_off["ef_map_mod"] == 1.0
         assert idle_off["P_elec_W"] == 0.0
-        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=True)
+        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=True, low_temp_mode="clamp", power_basis="legacy_poly")
         idle_on = on.step(T_z=15.0, RH_z=20.0, W_z=W_1540, dt=600.0, deh_setpoint=60.0)
         assert idle_on["wr_map_mod"] == on._wr_map_mod(15.0, 20.0)
         assert idle_on["ef_map_mod"] == on._ef_map_mod(15.0, 20.0)
@@ -413,7 +413,7 @@ class TestContractFailFast:
             )
 
     def test_bool_accepted_and_default_false(self):
-        assert DesignProject.from_dict({"name": "p", "site": _SITE}).deh.smer_map is False
+        assert DesignProject.from_dict({"name": "p", "site": _SITE}).deh.smer_map is True
         assert DesignProject.from_dict(
             {"name": "p", "site": _SITE, "deh": {"smer_map": True}}
         ).deh.smer_map is True

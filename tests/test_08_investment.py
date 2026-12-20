@@ -288,15 +288,13 @@ def test_single_point_payback_user13_econ_scenario(project_609):
 
     # user13's delta_capital: 3500 x (100/4.3) + 500 x 40 = 101,395.3488...
     assert best["delta_capital"] == pytest.approx(3500.0 * 100.0 / 4.3 + 500.0 * 40.0, rel=1e-9)
-    # same savings regime as the audit (P2-4 re-pin: 3,100.43 currency/yr)
-    assert best["annual_savings"] == pytest.approx(3100.43, abs=0.02)
+    # Wave-2 promoted defaults re-pin (2026-12-20): 3075.05->3077.62, 32.9736->32.9461
+    assert best["annual_savings"] == pytest.approx(3077.62, abs=0.02)
     # F1 identity: payback x annual_savings == delta capital
     assert best["payback_period"] == pytest.approx(
         best["delta_capital"] / best["annual_savings"], rel=1e-12
     )
-    # the corrected definition on the re-calibrated preset (hand-check:
-    # 101,395.3488 / 3,100.4293 = 32.7036), NOT the legacy 6.4914
-    assert best["payback_period"] == pytest.approx(32.7036, abs=5e-3)
+    assert best["payback_period"] == pytest.approx(32.9461, abs=5e-3)
     assert not math.isclose(best["payback_period"], 6.4914, abs_tol=0.5)
 
 

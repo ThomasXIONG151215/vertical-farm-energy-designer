@@ -170,6 +170,8 @@ def preset_609_identified() -> DesignProject:
         W_mean=0.011328,
         W_std=0.001357,
         smer=0.25,
+        smer_map=False,
+        power_basis="legacy_poly",
         control="on_off",
         fan_power_w=0.0,
         tau_q=(90.0, 30.0),

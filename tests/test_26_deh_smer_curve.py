@@ -33,7 +33,7 @@ from vfed.physics.psychrometrics import temp_rh_to_ah
 # below — the SAME sha256 constant the test_23/24/25 suites pin (re-captured
 # at HEAD=01b7000 + R34/W3-D preset re-calibration deh.smer 3.5 /
 # hvac.eta_II 0.33).  Any default-path float perturbation breaks it.
-ZERO_DRIFT_SHA256 = "1764f7e6ee6e185d41e8b438a2c3c81320f38e9d02468446dc5f249a25870192"
+ZERO_DRIFT_SHA256 = "eba1cc853bf8262512e2b297782084ef17d11e74870514f29b7021174f8fa3cb"
 ZERO_DRIFT_SHA256_LINUX = "ede65ba07d51c5ed4aa52f353f93590925a80fda93edf70c7436b2db8fa0c336"
 # The oracle is bit-exact per-OS, not cross-platform: glibc (Linux) and msvcrt
 # (Windows) libm last-ULP differences.  Verified 2026-11-04: the identical
@@ -105,6 +105,8 @@ def curve_project(smer_curve=None, **overrides):
     }
     if smer_curve is not None:
         d["deh"]["smer_curve"] = smer_curve
+    d["deh"].setdefault("smer_map", False)
+    d["deh"].setdefault("power_basis", "legacy_poly")
     for section, values in overrides.items():
         d.setdefault(section, {}).update(values)
     return DesignProject.from_dict(d)
@@ -141,8 +143,8 @@ class TestCurveOffZeroDrift:
     def test_device_default_off_matches_explicit_false_bitwise(self):
         """Class default and explicit False produce the identical float ops,
         and the air factor reports exactly 1.0 (dry 15/40 air included)."""
-        a = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
-        b = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_curve=False)
+        a = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, power_basis="legacy_poly")
+        b = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_curve=False, smer_map=False, power_basis="legacy_poly")
         assert a.smer_curve is False and b.smer_curve is False
         oa = settled_step(a, T_z=15.0, RH_z=40.0, W_z=W_1540)
         ob = settled_step(b, T_z=15.0, RH_z=40.0, W_z=W_1540)
@@ -231,8 +233,8 @@ class TestCurveOnDevice:
     def test_rated_point_bitwise_same_as_curve_off(self):
         """At W_z = W_nom the factor is exactly 1.0, so the curve-on machine
         is bit-identical to curve-off (rated SMER, full speed, on_off)."""
-        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_curve=True)
-        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
+        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_curve=True, power_basis="legacy_poly")
+        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, power_basis="legacy_poly")
         oo = settled_step(on, T_z=26.7, RH_z=60.0, W_z=_W_NOM_DOE,
                           deh_setpoint=50.0)
         of = settled_step(off, T_z=26.7, RH_z=60.0, W_z=_W_NOM_DOE,
@@ -247,8 +249,8 @@ class TestCurveOnDevice:
     def test_dry_cold_15_40_capacity_holds_power_rises(self):
         """B10 probe, device level: same condensate, P_comp up by 1/modifier,
         effective SMER = rated * modifier (ratio < 1, inside 0.4-0.7)."""
-        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_curve=True)
-        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0)
+        on = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_curve=True, power_basis="legacy_poly")
+        off = DEHDevice(control="on_off", P_ref_w=2000.0, smer=2.0, smer_map=False, power_basis="legacy_poly")
         oo = settled_step(on, T_z=15.0, RH_z=40.0, W_z=W_1540)
         of = settled_step(off, T_z=15.0, RH_z=40.0, W_z=W_1540)
         assert oo["is_on"] and of["is_on"]
@@ -271,8 +273,8 @@ class TestCurveOnDevice:
     def test_vfd_part_load_stacks_with_air_factor(self):
         """vfd mid-band (m = 0.5): the two DOE factors MULTIPLY —
         SMER_eff = smer * smer_speed_mod(m) * smer_air(W_z)."""
-        on = DEHDevice(P_ref_w=2000.0, smer=2.0, smer_curve=True)  # vfd default
-        off = DEHDevice(P_ref_w=2000.0, smer=2.0)
+        on = DEHDevice(P_ref_w=2000.0, smer=2.0, smer_curve=True, power_basis="legacy_poly")  # vfd default
+        off = DEHDevice(P_ref_w=2000.0, smer=2.0, smer_map=False, power_basis="legacy_poly")
         kw = dict(T_z=22.0, RH_z=62.0, W_z=temp_rh_to_ah(22.0, 62.0))
         oo = settled_step(on, deh_setpoint=60.0, **kw)
         of = settled_step(off, deh_setpoint=60.0, **kw)

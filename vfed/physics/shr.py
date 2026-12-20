@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from .psychrometrics import (
+    enthalpy,
     latent_heat_vaporization,
     saturation_humidity,
     temp_rh_to_ah,
@@ -151,3 +152,73 @@ class DynamicSHR:
         W_out = BF * W_return + (1.0 - BF) * W_adp_sat
         dW = max(0.0, W_return - W_out)
         return dW, W_return
+
+    def _invert_sat_enthalpy(self, h_target_kj: float, t_hi: float) -> float:
+        """Invert h_sat(T_adp) = h_target_kj via 1D bisection over [-20, t_hi]."""
+        t_lo = -20.0
+        h_lo = enthalpy(t_lo, saturation_humidity(t_lo, self.P_atm))
+        if h_target_kj <= h_lo:
+            return t_lo
+        t_hi = max(t_lo + 0.1, t_hi)
+        h_hi = enthalpy(t_hi, saturation_humidity(t_hi, self.P_atm))
+        if h_target_kj >= h_hi:
+            return t_hi
+        lo, hi = t_lo, t_hi
+        for _ in range(40):
+            mid = 0.5 * (lo + hi)
+            h_mid = enthalpy(mid, saturation_humidity(mid, self.P_atm))
+            if h_mid < h_target_kj:
+                lo = mid
+            else:
+                hi = mid
+            if hi - lo < 1e-4:
+                break
+        return 0.5 * (lo + hi)
+
+    def calc_shr_enthalpy(
+        self,
+        T_return: float,
+        RH_return: float,
+        Q_total_w: float,
+        m_air_kgs: float,
+        bf: Optional[float] = None,
+    ) -> Tuple[float, float]:
+        """EnergyPlus Eq. 15.145-15.146 enthalpy-balance SHR model.
+
+        Couples compressor capacity ``Q_total_w`` AND coil air mass flow
+        ``m_air_kgs`` directly to the apparatus dewpoint ``T_adp`` so
+        decoupled (m, f) control yields physically correct dry-coil
+        transitions (low m / high f -> T_adp >= T_dp -> SHR = 1.0).
+
+        Returns ``(shr, T_adp_c)``.
+        """
+        if bf is not None and not (0.0 <= bf < 1.0):
+            raise ValueError(
+                f"bf must be in [0, 1), got {bf!r} (bypass factor must be < 1)"
+            )
+        BF = self.BF if bf is None else bf
+        if Q_total_w <= 0.0 or m_air_kgs <= 0.0:
+            return 1.0, T_return
+        W_in = temp_rh_to_ah(T_return, RH_return, pressure_kpa=self.P_atm)
+        T_dp = temp_rh_to_dewpoint(T_return, max(0.01, RH_return))
+        h_in = enthalpy(T_return, W_in)  # kJ/kg
+        h_adp = h_in - (Q_total_w / 1000.0) / (m_air_kgs * (1.0 - BF))
+        T_adp = self._invert_sat_enthalpy(h_adp, T_return)
+        if T_adp < 0.0:
+            T_adp = 0.0
+            h_adp = enthalpy(0.0, saturation_humidity(0.0, self.P_atm))
+        W_adp = saturation_humidity(T_adp, self.P_atm)
+        if W_in <= W_adp or T_adp >= T_dp:
+            return 1.0, T_adp
+        h_tin_wadp = enthalpy(T_return, W_adp)
+        denom = h_in - h_adp
+        if denom <= 1e-6:
+            return 1.0, T_adp
+        shr = (h_tin_wadp - h_adp) / denom
+        shr = max(self.shr_min, min(self.shr_max, shr))
+        band = max(self.shr_transition_band, 1e-6)
+        if T_dp - band < T_adp < T_dp:
+            w = (T_dp - T_adp) / band
+            shr = w * shr + (1.0 - w) * 1.0
+            shr = max(self.shr_min, min(self.shr_max, shr))
+        return shr, T_adp

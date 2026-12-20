@@ -623,6 +623,8 @@ def test_engine_deh_on_off_mode_runs_and_reports():
 
     p, weather = _deh_scenario()
     p.deh.control = "on_off"
+    p.deh.smer_map = False
+    p.deh.power_basis = "legacy_poly"
     sim = DesignEngine().run(p, weather=weather)
     sm = sim.summary["deh_smer"]
 

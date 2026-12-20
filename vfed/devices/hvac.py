@@ -20,6 +20,8 @@ from ..physics.psychrometrics import (
     latent_heat_vaporization,
     moist_air_density,
     saturation_humidity,
+    temp_rh_to_ah,
+    temp_rh_to_wetbulb,
 )
 from ..physics.shr import DynamicSHR
 from .compressor import CompressorState
@@ -97,12 +99,58 @@ _COIL_CONDENSE_K = 5.0e-7  # kg/s condensate per W rated electrical
 # per 3 kW spec above; P4-1b fix: was 5e-4 -> 1.5 kg/s)
 
 # P2-3 (MINOR): air-source heat pump heating COP bounds and rating condition.
-# EN 14511 A7/W35 rating point (7 degC outdoor / 20 degC indoor) is the
-# condition at which ``cop_heat`` is defined.
+# Air-to-air A7/A20 rating point (7 degC outdoor / 20 degC indoor, GB 21455
+# Table A.1 / ISO 5151) is the condition at which ``cop_heat`` is defined.
 _HEAT_REF_OUTDOOR_C = 7.0
 _HEAT_REF_INDOOR_C = 20.0
 _HEAT_COP_MIN = 1.5
 _HEAT_COP_MAX = 5.0
+
+# EnergyPlus v23.1 SingleFamilyHouse_HP_Slab_Dehumidification.idf reference
+# Coil:Cooling:DX:SingleSpeed biquadratic curves (x = entering indoor wet-bulb
+# degC, y = outdoor dry-bulb degC), normalized at (19.44 C, 35.0 C).
+_EP_CAP_FT_COOL = (
+    0.766956,
+    0.0107756,
+    -0.0000414703,
+    0.00134961,
+    -0.000261144,
+    0.000457488,
+)
+_EP_EIR_FT_COOL = (
+    0.297145,
+    0.0430933,
+    -0.000748766,
+    0.00597727,
+    0.000482112,
+    -0.000956448,
+)
+_COOL_FT_X_MIN, _COOL_FT_X_MAX = 12.77778, 23.88889
+_COOL_FT_Y_MIN, _COOL_FT_Y_MAX = 21.11111, 46.11111
+_COOL_FT_X_REF, _COOL_FT_Y_REF = 19.44, 35.0
+_COOL_FT_MIN, _COOL_FT_MAX = 0.2, 1.5
+
+
+def _eval_biquad(
+    coef,
+    x: float,
+    y: float,
+    x_ref: float = _COOL_FT_X_REF,
+    y_ref: float = _COOL_FT_Y_REF,
+    x_min: float = _COOL_FT_X_MIN,
+    x_max: float = _COOL_FT_X_MAX,
+    y_min: float = _COOL_FT_Y_MIN,
+    y_max: float = _COOL_FT_Y_MAX,
+) -> float:
+    """Evaluate a domain-clamped DOE-2/EnergyPlus biquadratic normalized at (x_ref, y_ref)."""
+    a, b, c, d, e, f = coef
+    xc = min(max(x, x_min), x_max)
+    yc = min(max(y, y_min), y_max)
+    raw = a + b * xc + c * xc * xc + d * yc + e * yc * yc + f * xc * yc
+    ref = a + b * x_ref + c * x_ref * x_ref + d * y_ref + e * y_ref * y_ref + f * x_ref * y_ref
+    if ref <= 0.0:
+        raise ValueError(f"biquadratic curve evaluates to <= 0 at rating point ({x_ref}, {y_ref}): {ref}")
+    return max(_COOL_FT_MIN, min(_COOL_FT_MAX, raw / ref))
 
 # Variable-speed (inverter) compressor part-load curves (second-round
 # research; see scratchpad section 2.7).  COP RISES as speed drops (50% load
@@ -243,6 +291,17 @@ class HVACDevice:
         evaporation: str = "off",
         evap_rate_kgs: float = 0.0,
         evap_film_fraction: float = 0.0,
+        # Wave 2 promoted defaults.
+        shr_mode: str = "auto",  # "auto" | "fallback" | "enthalpy"
+        power_model: str = "capacity_anchored",  # "legacy" | "capacity_anchored"
+        Q_rated_cool_w: Optional[float] = None,
+        cap_ft_cool: Optional[tuple] = None,
+        eir_ft_cool: Optional[tuple] = None,
+        cap_speed_poly: Optional[tuple] = None,
+        eir_speed_poly: Optional[tuple] = None,
+        standby_w: float = 0.0,
+        plf_cd: float = 0.0,
+        aux_heat_w: float = 0.0,
     ):
         if defrost not in _DEFROST_MODES:
             raise ValueError(f"defrost must be one of {'|'.join(_DEFROST_MODES)}, got {defrost!r}")
@@ -335,6 +394,69 @@ class HVACDevice:
         self.evap_rate_kgs = evap_rate_kgs
         self.evap_film_fraction = evap_film_fraction
         self._film_kg = 0.0
+        # Wave 2 mode validation & state.
+        if shr_mode not in ("auto", "fallback", "enthalpy"):
+            raise ValueError(
+                f"shr_mode must be 'auto', 'fallback' or 'enthalpy', got {shr_mode!r}"
+            )
+        if shr_mode == "enthalpy" and flow_m3h is None:
+            raise ValueError("shr_mode='enthalpy' requires flow_m3h (hvac.hvac_flow_m3h)")
+        self._effective_shr_mode = (
+            "enthalpy"
+            if (shr_mode == "enthalpy" or (shr_mode == "auto" and flow_m3h is not None))
+            else "fallback"
+        )
+        if power_model not in ("legacy", "capacity_anchored"):
+            raise ValueError(
+                f"power_model must be 'legacy' or 'capacity_anchored', got {power_model!r}"
+            )
+        if Q_rated_cool_w is not None and Q_rated_cool_w <= 0.0:
+            raise ValueError(f"Q_rated_cool_w must be > 0 when set, got {Q_rated_cool_w}")
+        for _cname, _cval in (("cap_ft_cool", cap_ft_cool), ("eir_ft_cool", eir_ft_cool)):
+            if _cval is not None:
+                _ct = tuple(_cval)
+                if len(_ct) != 6:
+                    raise ValueError(f"{_cname} must be a 6-tuple of biquadratic coeffs, got {len(_ct)}")
+                if _cname == "cap_ft_cool":
+                    cap_ft_cool = _ct
+                else:
+                    eir_ft_cool = _ct
+        for _pname, _pval in (
+            ("cap_speed_poly", cap_speed_poly),
+            ("eir_speed_poly", eir_speed_poly),
+        ):
+            if _pval is not None:
+                _pt = tuple(_pval)
+                if len(_pt) != 3:
+                    raise ValueError(f"{_pname} must be a 3-tuple (a, b, c), got {len(_pt)}")
+                if not (0.95 <= sum(_pt) <= 1.05):
+                    raise ValueError(f"{_pname} must sum to ~1.0 at m=1.0, got {sum(_pt):.4f}")
+                if _pname == "cap_speed_poly":
+                    cap_speed_poly = _pt
+                else:
+                    eir_speed_poly = _pt
+        if standby_w < 0.0:
+            raise ValueError(f"standby_w must be >= 0, got {standby_w}")
+        if not (0.0 <= plf_cd <= 0.5):
+            raise ValueError(f"plf_cd must be in [0.0, 0.5], got {plf_cd}")
+        if aux_heat_w < 0.0:
+            raise ValueError(f"aux_heat_w must be >= 0, got {aux_heat_w}")
+        self.shr_mode = shr_mode
+        self.power_model = power_model
+        self.cap_ft_cool = cap_ft_cool
+        self.eir_ft_cool = eir_ft_cool
+        self.cap_speed_poly = cap_speed_poly
+        self.eir_speed_poly = eir_speed_poly
+        self.standby_w = float(standby_w)
+        self.plf_cd = float(plf_cd)
+        self.aux_heat_w = float(aux_heat_w)
+        self._cop_rated_cool = max(0.5, self.cop(_COOL_FT_Y_REF, 27.0))
+        self._q_rated_cool = (
+            float(Q_rated_cool_w)
+            if Q_rated_cool_w is not None
+            else self.P_rated * self._cop_rated_cool
+        )
+        self.Q_rated_cool_w = Q_rated_cool_w
         # R34/H3 defrost state (timed event scheduler + energy metering).
         self._t_frost_run_s = 0.0  # heating seconds under the threshold
         self._defrost_remaining_s = 0.0  # >0 while inside a timed event
@@ -356,15 +478,307 @@ class HVACDevice:
     def _cap_speed_mod(self, m: float) -> float:
         """Capacity modifier vs speed ratio (variable-speed compressor)."""
         m = min(max(m, _SPEED_M_MIN), 1.0)
+        if self.cap_speed_poly is not None:
+            a, b, c = self.cap_speed_poly
+            return max(0.05, a + b * m + c * m * m)
         return _CAP_SPEED_A + _CAP_SPEED_B * m + _CAP_SPEED_C * m * m
 
     def _eir_speed_mod(self, m: float) -> float:
         """EIR modifier vs speed ratio.  EIR = 1/COP, so a value < 1 means
         part-load COP is BETTER than full-load (inverter units)."""
         m = min(max(m, _SPEED_M_MIN), 1.0)
+        if self.eir_speed_poly is not None:
+            a, b, c = self.eir_speed_poly
+            return max(0.05, a + b * m + c * m * m)
         if self.speed_curve == "flat":
             return _EIR_FLAT_A + _EIR_FLAT_B * m + _EIR_FLAT_C * m * m
         return _EIR_SPEED_A + _EIR_SPEED_B * m + _EIR_SPEED_C * m * m
+
+    def _calc_fan_power(self, f_flow: float) -> float:
+        if self.fan_power_law == "cube":
+            return self.comp.fan_power_w * f_flow * f_flow * f_flow
+        if self.fan_power_law == "poly":
+            frac = 0.0
+            for _c in reversed(self.fan_power_poly):
+                frac = frac * f_flow + _c
+            return self.comp.fan_power_w * max(frac, 0.0)
+        return self.comp.fan_power_w * f_flow
+
+    def _eval_cooling_terms(
+        self,
+        T_z: float,
+        RH_z: float,
+        T_ext: float,
+        mod: float,
+        f_flow: Optional[float],
+        fan_w: float,
+        T_setpoint: float,
+    ):
+        """Pure cooling-coil evaluation shared by ``step`` and ``eval_steady``."""
+        cop = self.cop(T_ext, T_z)
+        cap = self._cap_speed_mod(mod)
+        eir = self._eir_speed_mod(mod)
+        if self.power_model == "capacity_anchored":
+            t_wb_in = temp_rh_to_wetbulb(T_z, RH_z, pressure_kpa=self.shr.P_atm)
+            cap_t = _eval_biquad(self.cap_ft_cool or _EP_CAP_FT_COOL, t_wb_in, T_ext)
+            Q_full = self._q_rated_cool * cap_t
+            Q_total = Q_full * cap
+            if self.eir_ft_cool is not None:
+                eir_t = _eval_biquad(self.eir_ft_cool, t_wb_in, T_ext)
+                P_comp = (self._q_rated_cool / self._cop_rated_cool) * cap_t * eir_t * cap * eir
+            else:
+                P_comp = (Q_full / cop) * cap * eir
+            cop = Q_total / max(P_comp, 1e-9)
+        else:
+            Q_total = self.P_rated * cop * cap
+            P_comp = self.P_rated * cap * eir
+        P_elec = P_comp + fan_w
+        if f_flow is not None and mod > 0.0:
+            f_proc = max(f_flow, _SPEED_M_MIN)
+            bf_eff = self.shr.BF if f_proc >= 1.0 else self.shr.BF ** (1.0 / f_proc)
+        else:
+            f_proc = 1.0
+            bf_eff = None
+        if self._effective_shr_mode == "enthalpy":
+            W_ret = temp_rh_to_ah(T_z, RH_z, pressure_kpa=self.shr.P_atm)
+            rho = moist_air_density(T_z, W_ret, self.shr.P_atm)
+            m_da = rho / (1.0 + W_ret) * (self.flow_design_m3h * f_proc / 3600.0)
+            shr, t_adp = self.shr.calc_shr_enthalpy(T_z, RH_z, Q_total, m_da, bf=bf_eff)
+            shr = self._apply_rh_guard(shr, RH_z)
+            Q_lat = (1.0 - shr) * Q_total
+            Q_target = -(shr * Q_total - fan_w)
+            bf_use = self.shr.BF if bf_eff is None else bf_eff
+            if self._coil_cap_auto:
+                coil_cap = m_da * max(
+                    0.0, (1.0 - bf_use) * (W_ret - saturation_humidity(t_adp, self.shr.P_atm))
+                )
+            else:
+                coil_cap = self.m_coil_max_kgs
+            M_target = min(
+                Q_lat / (latent_heat_vaporization(t_adp) * 1000.0), coil_cap
+            )
+        else:
+            shr = self.shr.calc_shr_fallback(
+                T_return=T_z, RH_return=RH_z, T_setpoint=T_setpoint, bf=bf_eff
+            )
+            shr = self._apply_rh_guard(shr, RH_z)
+            Q_lat = (1.0 - shr) * Q_total
+            Q_target = -(shr * Q_total - fan_w)
+            T_supply = T_setpoint - self.shr.t_coil_drop
+            coil_cap = self.m_coil_max_kgs
+            if f_flow is not None and self._coil_cap_auto:
+                dW_tr, W_ret = self.shr.condensate_transport(T_z, RH_z, T_supply, bf=bf_eff)
+                rho = moist_air_density(T_z, W_ret, self.shr.P_atm)
+                m_da = rho / (1.0 + W_ret) * (self.flow_design_m3h * f_proc / 3600.0)
+                coil_cap = m_da * dW_tr
+            M_target = min(
+                Q_lat / (latent_heat_vaporization(T_supply) * 1000.0), coil_cap
+            )
+        return Q_target, Q_total, M_target, P_comp, P_elec, shr, cop
+
+    def eval_steady(
+        self,
+        T_z: float,
+        RH_z: float,
+        T_ext: float,
+        mod: float = 1.0,
+        mode: str = "cool",
+        flow_fraction: Optional[float] = None,
+        T_setpoint: Optional[float] = None,
+        W_ext: Optional[float] = None,
+    ) -> Dict[str, float]:
+        """Stateless steady-state evaluation (never mutates device state)."""
+        if mode not in ("cool", "heat", "idle"):
+            raise ValueError(f"mode must be 'cool', 'heat' or 'idle', got {mode!r}")
+        if flow_fraction is not None and self.flow_design_m3h is None:
+            raise ValueError(
+                "flow_fraction requires a configured design airflow (hvac.hvac_flow_m3h)"
+            )
+        mod_c = min(max(float(mod), 0.0), 1.0)
+        if self.flow_design_m3h is None:
+            f_flow = None
+            fan_w = self.comp.fan_power_w
+        else:
+            f_flow = (
+                min(max(float(flow_fraction), 0.0), 1.0)
+                if flow_fraction is not None
+                else (mod_c if (mod_c > 0.0 and mode != "idle") else 0.0)
+            )
+            fan_w = self._calc_fan_power(f_flow)
+        t_sp = T_z if T_setpoint is None else T_setpoint
+        fan_only = f_flow is not None and f_flow > 0.0 and (mod_c <= 0.0 or mode == "idle")
+        if mod_c <= 0.0 or mode == "idle":
+            q_off = self.crankcase_heat_w
+            p_off = self.standby_w + self.crankcase_heat_w
+            return {
+                "Q_HVAC_W": (fan_w + q_off) if fan_only else q_off,
+                "Q_total_W": 0.0,
+                "M_hvac_kgs": 0.0,
+                "P_comp_W": 0.0,
+                "fan_w": fan_w if fan_only else 0.0,
+                "P_elec_W": (fan_w + p_off) if fan_only else p_off,
+                "SHR": 1.0,
+                "COP": self.cop(T_ext, T_z),
+                "mod": 0.0,
+                "flow_fraction": f_flow,
+                "aux_heat_w": 0.0,
+                "mode": mode,
+            }
+        if mode == "cool":
+            Q_target, Q_total, M_target, P_comp, P_elec, shr, cop = self._eval_cooling_terms(
+                T_z, RH_z, T_ext, mod_c, f_flow, fan_w, t_sp
+            )
+            return {
+                "Q_HVAC_W": Q_target,
+                "Q_total_W": Q_total,
+                "M_hvac_kgs": M_target,
+                "P_comp_W": P_comp,
+                "fan_w": fan_w,
+                "P_elec_W": P_elec,
+                "SHR": shr,
+                "COP": cop,
+                "mod": mod_c,
+                "flow_fraction": f_flow,
+                "aux_heat_w": 0.0,
+                "mode": "cool",
+            }
+        # Heating mode (stateless; supports on_demand defrost factors without metering).
+        if self.heat_mode == "heat_pump":
+            cap = self._cap_speed_mod(mod_c)
+            eir = self._eir_speed_mod(mod_c)
+            Q_machine = self.P_rated_heat * self._cop_heat_at(T_ext, T_z) * cap
+            P_comp = self.P_rated_heat * cap * eir
+            if self.defrost == "on_demand" and T_ext < self.defrost_threshold_c and W_ext is not None:
+                T_coil = _DEFROST_COIL_A * T_ext - _DEFROST_COIL_B
+                w_sat_coil = saturation_humidity(T_coil)
+                if W_ext > w_sat_coil:
+                    d_omega = max(_DEFROST_DW_MIN, W_ext - w_sat_coil)
+                    t_frac = 1.0 / (1.0 + _DEFROST_OD_K / d_omega)
+                    cap_mult = max(0.0, _DEFROST_OD_CAP * (1.0 - t_frac))
+                    pow_mult = max(0.0, _DEFROST_OD_POW * (1.0 - t_frac))
+                    Q_machine = Q_machine * cap_mult - self._reverse_cycle_load_w(T_ext, t_frac)
+                    P_comp = P_comp * pow_mult
+            Q_target = Q_machine + fan_w
+            P_elec = P_comp + fan_w
+        else:
+            P_comp = self.P_rated_heat * mod_c
+            Q_machine = P_comp
+            Q_target = P_comp + fan_w
+            P_elec = P_comp + fan_w
+        return {
+            "Q_HVAC_W": Q_target,
+            "Q_total_W": Q_machine,
+            "M_hvac_kgs": 0.0,
+            "P_comp_W": P_comp,
+            "fan_w": fan_w,
+            "P_elec_W": P_elec,
+            "SHR": 1.0,
+            "COP": Q_machine / max(P_comp, 1e-9),
+            "mod": mod_c,
+            "flow_fraction": f_flow,
+            "aux_heat_w": 0.0,
+            "mode": "heat",
+        }
+
+    def eval_for_load(
+        self,
+        Q_req_w: float,
+        T_z: float,
+        RH_z: float,
+        T_ext: float,
+        mode: str = "cool",
+        flow_fraction: Optional[float] = None,
+        T_setpoint: Optional[float] = None,
+        W_ext: Optional[float] = None,
+    ) -> Dict[str, float]:
+        """Stateless load-driven evaluation matching required total capacity ``Q_req_w``."""
+        if mode not in ("cool", "heat"):
+            raise ValueError(f"mode must be 'cool' or 'heat', got {mode!r}")
+        if Q_req_w <= 0.0:
+            return {
+                "Q_HVAC_W": self.crankcase_heat_w,
+                "Q_total_W": 0.0,
+                "M_hvac_kgs": 0.0,
+                "P_comp_W": 0.0,
+                "fan_w": 0.0,
+                "P_elec_W": self.standby_w + self.crankcase_heat_w,
+                "SHR": 1.0,
+                "COP": self.cop(T_ext, T_z) if mode == "cool" else self._cop_heat_at(T_ext, T_z),
+                "mod": 0.0,
+                "plr": 0.0,
+                "duty": 0.0,
+                "flow_fraction": flow_fraction,
+                "aux_heat_w": 0.0,
+                "mode": mode,
+            }
+        full = self.eval_steady(
+            T_z, RH_z, T_ext, mod=1.0, mode=mode,
+            flow_fraction=flow_fraction, T_setpoint=T_setpoint, W_ext=W_ext,
+        )
+        q_full = full["Q_total_W"]
+        if q_full <= 0.0:
+            return self.eval_for_load(0.0, T_z, RH_z, T_ext, mode=mode, flow_fraction=flow_fraction)
+        if Q_req_w >= q_full:
+            out = dict(full)
+            out["plr"] = 1.0
+            out["duty"] = 1.0
+            if mode == "heat" and self.aux_heat_w > 0.0:
+                aux_w = min(self.aux_heat_w, Q_req_w - q_full)
+                out["aux_heat_w"] = aux_w
+                out["Q_HVAC_W"] += aux_w
+                out["Q_total_W"] += aux_w
+                out["P_elec_W"] += aux_w
+            return out
+        low = self.eval_steady(
+            T_z, RH_z, T_ext, mod=_SPEED_M_MIN, mode=mode,
+            flow_fraction=flow_fraction, T_setpoint=T_setpoint, W_ext=W_ext,
+        )
+        q_min = low["Q_total_W"]
+        if Q_req_w >= q_min:
+            lo, hi = _SPEED_M_MIN, 1.0
+            for _ in range(40):
+                mid = 0.5 * (lo + hi)
+                cand = self.eval_steady(
+                    T_z, RH_z, T_ext, mod=mid, mode=mode,
+                    flow_fraction=flow_fraction, T_setpoint=T_setpoint, W_ext=W_ext,
+                )
+                if cand["Q_total_W"] < Q_req_w:
+                    lo = mid
+                else:
+                    hi = mid
+                if hi - lo < 1e-5:
+                    break
+            out = self.eval_steady(
+                T_z, RH_z, T_ext, mod=0.5 * (lo + hi), mode=mode,
+                flow_fraction=flow_fraction, T_setpoint=T_setpoint, W_ext=W_ext,
+            )
+            out["plr"] = Q_req_w / q_full
+            out["duty"] = 1.0
+            return out
+        # Below compressor turndown: duty-cycle at minimum speed with PLF degradation.
+        duty = min(1.0, max(0.0, Q_req_w / max(q_min, 1e-9)))
+        plf = max(0.7, 1.0 - self.plf_cd * (1.0 - duty))
+        p_comp = low["P_comp_W"] * (duty / plf)
+        fan_eff = low["fan_w"] if flow_fraction is not None else low["fan_w"] * duty
+        p_off = (1.0 - duty) * (self.standby_w + self.crankcase_heat_w)
+        q_off = (1.0 - duty) * self.crankcase_heat_w
+        q_fan_extra = fan_eff - low["fan_w"] * duty
+        return {
+            "Q_HVAC_W": low["Q_HVAC_W"] * duty + q_off + q_fan_extra,
+            "Q_total_W": Q_req_w,
+            "M_hvac_kgs": low["M_hvac_kgs"] * duty,
+            "P_comp_W": p_comp,
+            "fan_w": fan_eff,
+            "P_elec_W": p_comp + fan_eff + p_off,
+            "SHR": low["SHR"],
+            "COP": Q_req_w / max(p_comp, 1e-9),
+            "mod": _SPEED_M_MIN * duty,
+            "plr": Q_req_w / q_full,
+            "duty": duty,
+            "flow_fraction": low["flow_fraction"],
+            "aux_heat_w": 0.0,
+            "mode": mode,
+        }
 
     def reset(self) -> None:
         self.comp.reset(False)
@@ -383,7 +797,7 @@ class HVACDevice:
 
         Q_defrost = 0.01 * t_frac * (7.222 - T_db,o) * (Q_rated / 1.01667)
         with Q_rated the rated HEATING delivery (P_rated_heat * cop_heat at
-        the A7/W35 rating point, W).  During a timed defrost event the
+        the A7/A20 rating point, W).  During a timed defrost event the
         instantaneous rate applies (t_frac = 1); on_demand uses the
         time-averaged t_frac over the heating operation.
         """
@@ -472,7 +886,7 @@ class HVACDevice:
         P2-3 (MINOR): the old flat ``cop_heat`` ignored T_ext; real air-source
         heat pumps degrade sharply in the cold (COP ~1.8-2.0 at T_ext=-10 C,
         ~3-3.5 at 5 C, ~4-5 at 15 C).  The rating-point ``cop_heat`` (defined
-        at the EN 14511 A7/W35 condition, 7 C outdoor / 20 C indoor) is scaled
+        at the A7/A20 air-to-air condition, 7 C outdoor / 20 C indoor) is scaled
         by the ratio of the Carnot heating COP at the current vs rating
         condition.  Coil-approach terms reuse the cooling model's
         delta_T_evap (indoor coil, heating condenser) / delta_T_cond (outdoor
@@ -595,73 +1009,42 @@ class HVACDevice:
                 fan_w = self.comp.fan_power_w * f_flow
         fan_only = f_flow is not None and f_flow > 0.0 and mod <= 0.0
 
-        Q_target, M_target, P_elec = 0.0, 0.0, 0.0
+        Q_target, Q_total, M_target, P_elec = 0.0, 0.0, 0.0, 0.0
         cop = self.cop(T_ext, T_z)
         shr = 1.0
         defrost_frac = 0.0  # R34/H3 reporting state (0.0 on every legacy path)
         if mod > 0.0 and mode == "cool":
-            # P2-7 (MINOR, documented simplification): the indoor fan is tied
-            # to the compressor — fan power and fan heat are counted only
-            # while the compressor runs.  Real units often keep the fan on
-            # briefly after compressor stop (~70 W, <1% of rated draw); the
-            # simplification is retained for low cost and minimal energy
-            # impact.
-            cap = self._cap_speed_mod(mod)
-            eir = self._eir_speed_mod(mod)
-            Q_total = self.P_rated * cop * cap
-            P_elec = self.P_rated * cap * eir + fan_w
-            # F2 (D5-A): flow-coupled bypass factor.  Lower airflow means
-            # longer coil contact -> smaller bypass factor; the Modelica
-            # Buildings DX coil uses BF = exp(-NTU) with NTU ~ UA/(m_dot*cp),
-            # giving BF_eff = BF_nom ** (1/f) at fixed coil UA.  The DX
-            # low-airflow safety floor (_SPEED_M_MIN) bounds the exponent;
-            # t_coil_drop stays a config constant (D5-A ruling).  f = 1
-            # skips the pow so the rated path is bit-identical.
-            if f_flow is not None and mod > 0.0:
-                f_proc = max(f_flow, _SPEED_M_MIN)
-                bf_eff = self.shr.BF if f_proc >= 1.0 else self.shr.BF ** (1.0 / f_proc)
+            if self.power_model == "legacy" and self._effective_shr_mode == "fallback":
+                # Exact legacy code path (bitwise zero drift).
+                cap = self._cap_speed_mod(mod)
+                eir = self._eir_speed_mod(mod)
+                Q_total = self.P_rated * cop * cap
+                P_elec = self.P_rated * cap * eir + fan_w
+                if f_flow is not None and mod > 0.0:
+                    f_proc = max(f_flow, _SPEED_M_MIN)
+                    bf_eff = self.shr.BF if f_proc >= 1.0 else self.shr.BF ** (1.0 / f_proc)
+                else:
+                    bf_eff = None
+                shr = self.shr.calc_shr_fallback(
+                    T_return=T_z, RH_return=RH_z, T_setpoint=T_setpoint, bf=bf_eff
+                )
+                shr = self._apply_rh_guard(shr, RH_z)
+                Q_lat = (1.0 - shr) * Q_total
+                Q_target = -(shr * Q_total - fan_w)
+                T_supply = T_setpoint - self.shr.t_coil_drop
+                coil_cap = self.m_coil_max_kgs
+                if f_flow is not None and self._coil_cap_auto:
+                    dW_tr, W_ret = self.shr.condensate_transport(T_z, RH_z, T_supply, bf=bf_eff)
+                    rho = moist_air_density(T_z, W_ret, self.shr.P_atm)
+                    m_da = rho / (1.0 + W_ret) * (self.flow_design_m3h * f_proc / 3600.0)
+                    coil_cap = m_da * dW_tr
+                M_target = min(
+                    Q_lat / (latent_heat_vaporization(T_supply) * 1000.0), coil_cap
+                )
             else:
-                bf_eff = None
-            shr = self.shr.calc_shr_fallback(
-                T_return=T_z, RH_return=RH_z, T_setpoint=T_setpoint, bf=bf_eff
-            )
-            # P4-1 (BLOCKING): humidity-protection guard (below the guard RH
-            # the coil stops condensing, so a humidity-blind AC cannot over-
-            # dry the room) + physical coil condensate-rate bound (capped by
-            # the coil's airflow-limited capacity, ~1.5 g/s per 3 kW rated,
-            # independent of the COP-scaled Q_total).  Together these stop the
-            # single-step vapour-inventory drain that collapsed winter/night
-            # RH to ~2% (see P4-1 in scratchpad).  Q_total already scales
-            # with the VFD modulation m, so the coil condensate rate scales
-            # down automatically at part load — the night-time switch-off
-            # overshoot (m~0.5 -> half condensate) is resolved by modulation.
-            shr = self._apply_rh_guard(shr, RH_z)
-            Q_lat = (1.0 - shr) * Q_total
-            # Only the sensible portion cools the air in the T-equation.  The
-            # latent portion is removed as moisture (M_target -> W-equation),
-            # and its condensation heat is rejected at the outdoor condenser
-            # (T_cond = T_ext).  Counting Q_lat in Q_target as well would
-            # double-count the latent removal in the room enthalpy balance.
-            Q_target = -(shr * Q_total - fan_w)
-            # MINOR-7 (D): latent heat evaluated at the coil supply-air
-            # temperature (T_setpoint - t_coil_drop, same convention as the
-            # DynamicSHR fallback) so M_target shares one L_v source with the
-            # room enthalpy balance.
-            T_supply = T_setpoint - self.shr.t_coil_drop
-            coil_cap = self.m_coil_max_kgs
-            if f_flow is not None and self._coil_cap_auto:
-                # F2: transport-limited condensate cap (m_da * dW) replaces
-                # the P_rated-proportional heuristic when a design airflow is
-                # configured and the user set no explicit coil_condense_max.
-                # The bound shares the BF-ADP chain of the SHR split at the
-                # SAME effective bypass factor (air-side transport limit).
-                dW_tr, W_ret = self.shr.condensate_transport(T_z, RH_z, T_supply, bf=bf_eff)
-                rho = moist_air_density(T_z, W_ret, self.shr.P_atm)
-                m_da = rho / (1.0 + W_ret) * (self.flow_design_m3h * f_proc / 3600.0)
-                coil_cap = m_da * dW_tr
-            M_target = min(
-                Q_lat / (latent_heat_vaporization(T_supply) * 1000.0), coil_cap
-            )
+                Q_target, Q_total, M_target, _pc, P_elec, shr, cop = self._eval_cooling_terms(
+                    T_z, RH_z, T_ext, mod, f_flow, fan_w, T_setpoint
+                )
         elif mod > 0.0 and mode == "heat":
             if self.heat_mode == "heat_pump":
                 cap = self._cap_speed_mod(mod)
@@ -684,6 +1067,13 @@ class HVACDevice:
                     Q_target, P_elec, defrost_frac = self._defrost_heat_step(
                         T_ext, W_ext, dt, Q_machine, P_machine, fan_w
                     )
+                if (
+                    self.aux_heat_w > 0.0
+                    and mod >= 0.999
+                    and T_z < T_heat_setpoint - self.comp.deadband
+                ):
+                    Q_target += self.aux_heat_w
+                    P_elec += self.aux_heat_w
             else:
                 # Resistive: no compressor COP curve — power follows the VFD
                 # modulation m linearly, COP = 1.
@@ -731,8 +1121,11 @@ class HVACDevice:
         P_out = P_elec if (mod > 0.0 or fan_only) else 0.0
         if q_crank != 0.0:
             P_out = P_out + q_crank
+        if self.standby_w > 0.0 and mod <= 0.0:
+            P_out = P_out + self.standby_w
         return {
             "Q_HVAC_W": Q_act,
+            "Q_total_W": Q_total,
             "M_hvac_kgs": M_act,
             "P_elec_W": P_out,
             "mode": mode,
