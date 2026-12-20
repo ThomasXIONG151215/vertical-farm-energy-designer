@@ -1,0 +1,135 @@
+{
+  "n_systems": 8,
+  "eta_II_median": 0.37005528938565135,
+  "eta_II_min": 0.35120248241643304,
+  "eta_II_max": 0.4186590007961445,
+  "holdout_cv_rmse_median_pct": 10.530327426794901,
+  "defrost_cold_vs_mild_ratio_median": 0.9211674943504594,
+  "part_load_rmse_default_median": 0.17726680568970182,
+  "part_load_rmse_flat_median": 0.09696867333372491,
+  "systems": [
+    {
+      "system_id": 575,
+      "n_steady": 5336,
+      "eta_II_heat": 0.35976777323562964,
+      "holdout_cop_rmse": 1.541436830724502,
+      "holdout_cv_rmse_pct": 36.64710558284919,
+      "holdout_nmbe_pct": 13.612603491994008,
+      "holdout_r2": -5.81835355483791,
+      "cold_vs_mild_cop_ratio_matched_lift": 0.9211674943504594,
+      "part_load_audit_25_28K": {
+        "n": 1143,
+        "rmse_default_curve": 0.12946316923191137,
+        "rmse_flat_curve": 0.09849298862354505,
+        "closer_curve": "flat"
+      }
+    },
+    {
+      "system_id": 804,
+      "n_steady": 3930,
+      "eta_II_heat": 0.4087360016291972,
+      "holdout_cop_rmse": 0.31694739339201,
+      "holdout_cv_rmse_pct": 5.694262262053048,
+      "holdout_nmbe_pct": -1.8513251364807135,
+      "holdout_r2": 0.7576312897848394,
+      "cold_vs_mild_cop_ratio_matched_lift": 0.903368589704819,
+      "part_load_audit_25_28K": {
+        "n": 961,
+        "rmse_default_curve": 0.17726680568970182,
+        "rmse_flat_curve": 0.08109528110701732,
+        "closer_curve": "flat"
+      }
+    },
+    {
+      "system_id": 911,
+      "n_steady": 10776,
+      "eta_II_heat": 0.36057239392659013,
+      "holdout_cop_rmse": 0.5228651528594113,
+      "holdout_cv_rmse_pct": 10.860688926311624,
+      "holdout_nmbe_pct": 3.714589902518367,
+      "holdout_r2": 0.5410284255163375,
+      "cold_vs_mild_cop_ratio_matched_lift": 0.955790889519949,
+      "part_load_audit_25_28K": {
+        "n": 2845,
+        "rmse_default_curve": 0.22738146264269604,
+        "rmse_flat_curve": 0.07805208265728024,
+        "closer_curve": "flat"
+      }
+    },
+    {
+      "system_id": 918,
+      "n_steady": 9954,
+      "eta_II_heat": 0.35428733307144655,
+      "holdout_cop_rmse": 0.4850661503853591,
+      "holdout_cv_rmse_pct": 10.000448026855791,
+      "holdout_nmbe_pct": 0.6108992717127759,
+      "holdout_r2": -0.20231635038932883,
+      "cold_vs_mild_cop_ratio_matched_lift": 0.9166342881657484,
+      "part_load_audit_25_28K": {
+        "n": 1360,
+        "rmse_default_curve": 0.15240309666638857,
+        "rmse_flat_curve": 0.08253928647074214,
+        "closer_curve": "flat"
+      }
+    },
+    {
+      "system_id": 1134,
+      "n_steady": 952,
+      "eta_II_heat": 0.4059319988207977,
+      "holdout_cop_rmse": 0.6473667314959529,
+      "holdout_cv_rmse_pct": 10.347080455573481,
+      "holdout_nmbe_pct": -3.0983687468366403,
+      "holdout_r2": -0.3056594179904508,
+      "cold_vs_mild_cop_ratio_matched_lift": null,
+      "part_load_audit_25_28K": {
+        "n": 114,
+        "rmse_default_curve": 0.11044104439106547,
+        "rmse_flat_curve": 0.09696867333372491,
+        "closer_curve": "flat"
+      }
+    },
+    {
+      "system_id": 1207,
+      "n_steady": 2686,
+      "eta_II_heat": 0.35120248241643304,
+      "holdout_cop_rmse": 0.37312443049374877,
+      "holdout_cv_rmse_pct": 6.536366661098923,
+      "holdout_nmbe_pct": -1.008423542557367,
+      "holdout_r2": 0.6923747622793109,
+      "cold_vs_mild_cop_ratio_matched_lift": null,
+      "part_load_audit_25_28K": {
+        "n": 221,
+        "rmse_default_curve": 0.20474365680417173,
+        "rmse_flat_curve": 0.11738272037719819,
+        "closer_curve": "flat"
+      }
+    },
+    {
+      "system_id": 1259,
+      "n_steady": 1307,
+      "eta_II_heat": 0.4186590007961445,
+      "holdout_cop_rmse": 0.8766203439812236,
+      "holdout_cv_rmse_pct": 14.914056473402614,
+      "holdout_nmbe_pct": -0.1716924987518574,
+      "holdout_r2": 0.6109350652768272,
+      "cold_vs_mild_cop_ratio_matched_lift": 0.9785176714476781,
+      "part_load_audit_25_28K": {
+        "n": 171,
+        "rmse_default_curve": 0.2150511834084816,
+        "rmse_flat_curve": 0.20808629993755887,
+        "closer_curve": "flat"
+      }
+    },
+    {
+      "system_id": 1407,
+      "n_steady": 633,
+      "eta_II_heat": 0.3795381848447125,
+      "holdout_cop_rmse": 0.3690094891351587,
+      "holdout_cv_rmse_pct": 10.713574398016322,
+      "holdout_nmbe_pct": 2.62263946881674,
+      "holdout_r2": 0.20957521956491143,
+      "cold_vs_mild_cop_ratio_matched_lift": null,
+      "part_load_audit_25_28K": null
+    }
+  ]
+}

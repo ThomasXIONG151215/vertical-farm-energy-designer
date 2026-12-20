@@ -1,0 +1,249 @@
+{
+  "test1_cooling_shr": {
+    "n_train_2014": 2457,
+    "n_test_2015": 2603,
+    "meas_2015_median": 0.6737899461543934,
+    "fit_t_coil_drop_c": 13.0,
+    "fit_bf": 0.5,
+    "test_2015_fallback_9k": {
+      "n": 2603,
+      "rmse": 0.14396118160344057,
+      "mae": 0.13403352835263338,
+      "mbe": 0.13265661866343326,
+      "cv_rmse_pct": 21.645609740321305,
+      "nmbe_pct": 19.94588655828784,
+      "r2": -1.352798538547236,
+      "ashrae14_hourly_pass": false,
+      "ashrae14_daily_pass": false,
+      "feature_resid_corr": {
+        "T_ext": 0.11796852028247776
+      }
+    },
+    "test_2015_fallback_cal": {
+      "n": 2603,
+      "rmse": 0.059857325321526725,
+      "mae": 0.050841770711188894,
+      "mbe": -0.020705310729386705,
+      "cv_rmse_pct": 8.999983812151864,
+      "nmbe_pct": -3.113193922198822,
+      "r2": 0.5932490741143326,
+      "ashrae14_hourly_pass": true,
+      "ashrae14_daily_pass": true,
+      "feature_resid_corr": {
+        "T_ext": -0.4017237349396793
+      }
+    },
+    "test_2015_enthalpy_cal": {
+      "n": 2603,
+      "rmse": 0.08294088989263337,
+      "mae": 0.0752373739835834,
+      "mbe": -0.04869328166791603,
+      "cv_rmse_pct": 12.47076548090791,
+      "nmbe_pct": -7.321388725904027,
+      "r2": 0.21903545471944064,
+      "ashrae14_hourly_pass": true,
+      "ashrae14_daily_pass": false,
+      "feature_resid_corr": {
+        "T_ext": -0.4701566534848654
+      }
+    }
+  },
+  "test2_hp_power_cross_year": {
+    "calibrated_on_2014": {
+      "m_dot_nom_kgs": 0.14768161587830092,
+      "p_cool_rated_w": 1508.8363637500001,
+      "p_heat_rated_w": 1871.7405273333331,
+      "eta_II_cool": 0.31800197105126526,
+      "cop_heat_a7": 1.8975744198146696,
+      "standby_w": 49.25694833333334,
+      "aux_heat_w": 2716.3695416666665,
+      "plf_cd": 0.0
+    },
+    "n_train_2014": 8074,
+    "n_test_2015": 7474,
+    "test_2015_legacy": {
+      "hourly_all": {
+        "n": 7474,
+        "rmse": 396.5223831147451,
+        "mae": 225.85438107028818,
+        "mbe": -192.4634494317788,
+        "cv_rmse_pct": 69.6257485340237,
+        "nmbe_pct": -33.79484312301741,
+        "r2": 0.49037562312784466,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {
+          "T_ext": 0.3855826501576661
+        }
+      },
+      "daily_all": {
+        "n": 357,
+        "rmse": 7607.561427144605,
+        "mae": 4185.584155979621,
+        "mbe": -4029.332832081554,
+        "cv_rmse_pct": 63.80618223743368,
+        "nmbe_pct": -33.794843123017415,
+        "r2": 0.5065863863336446,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "hourly_cool": {
+        "n": 2603,
+        "rmse": 324.08388206870626,
+        "mae": 222.23936398622178,
+        "mbe": -167.77572710059889,
+        "cv_rmse_pct": 42.51023852914698,
+        "nmbe_pct": -22.007222737894427,
+        "r2": -0.15133938725383556,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {
+          "T_ext": -0.5913836933988343
+        }
+      },
+      "hourly_heat_hp": {
+        "n": 1930,
+        "rmse": 681.862462976345,
+        "mae": 517.2449675464417,
+        "mbe": -461.39264824439874,
+        "cv_rmse_pct": 60.90370849554721,
+        "nmbe_pct": -41.21142440955907,
+        "r2": -0.6136628050621784,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {
+          "T_ext": 0.8538497044755423
+        }
+      }
+    },
+    "test_2015_upgraded": {
+      "hourly_all": {
+        "n": 7474,
+        "rmse": 327.57480584055133,
+        "mae": 201.34232609511653,
+        "mbe": -33.157631720327835,
+        "cv_rmse_pct": 57.519176794959954,
+        "nmbe_pct": -5.822180604304617,
+        "r2": 0.6521950467349635,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {
+          "T_ext": 0.11866619570043398
+        }
+      },
+      "daily_all": {
+        "n": 357,
+        "rmse": 5505.0929478320795,
+        "mae": 3345.469018385429,
+        "mbe": -694.1740601617093,
+        "cv_rmse_pct": 46.172346714159225,
+        "nmbe_pct": -5.822180604304618,
+        "r2": 0.7416255861962084,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "hourly_cool": {
+        "n": 2603,
+        "rmse": 301.3669037088129,
+        "mae": 221.9989772585387,
+        "mbe": -66.3578015908992,
+        "cv_rmse_pct": 39.5304415624598,
+        "nmbe_pct": -8.704184718760256,
+        "r2": 0.004412100587408374,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {
+          "T_ext": -0.6545783262715776
+        }
+      },
+      "hourly_heat_hp": {
+        "n": 1930,
+        "rmse": 541.0599398322137,
+        "mae": 462.5411054204966,
+        "mbe": -56.31692988931961,
+        "cv_rmse_pct": 48.32727807059623,
+        "nmbe_pct": -5.0302078022768075,
+        "r2": -0.01603807417913594,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {
+          "T_ext": 0.8684223066086597
+        }
+      }
+    }
+  },
+  "test3_deh_2015": {
+    "n_valid_2015": 8668,
+    "n_standby": 7330,
+    "n_full_steady": 313,
+    "steady_balance": {
+      "standby_median_w": 4.467266666666665,
+      "full_power_median_w": 546.1402542372881,
+      "delta_t_median_c": 12.590932203389833,
+      "q_sens_median_w": 787.1155042476818,
+      "q_lat_est_median_w": 240.05479353921555,
+      "smer_est_median_kg_kwh": 0.6462467270900969
+    },
+    "train_params": {
+      "p_ref_w": 541.2404499999999,
+      "p_ref_doe_anchored_w": 702.5529350554941,
+      "flow_full_cfm": 111.98753333333332,
+      "train_t_med_c": 22.898398148148136,
+      "train_rh_med_pct": 49.04737143139422,
+      "smer_est": 0.611207509084293,
+      "standby_w": 4.469833333333334,
+      "plf_cd": 0.035
+    },
+    "holdout_note": "NIST 2015 lacks a condensate mass scale; holdout compares VFD legacy_poly vs on_off rated_map+dewpoint+PLF+standby using independent airflow-derived duty fraction (HVAC_DehumidifierAirflow / flow_full_tr, zero P_deh_w leakage) on the 30% contiguous block.",
+    "holdout_legacy_hourly": {
+      "n": 2600,
+      "rmse": 11.082464282132692,
+      "mae": 6.570517198883301,
+      "mbe": -5.643810806038743,
+      "cv_rmse_pct": 30.115617247387515,
+      "nmbe_pct": -15.336557080121196,
+      "r2": 0.9923351629259105,
+      "ashrae14_hourly_pass": false,
+      "ashrae14_daily_pass": false,
+      "feature_resid_corr": {}
+    },
+    "holdout_upgraded_hourly": {
+      "n": 2600,
+      "rmse": 3.8793349098230068,
+      "mae": 0.7402837534158221,
+      "mbe": -0.12783919659032564,
+      "cv_rmse_pct": 10.541749771935736,
+      "nmbe_pct": -0.3473917186392136,
+      "r2": 0.9990608287347359,
+      "ashrae14_hourly_pass": true,
+      "ashrae14_daily_pass": true,
+      "feature_resid_corr": {}
+    },
+    "holdout_legacy_daily": {
+      "n": 111,
+      "rmse": 171.25646651541638,
+      "mae": 132.19737023153812,
+      "mbe": -132.19737023153812,
+      "cv_rmse_pct": 19.86790334371532,
+      "nmbe_pct": -15.336557080121198,
+      "r2": 0.9937241646877969,
+      "ashrae14_hourly_pass": false,
+      "ashrae14_daily_pass": false,
+      "feature_resid_corr": {}
+    },
+    "holdout_upgraded_daily": {
+      "n": 111,
+      "rmse": 34.51220441873743,
+      "mae": 9.878054220332201,
+      "mbe": -2.99443163184545,
+      "cv_rmse_pct": 4.003849638625442,
+      "nmbe_pct": -0.3473917186392118,
+      "r2": 0.9997451274990317,
+      "ashrae14_hourly_pass": true,
+      "ashrae14_daily_pass": true,
+      "feature_resid_corr": {}
+    }
+  }
+}

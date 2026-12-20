@@ -1,0 +1,518 @@
+{
+  "setpoint_and_photoperiod": {
+    "vfed_t_sp": [
+      {
+        "T_sp": 18.0,
+        "legacy": {
+          "hvac_kwh": 7218.423863636448,
+          "deh_kwh": 73.9870666908366,
+          "total_kwh": 25980.41093032729
+        },
+        "upgraded": {
+          "hvac_kwh": 5371.447500962964,
+          "deh_kwh": 2.388342328576087,
+          "total_kwh": 24061.835843291545
+        }
+      },
+      {
+        "T_sp": 20.0,
+        "legacy": {
+          "hvac_kwh": 4674.850107343541,
+          "deh_kwh": 165.43682688499857,
+          "total_kwh": 23528.28693422854
+        },
+        "upgraded": {
+          "hvac_kwh": 4740.693932084548,
+          "deh_kwh": 27.390853919922293,
+          "total_kwh": 23456.084786004474
+        }
+      },
+      {
+        "T_sp": 22.0,
+        "legacy": {
+          "hvac_kwh": 4269.604005037526,
+          "deh_kwh": 213.11506744278606,
+          "total_kwh": 23170.719072480315
+        },
+        "upgraded": {
+          "hvac_kwh": 4598.652108245815,
+          "deh_kwh": 38.67398372407817,
+          "total_kwh": 23325.326091969895
+        }
+      },
+      {
+        "T_sp": 24.0,
+        "legacy": {
+          "hvac_kwh": 3904.5409851054555,
+          "deh_kwh": 265.7531575552737,
+          "total_kwh": 22858.294142660732
+        },
+        "upgraded": {
+          "hvac_kwh": 4443.320164786566,
+          "deh_kwh": 53.56479956487505,
+          "total_kwh": 23184.884964351444
+        }
+      },
+      {
+        "T_sp": 26.0,
+        "legacy": {
+          "hvac_kwh": 3585.765571200001,
+          "deh_kwh": 325.9715689634263,
+          "total_kwh": 22599.73714016343
+        },
+        "upgraded": {
+          "hvac_kwh": 4270.456460527511,
+          "deh_kwh": 74.0851945894249,
+          "total_kwh": 23032.541655116936
+        }
+      }
+    ],
+    "vfed_rh_sp": [
+      {
+        "RH_sp": 50.0,
+        "legacy": {
+          "hvac_kwh": 3764.8707156654555,
+          "deh_kwh": 1828.930601893073,
+          "total_kwh": 24281.80131755853
+        },
+        "upgraded": {
+          "hvac_kwh": 4119.214773191622,
+          "deh_kwh": 71.61686421940715,
+          "total_kwh": 22878.831637411033
+        }
+      },
+      {
+        "RH_sp": 55.0,
+        "legacy": {
+          "hvac_kwh": 3741.429551563637,
+          "deh_kwh": 313.7863055005099,
+          "total_kwh": 22743.21585706415
+        },
+        "upgraded": {
+          "hvac_kwh": 4346.472700225232,
+          "deh_kwh": 51.885995181259844,
+          "total_kwh": 23086.358695406496
+        }
+      },
+      {
+        "RH_sp": 60.0,
+        "legacy": {
+          "hvac_kwh": 4269.604005037526,
+          "deh_kwh": 213.11506744278606,
+          "total_kwh": 23170.719072480315
+        },
+        "upgraded": {
+          "hvac_kwh": 4598.652108245815,
+          "deh_kwh": 38.67398372407817,
+          "total_kwh": 23325.326091969895
+        }
+      },
+      {
+        "RH_sp": 68.0,
+        "legacy": {
+          "hvac_kwh": 5100.5451062854545,
+          "deh_kwh": 107.233925532733,
+          "total_kwh": 23895.779031818194
+        },
+        "upgraded": {
+          "hvac_kwh": 5034.987620305732,
+          "deh_kwh": 23.250480567973273,
+          "total_kwh": 23746.23810087371
+        }
+      },
+      {
+        "RH_sp": 75.0,
+        "legacy": {
+          "hvac_kwh": 5869.074479047976,
+          "deh_kwh": 59.315906242230255,
+          "total_kwh": 24616.390385290208
+        },
+        "upgraded": {
+          "hvac_kwh": 5284.768814285008,
+          "deh_kwh": 14.386063885582443,
+          "total_kwh": 23987.154878170593
+        }
+      }
+    ],
+    "vfed_photoperiod": [
+      {
+        "photoperiod_h": 12,
+        "legacy": {
+          "hvac_kwh": 3245.380334138183,
+          "deh_kwh": 253.48114882728086,
+          "total_kwh": 17514.861482965465
+        },
+        "upgraded": {
+          "hvac_kwh": 3431.6844403588393,
+          "deh_kwh": 102.07365151487902,
+          "total_kwh": 17549.75809187372
+        }
+      },
+      {
+        "photoperiod_h": 16,
+        "legacy": {
+          "hvac_kwh": 4269.604005037526,
+          "deh_kwh": 213.11506744278606,
+          "total_kwh": 23170.719072480315
+        },
+        "upgraded": {
+          "hvac_kwh": 4598.652108245815,
+          "deh_kwh": 38.67398372407817,
+          "total_kwh": 23325.326091969895
+        }
+      },
+      {
+        "photoperiod_h": 20,
+        "legacy": {
+          "hvac_kwh": 5266.857309228474,
+          "deh_kwh": 185.74579293194503,
+          "total_kwh": 28812.60310216042
+        },
+        "upgraded": {
+          "hvac_kwh": 5583.483684368954,
+          "deh_kwh": 6.6503109996110785,
+          "total_kwh": 28950.13399536857
+        }
+      }
+    ],
+    "ep_tampa_checks": {
+      "sens_t20": {
+        "hvac_kwh": 6508.108223460179,
+        "deh_kwh": 0.0034116833938581627
+      },
+      "sens_t24": {
+        "hvac_kwh": 5970.893388622656,
+        "deh_kwh": 10.840355484983666
+      },
+      "sens_rh55": {
+        "hvac_kwh": 6243.5024999978805,
+        "deh_kwh": 11.454629387553828
+      },
+      "sens_rh70": {
+        "hvac_kwh": 6246.821763757578,
+        "deh_kwh": 0.0
+      }
+    }
+  },
+  "decoupled_hvac_m_f": [
+    {
+      "m": 0.3,
+      "f": 0.4,
+      "shr_fallback": 0.6542,
+      "shr_enthalpy": 0.5893,
+      "latent_w_fallback": 1539.4,
+      "latent_w_enthalpy": 1828.2
+    },
+    {
+      "m": 0.3,
+      "f": 0.6,
+      "shr_fallback": 0.6403,
+      "shr_enthalpy": 0.6729,
+      "latent_w_fallback": 1601.3,
+      "latent_w_enthalpy": 1455.9
+    },
+    {
+      "m": 0.3,
+      "f": 0.8,
+      "shr_fallback": 0.621,
+      "shr_enthalpy": 0.7498,
+      "latent_w_fallback": 1686.9,
+      "latent_w_enthalpy": 1113.7
+    },
+    {
+      "m": 0.3,
+      "f": 1.0,
+      "shr_fallback": 0.6021,
+      "shr_enthalpy": 0.8152,
+      "latent_w_fallback": 1771.3,
+      "latent_w_enthalpy": 822.6
+    },
+    {
+      "m": 0.5,
+      "f": 0.4,
+      "shr_fallback": 0.6542,
+      "shr_enthalpy": 0.5487,
+      "latent_w_fallback": 2130.8,
+      "latent_w_enthalpy": 2780.7
+    },
+    {
+      "m": 0.5,
+      "f": 0.6,
+      "shr_fallback": 0.6403,
+      "shr_enthalpy": 0.5974,
+      "latent_w_fallback": 2216.5,
+      "latent_w_enthalpy": 2480.9
+    },
+    {
+      "m": 0.5,
+      "f": 0.8,
+      "shr_fallback": 0.621,
+      "shr_enthalpy": 0.648,
+      "latent_w_fallback": 2335.1,
+      "latent_w_enthalpy": 2168.6
+    },
+    {
+      "m": 0.5,
+      "f": 1.0,
+      "shr_fallback": 0.6021,
+      "shr_enthalpy": 0.6927,
+      "latent_w_fallback": 2451.8,
+      "latent_w_enthalpy": 1893.2
+    },
+    {
+      "m": 0.7,
+      "f": 0.4,
+      "shr_fallback": 0.6542,
+      "shr_enthalpy": 0.5372,
+      "latent_w_fallback": 2679.1,
+      "latent_w_enthalpy": 3585.2
+    },
+    {
+      "m": 0.7,
+      "f": 0.6,
+      "shr_fallback": 0.6403,
+      "shr_enthalpy": 0.5629,
+      "latent_w_fallback": 2786.7,
+      "latent_w_enthalpy": 3385.9
+    },
+    {
+      "m": 0.7,
+      "f": 0.8,
+      "shr_fallback": 0.621,
+      "shr_enthalpy": 0.5981,
+      "latent_w_fallback": 2935.8,
+      "latent_w_enthalpy": 3113.5
+    },
+    {
+      "m": 0.7,
+      "f": 1.0,
+      "shr_fallback": 0.6021,
+      "shr_enthalpy": 0.631,
+      "latent_w_fallback": 3082.5,
+      "latent_w_enthalpy": 2858.9
+    },
+    {
+      "m": 1.0,
+      "f": 0.4,
+      "shr_fallback": 0.6542,
+      "shr_enthalpy": 0.5402,
+      "latent_w_fallback": 3420.3,
+      "latent_w_enthalpy": 4547.8
+    },
+    {
+      "m": 1.0,
+      "f": 0.6,
+      "shr_fallback": 0.6403,
+      "shr_enthalpy": 0.5418,
+      "latent_w_fallback": 3557.8,
+      "latent_w_enthalpy": 4531.7
+    },
+    {
+      "m": 1.0,
+      "f": 0.8,
+      "shr_fallback": 0.621,
+      "shr_enthalpy": 0.5616,
+      "latent_w_fallback": 3748.1,
+      "latent_w_enthalpy": 4335.9
+    },
+    {
+      "m": 1.0,
+      "f": 1.0,
+      "shr_fallback": 0.6021,
+      "shr_enthalpy": 0.5834,
+      "latent_w_fallback": 3935.4,
+      "latent_w_enthalpy": 4120.2
+    }
+  ],
+  "deh_low_temp_and_flow": {
+    "temp_sweep_rh65": [
+      {
+        "T_c": 14.0,
+        "wr_clamp": 0.8973,
+        "wr_dewpoint": 0.4078,
+        "smer_clamp": 2.411,
+        "smer_dewpoint": 1.3883
+      },
+      {
+        "T_c": 16.0,
+        "wr_clamp": 0.8973,
+        "wr_dewpoint": 0.5477,
+        "smer_clamp": 2.411,
+        "smer_dewpoint": 1.7067
+      },
+      {
+        "T_c": 18.0,
+        "wr_clamp": 0.8973,
+        "wr_dewpoint": 0.6876,
+        "smer_clamp": 2.411,
+        "smer_dewpoint": 2.0012
+      },
+      {
+        "T_c": 20.0,
+        "wr_clamp": 0.8973,
+        "wr_dewpoint": 0.8274,
+        "smer_clamp": 2.411,
+        "smer_dewpoint": 2.278
+      },
+      {
+        "T_c": 21.0,
+        "wr_clamp": 0.8973,
+        "wr_dewpoint": 0.8973,
+        "smer_clamp": 2.411,
+        "smer_dewpoint": 2.411
+      },
+      {
+        "T_c": 24.0,
+        "wr_clamp": 1.001,
+        "wr_dewpoint": 1.001,
+        "smer_clamp": 2.3761,
+        "smer_dewpoint": 2.3761
+      },
+      {
+        "T_c": 26.7,
+        "wr_clamp": 1.0789,
+        "wr_dewpoint": 1.0789,
+        "smer_clamp": 2.2972,
+        "smer_dewpoint": 2.2972
+      }
+    ],
+    "airflow_sweep_t22_rh65": [
+      {
+        "f": 0.4,
+        "m_deh_kgs": 0.000266224863264294,
+        "smer_eff": 1.122166687947484
+      },
+      {
+        "f": 0.6,
+        "m_deh_kgs": 0.0003857885531419577,
+        "smer_eff": 1.6261406151895865
+      },
+      {
+        "f": 0.8,
+        "m_deh_kgs": 0.0004869893012640903,
+        "smer_eff": 2.052712750284574
+      },
+      {
+        "f": 1.0,
+        "m_deh_kgs": 0.000570701044630034,
+        "smer_eff": 2.4055668325196122
+      }
+    ],
+    "dche_upper_bound_check": {
+      "max_conv_smer_seen": 2.411,
+      "dche_p1_min_smer": 4.19,
+      "required_max_conv_smer_at_1p6x": 2.619,
+      "pass": true
+    }
+  },
+  "economizer_modes": [
+    {
+      "climate": "denver",
+      "mode": "off",
+      "econ_hours": 0.0,
+      "hvac_kwh": 3196.3,
+      "deh_kwh": 212.2,
+      "fan_kwh": 0.0,
+      "cond_total_kwh": 3408.4
+    },
+    {
+      "climate": "denver",
+      "mode": "dry_bulb",
+      "econ_hours": 1652.7,
+      "hvac_kwh": 1798.1,
+      "deh_kwh": 94.2,
+      "fan_kwh": 198.3,
+      "cond_total_kwh": 2090.6
+    },
+    {
+      "climate": "denver",
+      "mode": "enthalpy",
+      "econ_hours": 1517.7,
+      "hvac_kwh": 1810.2,
+      "deh_kwh": 93.1,
+      "fan_kwh": 182.1,
+      "cond_total_kwh": 2085.4
+    },
+    {
+      "climate": "denver",
+      "mode": "enthalpy_max_w_0p010",
+      "econ_hours": 1302.5,
+      "hvac_kwh": 1844.8,
+      "deh_kwh": 91.9,
+      "fan_kwh": 156.3,
+      "cond_total_kwh": 2093.0
+    },
+    {
+      "climate": "shanghai",
+      "mode": "off",
+      "econ_hours": 0.0,
+      "hvac_kwh": 4199.9,
+      "deh_kwh": 101.7,
+      "fan_kwh": 0.0,
+      "cond_total_kwh": 4301.6
+    },
+    {
+      "climate": "shanghai",
+      "mode": "dry_bulb",
+      "econ_hours": 1607.8,
+      "hvac_kwh": 3472.3,
+      "deh_kwh": 105.9,
+      "fan_kwh": 192.9,
+      "cond_total_kwh": 3771.1
+    },
+    {
+      "climate": "shanghai",
+      "mode": "enthalpy",
+      "econ_hours": 1302.7,
+      "hvac_kwh": 3454.1,
+      "deh_kwh": 54.1,
+      "fan_kwh": 156.3,
+      "cond_total_kwh": 3664.6
+    },
+    {
+      "climate": "shanghai",
+      "mode": "enthalpy_max_w_0p010",
+      "econ_hours": 1199.3,
+      "hvac_kwh": 3470.3,
+      "deh_kwh": 52.4,
+      "fan_kwh": 143.9,
+      "cond_total_kwh": 3666.7
+    },
+    {
+      "climate": "tampa",
+      "mode": "off",
+      "econ_hours": 0.0,
+      "hvac_kwh": 4598.7,
+      "deh_kwh": 38.7,
+      "fan_kwh": 0.0,
+      "cond_total_kwh": 4637.3
+    },
+    {
+      "climate": "tampa",
+      "mode": "dry_bulb",
+      "econ_hours": 1828.7,
+      "hvac_kwh": 4327.0,
+      "deh_kwh": 246.6,
+      "fan_kwh": 219.4,
+      "cond_total_kwh": 4793.1
+    },
+    {
+      "climate": "tampa",
+      "mode": "enthalpy",
+      "econ_hours": 853.3,
+      "hvac_kwh": 4267.4,
+      "deh_kwh": 31.8,
+      "fan_kwh": 102.4,
+      "cond_total_kwh": 4401.6
+    },
+    {
+      "climate": "tampa",
+      "mode": "enthalpy_max_w_0p010",
+      "econ_hours": 746.2,
+      "hvac_kwh": 4286.9,
+      "deh_kwh": 29.0,
+      "fan_kwh": 89.5,
+      "cond_total_kwh": 4405.5
+    }
+  ]
+}

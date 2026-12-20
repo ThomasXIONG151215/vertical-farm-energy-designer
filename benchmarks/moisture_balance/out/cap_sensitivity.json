@@ -1,0 +1,210 @@
+{
+ "meta": {
+  "preset": "609",
+  "generated": "2026-12-19T00:30:40",
+  "site": {
+   "city": "Shanghai",
+   "lat": 31.23,
+   "lon": 121.47,
+   "year": 2025
+  },
+  "weather_source": "pre-downloaded city file",
+  "cache_dir": "G:\\VFLab\\VFLAB\\vertical-farm-energy-designer\\weather_cache",
+  "summary_reference": {
+   "annual_energy_kwh": 61582.59,
+   "deh_comp_energy_kwh": 8924.59,
+   "deh_total_energy_kwh": 9274.94,
+   "deh_utilization": 0.4992,
+   "removal_limited_events": 41269,
+   "removal_limited_water_kg": 11412.324
+  }
+ },
+ "n_hours": 8760,
+ "table": [
+  {
+   "metric": "deh_comp_energy",
+   "label": "除湿机压缩机电量",
+   "unit": "kWh",
+   "baseline": 8924.588816046733,
+   "counterfactual": 4578.519275225336,
+   "delta": -4346.069540821397,
+   "delta_pct": -48.697700593298,
+   "rebooked": true
+  },
+  {
+   "metric": "deh_fan_energy",
+   "label": "除湿机风机电量",
+   "unit": "kWh",
+   "baseline": 350.35333333333335,
+   "counterfactual": 350.35333333333335,
+   "delta": 0.0,
+   "delta_pct": 0.0,
+   "rebooked": false
+  },
+  {
+   "metric": "deh_total_energy",
+   "label": "除湿机年电量（压缩机 + 风机）",
+   "unit": "kWh",
+   "baseline": 9274.942149380067,
+   "counterfactual": 4928.8726085586695,
+   "delta": -4346.069540821398,
+   "delta_pct": -46.85818489026249,
+   "rebooked": true
+  },
+  {
+   "metric": "deh_share",
+   "label": "除湿机占全楼用电比例",
+   "unit": "%",
+   "baseline": 15.060980951564504,
+   "counterfactual": 8.611412030320691,
+   "delta": -6.449568921243813,
+   "delta_pct": -42.82303351943251,
+   "rebooked": true
+  },
+  {
+   "metric": "building_energy",
+   "label": "全楼年用电",
+   "unit": "kWh",
+   "baseline": 61582.59,
+   "counterfactual": 57236.520459178595,
+   "delta": -4346.0695408214015,
+   "delta_pct": -7.057302300571316,
+   "rebooked": true
+  },
+  {
+   "metric": "deh_utilization",
+   "label": "除湿机利用率（实际 ÷ 名义除湿量）",
+   "unit": "-",
+   "baseline": 0.49923831634835175,
+   "counterfactual": 0.49923831634835175,
+   "delta": 0.0,
+   "delta_pct": 0.0,
+   "rebooked": false
+  },
+  {
+   "metric": "coil_utilization",
+   "label": "盘管利用率（实际 ÷ 名义凝水）",
+   "unit": "-",
+   "baseline": 0.41648839812945715,
+   "counterfactual": 0.41648839812945715,
+   "delta": 0.0,
+   "delta_pct": 0.0,
+   "rebooked": false
+  },
+  {
+   "metric": "delivered_smer",
+   "label": "交付 SMER（实际除湿量 ÷ 压缩机电量）",
+   "unit": "kg/kWh",
+   "baseline": 1.0297629152991394,
+   "counterfactual": 2.00724514730935,
+   "delta": 0.9774822320102108,
+   "delta_pct": 94.92303689400764,
+   "rebooked": true
+  },
+  {
+   "metric": "effective_smer",
+   "label": "有效 SMER（名义除湿量 ÷ 压缩机电量）",
+   "unit": "kg/kWh",
+   "baseline": 2.062668031635227,
+   "counterfactual": 4.020615168305235,
+   "delta": 1.957947136670008,
+   "delta_pct": 94.92303689400767,
+   "rebooked": true
+  },
+  {
+   "metric": "rated_smer",
+   "label": "额定 SMER（配置值）",
+   "unit": "kg/kWh",
+   "baseline": 3.5,
+   "counterfactual": 3.5,
+   "delta": 0.0,
+   "delta_pct": 0.0,
+   "rebooked": false
+  },
+  {
+   "metric": "rh_max",
+   "label": "室内相对湿度最大值",
+   "unit": "%",
+   "baseline": 68.15821233360494,
+   "counterfactual": 68.15821233360494,
+   "delta": 0.0,
+   "delta_pct": 0.0,
+   "rebooked": false
+  },
+  {
+   "metric": "rh_p95",
+   "label": "室内相对湿度 95 分位",
+   "unit": "%",
+   "baseline": 67.74496905298314,
+   "counterfactual": 67.74496905298314,
+   "delta": 0.0,
+   "delta_pct": 0.0,
+   "rebooked": false
+  },
+  {
+   "metric": "rh_mean",
+   "label": "室内相对湿度平均值",
+   "unit": "%",
+   "baseline": 65.35960639842527,
+   "counterfactual": 65.35960639842527,
+   "delta": 0.0,
+   "delta_pct": 0.0,
+   "rebooked": false
+  },
+  {
+   "metric": "rh_exceed_hours",
+   "label": "室内相对湿度超设定的小时数",
+   "unit": "h",
+   "baseline": 5368.0,
+   "counterfactual": 5368.0,
+   "delta": 0.0,
+   "delta_pct": 0.0,
+   "rebooked": false
+  },
+  {
+   "metric": "rh_disease_risk_hours",
+   "label": "室内相对湿度达病害风险带的小时数",
+   "unit": "h",
+   "baseline": 0.0,
+   "counterfactual": 0.0,
+   "delta": 0.0,
+   "delta_pct": NaN,
+   "rebooked": false
+  }
+ ],
+ "cap": {
+  "capped_hours": 8611,
+  "capped_hours_pct": 98.29908675799086,
+  "capped_hours_deh_running": 8611,
+  "deh_running_hours": 8760,
+  "hourly_scale_min": 0.031499124288533874,
+  "hourly_scale_median_capped": 0.6610446629714778,
+  "scale_energy_weighted": 0.51302299406702,
+  "deh_capped_water_kg": 9218.253449290496,
+  "deh_capped_share_pct": 50.076168365164826,
+  "coil_capped_water_kg": 2194.070154303863,
+  "coil_capped_share_pct": 58.35116018705428,
+  "removal_limited_events_substeps": 41269,
+  "comp_energy_naive_hourly_product_kwh": 4909.3365367069555,
+  "comp_energy_naive_overstatement_kwh": 330.81726148161965
+ },
+ "energy": {
+  "deh_total_now_kwh": 9274.942149380067,
+  "deh_total_cf_kwh": 4928.8726085586695,
+  "deh_comp_now_kwh": 8924.588816046733,
+  "deh_comp_cf_kwh": 4578.519275225336,
+  "deh_fan_kwh": 350.35333333333335,
+  "building_now_kwh": 61582.59,
+  "building_cf_kwh": 57236.520459178595
+ },
+ "water": {
+  "transp_kg": 10756.41910194805,
+  "inf_kg": -0.21210074233114007,
+  "deh_act_kg": 9190.21059705838,
+  "deh_nom_kg": 18408.464046348876,
+  "coil_act_kg": 1566.043864458418,
+  "coil_nom_kg": 3760.114018762281,
+  "store_kg": -0.04746031107917073,
+  "clip_kg": 0.0
+ }
+}

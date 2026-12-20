@@ -87,3 +87,12 @@ fitted_curves/
 
 # Office lock files
 ~$*
+
+# Copyrighted GB standards & journal paper PDFs (large; extracted anchors live in
+# docs/references/hvac-deh-validation/anchors/*.yaml and benchmarks/papers/README.md)
+docs/references/hvac-deh-validation/raw/
+benchmarks/papers/*.pdf
+
+# Regeneratable raw EnergyPlus outputs & large CSV intermediates
+benchmarks/hvac_bestest/out/eplus_raw/
+benchmarks/moisture_balance/out/moisture_timeseries.csv

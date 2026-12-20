@@ -1,0 +1,434 @@
+{
+  "Z1_denver": {
+    "eplus_water_ledger": {
+      "source_kg": 2481.418147110947,
+      "inf_gain_kg": 16.621873555606637,
+      "inf_loss_kg": 118.86116678514995,
+      "deh_kg": 0.3760079039135847,
+      "coil_kg": 2363.9204677941316,
+      "storage_kg": 0.13724538301578618,
+      "residual_kg": 14.745132800342683,
+      "residual_pct": 0.5942220104060282
+    },
+    "iso_1speed": {
+      "ep_coil_kwh": 4253.298451438588,
+      "ep_fan_kwh": 133.63237262838194,
+      "ep_heat_kwh": 1721.148241295848,
+      "ep_hvac_kwh": 6108.079065362818,
+      "ep_deh_kwh": 0.18644163547530787,
+      "vfed_hvac_kwh": 6112.589020219267,
+      "vfed_deh_kwh": 0.26133611777064264,
+      "hvac_rel_err_pct": 0.07383589518384837,
+      "deh_rel_err_pct": 40.1704705627589,
+      "ep_deh_water_kg": 0.3760079039135847,
+      "vfed_deh_water_kg": 0.5,
+      "vfed_coil_water_kg": 2503.4,
+      "tz_fit": {
+        "n": 8760,
+        "rmse": 1.1554466923339075,
+        "mae": 0.9903904116637786,
+        "mbe": -0.4312079723971475,
+        "cv_rmse_pct": 5.527090802167503,
+        "nmbe_pct": -2.0626876461461414,
+        "r2": 0.5201409547925757,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "rh_fit": {
+        "n": 8760,
+        "rmse": 5.535456085441148,
+        "mae": 4.769939557406717,
+        "mbe": -4.706369640406751,
+        "cv_rmse_pct": 13.334384369710607,
+        "nmbe_pct": -11.337194406830694,
+        "r2": -0.4512068078333862,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "hvac_hourly_fit": {
+        "n": 8760,
+        "rmse": 242.61888596999412,
+        "mae": 124.59206591504302,
+        "mbe": 0.5148350292748903,
+        "cv_rmse_pct": 34.795578419234225,
+        "nmbe_pct": 0.07383589518385106,
+        "r2": 0.5882313776119352,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "hvac_daily_fit": {
+        "n": 365,
+        "rmse": 608.3361110372219,
+        "mae": 510.49565487271144,
+        "mbe": 12.356040702597259,
+        "cv_rmse_pct": 3.635229311089422,
+        "nmbe_pct": 0.07383589518385039,
+        "r2": 0.8350796217942709,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "deh_hourly_fit": null,
+      "deh_daily_fit": null,
+      "vfed_water_ledger": {
+        "source_kg": 2575.3344112891386,
+        "net_inf_kg": -72.44830843322421,
+        "deh_kg": 0.5464270290191107,
+        "coil_kg": 2503.374303682394,
+        "storage_kg": -1.034627855500281,
+        "residual_kg": 1.8245405186689823e-12,
+        "residual_pct": 7.084674171521164e-14
+      }
+    },
+    "promoted_default": {
+      "ep_coil_kwh": 4253.298451438588,
+      "ep_fan_kwh": 133.63237262838194,
+      "ep_heat_kwh": 1721.148241295848,
+      "ep_hvac_kwh": 6108.079065362818,
+      "ep_deh_kwh": 0.18644163547530787,
+      "vfed_hvac_kwh": 4567.639212612232,
+      "vfed_deh_kwh": 0.47030951573606505,
+      "hvac_rel_err_pct": -25.21971042395281,
+      "deh_rel_err_pct": 152.25562655952584,
+      "ep_deh_water_kg": 0.3760079039135847,
+      "vfed_deh_water_kg": 0.5,
+      "vfed_coil_water_kg": 2424.9,
+      "tz_fit": {
+        "n": 8760,
+        "rmse": 1.078607572958705,
+        "mae": 0.635597495664862,
+        "mbe": 0.17889250438275744,
+        "cv_rmse_pct": 5.159530106582769,
+        "nmbe_pct": 0.8557340828536575,
+        "r2": 0.5818416354560156,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "rh_fit": {
+        "n": 8760,
+        "rmse": 4.939639961807026,
+        "mae": 4.309950410915675,
+        "mbe": 3.8624052539661387,
+        "cv_rmse_pct": 11.899120304098343,
+        "nmbe_pct": 9.304164905838952,
+        "r2": -0.15561475539293523,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "hvac_hourly_fit": {
+        "n": 8760,
+        "rmse": 322.15761951012234,
+        "mae": 234.50718192080322,
+        "mbe": -175.84929825919934,
+        "cv_rmse_pct": 46.20275403624036,
+        "nmbe_pct": -25.219710423952815,
+        "r2": 0.2739929200016711,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "hvac_daily_fit": {
+        "n": 365,
+        "rmse": 4590.370374041124,
+        "mae": 4220.383158220785,
+        "mbe": -4220.383158220785,
+        "cv_rmse_pct": 27.43064011771247,
+        "nmbe_pct": -25.219710423952815,
+        "r2": -8.390367387849166,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "deh_hourly_fit": null,
+      "deh_daily_fit": null,
+      "vfed_water_ledger": {
+        "source_kg": 2575.3344112891386,
+        "net_inf_kg": -150.8250311782924,
+        "deh_kg": 0.5468910234396049,
+        "coil_kg": 2424.8863432968,
+        "storage_kg": -0.9238542093949491,
+        "residual_kg": 1.864508547555488e-12,
+        "residual_pct": 7.239869662682635e-14
+      }
+    }
+  },
+  "Z2_tampa_heavy_latent": {
+    "eplus_water_ledger": {
+      "source_kg": 14888.348816373957,
+      "inf_gain_kg": 173.57034382191677,
+      "inf_loss_kg": 26.53443918916651,
+      "deh_kg": 5051.522816977935,
+      "coil_kg": 9930.763856613172,
+      "storage_kg": 0.0048902106016116,
+      "residual_kg": 53.09315720499877,
+      "residual_pct": 0.3566087674316698
+    },
+    "iso_1speed": {
+      "ep_coil_kwh": 6885.357292583758,
+      "ep_fan_kwh": 195.75871478097733,
+      "ep_heat_kwh": 182.63200686823484,
+      "ep_hvac_kwh": 7263.748014232969,
+      "ep_deh_kwh": 2576.9957207149864,
+      "vfed_hvac_kwh": 7095.767415475784,
+      "vfed_deh_kwh": 2582.223427067143,
+      "hvac_rel_err_pct": -2.3125884657347013,
+      "deh_rel_err_pct": 0.2028604979874069,
+      "ep_deh_water_kg": 5051.522816977935,
+      "vfed_deh_water_kg": 5533.8,
+      "vfed_coil_water_kg": 10105.5,
+      "tz_fit": {
+        "n": 8760,
+        "rmse": 0.9317255873132247,
+        "mae": 0.8335764446263515,
+        "mbe": -0.6704511342746916,
+        "cv_rmse_pct": 4.3097883037042735,
+        "nmbe_pct": -3.10123763482192,
+        "r2": 0.09801204175523026,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "rh_fit": {
+        "n": 8760,
+        "rmse": 3.571633282032787,
+        "mae": 2.868292814736531,
+        "mbe": -2.3336333378714333,
+        "cv_rmse_pct": 6.033162518881785,
+        "nmbe_pct": -3.9419470239805205,
+        "r2": -2.1463556526424945,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "hvac_hourly_fit": {
+        "n": 8760,
+        "rmse": 295.77241670848485,
+        "mae": 130.41002252083376,
+        "mbe": -19.175867438034874,
+        "cv_rmse_pct": 35.669827274975006,
+        "nmbe_pct": -2.3125884657347076,
+        "r2": 0.7137651144696651,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "hvac_daily_fit": {
+        "n": 365,
+        "rmse": 560.8499374897493,
+        "mae": 498.3842105056864,
+        "mbe": -460.22081851283684,
+        "cv_rmse_pct": 2.81824516465382,
+        "nmbe_pct": -2.312588465734707,
+        "r2": 0.9261182688747215,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "deh_hourly_fit": {
+        "n": 8760,
+        "rmse": 123.74279255044986,
+        "mae": 70.56244521753094,
+        "mbe": 0.5967701315247387,
+        "cv_rmse_pct": 42.063976048869385,
+        "nmbe_pct": 0.20286049798741174,
+        "r2": 0.6293924216708195,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "deh_daily_fit": {
+        "n": 365,
+        "rmse": 847.7519837408792,
+        "mae": 734.9493654955263,
+        "mbe": 14.322483156593687,
+        "cv_rmse_pct": 12.007372444513406,
+        "nmbe_pct": 0.20286049798741113,
+        "r2": -0.10330995663244669,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "vfed_water_ledger": {
+        "source_kg": 15452.006467734813,
+        "net_inf_kg": 186.97733360474146,
+        "deh_kg": 5533.7660609254735,
+        "coil_kg": 10105.526261664088,
+        "storage_kg": -0.3085212499993368,
+        "residual_kg": -7.042200156348599e-12,
+        "residual_pct": -4.5574664824619056e-14
+      }
+    },
+    "promoted_default": {
+      "ep_coil_kwh": 6885.357292583758,
+      "ep_fan_kwh": 195.75871478097733,
+      "ep_heat_kwh": 182.63200686823484,
+      "ep_hvac_kwh": 7263.748014232969,
+      "ep_deh_kwh": 2576.9957207149864,
+      "vfed_hvac_kwh": 4363.203206124883,
+      "vfed_deh_kwh": 2123.422572285484,
+      "hvac_rel_err_pct": -39.93179282134521,
+      "deh_rel_err_pct": -17.600849888243452,
+      "ep_deh_water_kg": 5051.522816977935,
+      "vfed_deh_water_kg": 2190.3,
+      "vfed_coil_water_kg": 13410.9,
+      "tz_fit": {
+        "n": 8760,
+        "rmse": 0.7044014423749528,
+        "mae": 0.5229236033119294,
+        "mbe": 0.35649016887125096,
+        "cv_rmse_pct": 3.258278122654389,
+        "nmbe_pct": 1.648980323291666,
+        "r2": 0.48445667515313007,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "rh_fit": {
+        "n": 8760,
+        "rmse": 2.9255052408910545,
+        "mae": 1.5639244341176002,
+        "mbe": -0.6219262301578125,
+        "cv_rmse_pct": 4.941730344188822,
+        "nmbe_pct": -1.0505507494772852,
+        "r2": -1.1109398112844566,
+        "ashrae14_hourly_pass": true,
+        "ashrae14_daily_pass": true,
+        "feature_resid_corr": {}
+      },
+      "hvac_hourly_fit": {
+        "n": 8760,
+        "rmse": 462.46752491939856,
+        "mae": 373.3367829995579,
+        "mbe": -331.1124210169048,
+        "cv_rmse_pct": 55.77307349257941,
+        "nmbe_pct": -39.93179282134521,
+        "r2": 0.3002068189294589,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "hvac_daily_fit": {
+        "n": 365,
+        "rmse": 8024.721907722363,
+        "mae": 7946.698104405715,
+        "mbe": -7946.698104405715,
+        "cv_rmse_pct": 40.323858847792906,
+        "nmbe_pct": -39.93179282134521,
+        "r2": -14.125289416293766,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "deh_hourly_fit": {
+        "n": 8760,
+        "rmse": 126.95810620330788,
+        "mae": 88.84970760880927,
+        "mbe": -51.77775667003451,
+        "cv_rmse_pct": 43.156959920461595,
+        "nmbe_pct": -17.60084988824346,
+        "r2": 0.6098825817571122,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "deh_daily_fit": {
+        "n": 365,
+        "rmse": 1345.518789857628,
+        "mae": 1242.6661600808284,
+        "mbe": -1242.6661600808284,
+        "cv_rmse_pct": 19.057631890897156,
+        "nmbe_pct": -17.60084988824346,
+        "r2": -1.7793256913128053,
+        "ashrae14_hourly_pass": false,
+        "ashrae14_daily_pass": false,
+        "feature_resid_corr": {}
+      },
+      "vfed_water_ledger": {
+        "source_kg": 15452.006467734813,
+        "net_inf_kg": 148.99887478865477,
+        "deh_kg": 2190.316676604316,
+        "coil_kg": 13410.850739961694,
+        "storage_kg": -0.1620740425345465,
+        "residual_kg": -7.825406989070416e-12,
+        "residual_pct": -5.064330645609406e-14
+      }
+    }
+  },
+  "Z3_economizer": {
+    "tampa": {
+      "dry_bulb": {
+        "ep_cool_kwh": 5844.2853711750195,
+        "ep_heat_kwh": 160.51616004865727,
+        "ep_fan_kwh": 657.0,
+        "ep_deh_kwh": 737.71796757313,
+        "ep_total_kwh": 7399.519498796806,
+        "vfed_hvac_kwh": 6809.5874226459655,
+        "vfed_deh_kwh": 246.92015775573336,
+        "vfed_total_kwh": 7056.507580401699,
+        "vfed_econ_hours": 666.6
+      },
+      "enthalpy": {
+        "ep_cool_kwh": 5228.618683565883,
+        "ep_heat_kwh": 160.70604436601784,
+        "ep_fan_kwh": 657.0,
+        "ep_deh_kwh": 30.33250940428785,
+        "ep_total_kwh": 6076.657237336188,
+        "vfed_hvac_kwh": 6625.827660285712,
+        "vfed_deh_kwh": 26.398882043933796,
+        "vfed_total_kwh": 6652.226542329646,
+        "vfed_econ_hours": 357.7
+      }
+    },
+    "san_francisco": {
+      "dry_bulb": {
+        "ep_cool_kwh": 1758.0066907013515,
+        "ep_heat_kwh": 634.2113699155366,
+        "ep_fan_kwh": 657.0,
+        "ep_deh_kwh": 70.91043595808016,
+        "ep_total_kwh": 3120.1284965749683,
+        "vfed_hvac_kwh": 8625.107613905942,
+        "vfed_deh_kwh": 91.07426832900234,
+        "vfed_total_kwh": 8716.181882234943,
+        "vfed_econ_hours": 1647.4
+      },
+      "enthalpy": {
+        "ep_cool_kwh": 1753.3268612721636,
+        "ep_heat_kwh": 634.2503891855738,
+        "ep_fan_kwh": 657.0,
+        "ep_deh_kwh": 66.69029775966901,
+        "ep_total_kwh": 3111.2675482174063,
+        "vfed_hvac_kwh": 8507.883439571768,
+        "vfed_deh_kwh": 79.92123107452115,
+        "vfed_total_kwh": 8587.80467064629,
+        "vfed_econ_hours": 1554.9
+      }
+    }
+  },
+  "Z4_eplus_dt_water_closure": {
+    "dt_600s": {
+      "source_kg": 1264.477144474714,
+      "inf_gain_kg": 28.993668297034866,
+      "inf_loss_kg": 0.0,
+      "deh_kg": 385.9302724179279,
+      "coil_kg": 903.8348174258352,
+      "storage_kg": 0.06136685241211089,
+      "residual_kg": 3.644356075573565,
+      "residual_pct": 0.28821051384740487
+    },
+    "dt_60s": {
+      "source_kg": 1264.4724344529789,
+      "inf_gain_kg": 28.798294892398566,
+      "inf_loss_kg": 0.0,
+      "deh_kg": 385.4169481657478,
+      "coil_kg": 907.607594689181,
+      "storage_kg": 0.06809648830873073,
+      "residual_kg": 0.17809000214000492,
+      "residual_pct": 0.014084134797058515
+    }
+  }
+}

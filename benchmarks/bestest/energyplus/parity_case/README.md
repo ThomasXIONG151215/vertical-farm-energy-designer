@@ -125,6 +125,7 @@ python benchmarks/bestest/energyplus/parity_case.py report
 
 ## 10. 范围边界
 
-- 湿工况案例 600p（加湿源 + 除湿机交叉验证）为植物工厂前身场景，不在“普通建筑”范围，且除湿机控制模式存在已归因的结构差（见 `energyplus_hourly_report.md`）。
+- 湿工况案例 600p（加湿源 + 除湿机交叉验证）为植物工厂前身场景，不在“普通建筑”范围。W6a 水账归因（见 `benchmarks/bestest/energyplus/wet_case_water_ledger.md`）已证明此前 9.30% 水账残差来自双年口径（修正后为 0.004%），而早期除湿电量偏差（+199.6%）源于除水量差异（1.39×）与 W9 修复前 VFD 步后封顶引起的有效效率差异（2.16×）的乘积。
+- 新的 EnergyPlus 23.1 湿工况 PFAL 对标（DX 制冷盘管 + DX 除湿机 + 干/湿双气候 Denver 与 Tampa）见 `benchmarks/bestest/energyplus/out_wet_v2/wet_benchmark_report.md`。
 - 本案例只考核建筑核：不含 PV / 电池 / 电网调度与植物模块。
 

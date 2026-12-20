@@ -1,0 +1,68 @@
+{
+  "anchors": {
+    "gb21455_cool_cap_29_35": 1.077,
+    "gb21455_cool_pow_29_35": 0.914,
+    "gb21455_cool_cop_29_35": 1.1783,
+    "gb21455_heat_cap_m7_7": 0.64,
+    "gb21455_heat_pow_m7_7": 0.82,
+    "gb21455_heat_cop_m7_7": 0.7805,
+    "gb21455_heat_frost_cop_ratio": 1.0566,
+    "ep_two_speed_low_cap_ratio": 0.33,
+    "ep_two_speed_low_cop_ratio": 1.5
+  },
+  "cooling_table_A3": {
+    "legacy": {
+      "cop_35": 3.2984677419354833,
+      "cop_29": 4.0901,
+      "cap_ratio_29_35": 1.24,
+      "pow_ratio_29_35": 1.0,
+      "cop_ratio_29_35": 1.24
+    },
+    "upgraded": {
+      "cop_35": 3.268460526936923,
+      "cop_29": 3.6768319519370825,
+      "cap_ratio_29_35": 1.0406559725002298,
+      "pow_ratio_29_35": 0.9250743609444027,
+      "cop_ratio_29_35": 1.1249430493758692
+    }
+  },
+  "heating_table_A4": {
+    "legacy": {
+      "cop_7": 3.5000000000000004,
+      "cop_2": 3.0731707317073176,
+      "cop_m7": 2.520000000000001,
+      "cap_ratio_m7_7": 0.7200000000000002,
+      "pow_ratio_m7_7": 1.0,
+      "cop_ratio_m7_7": 0.7200000000000002,
+      "cop_ratio_2_7": 0.8780487804878049
+    },
+    "upgraded": {
+      "cop_7": 3.5000000000000004,
+      "cop_2": 2.7976654988986875,
+      "cop_m7": 2.2905869031442063,
+      "cap_ratio_m7_7": 0.6001044215799449,
+      "pow_ratio_m7_7": 0.9169551579321052,
+      "cop_ratio_m7_7": 0.6544534008983446,
+      "cop_ratio_2_7": 0.7993329996853392
+    }
+  },
+  "defrost_on_demand_2C": {
+    "dry_q_w": 9219.51219512195,
+    "wet_q_w": 7099.266488830557,
+    "wet_over_dry_cap": 0.7700262593705103
+  },
+  "part_load_ep_2speed": {
+    "legacy": {
+      "cap_ratio_target": 0.33,
+      "cop_ratio_actual": 1.6751541141785045,
+      "cop_ratio_ep_template": 1.5,
+      "mod_at_low": 0.1839054837271511
+    },
+    "upgraded": {
+      "cap_ratio_target": 0.33,
+      "cop_ratio_actual": 1.675154114178504,
+      "cop_ratio_ep_template": 1.5,
+      "mod_at_low": 0.1839054837271511
+    }
+  }
+}

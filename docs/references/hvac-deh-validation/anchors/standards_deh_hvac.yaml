@@ -1,0 +1,1514 @@
+# 空调与除湿机标准原文锚点（工作包 W0②）。
+# 任务说明见 .scratchpad/2026-12-18_validation-phase1-handoff.md 的 W0② 小节。
+# 等级是 S2。S2 表示与外部标准或工具一致。
+# 测试代码不得内联本文件数值。溯源规则见上一层目录的 README.md。
+# 每个数值都带定位。page 是标准页脚的印刷页码。pdf_page 是 PDF 文件的物理页序号。
+# 读不到的内容写 null，状态是 not_obtained 或 unverified。不要用记忆值填补。
+# review_changes 在文件末尾。它记录 2026-12-18 复核时改过和补过的条目。
+
+meta:
+  schema_version: 1
+  work_package: "W0②"
+  level: "S2"
+  generated: "2026-12-18"
+  reviewed: "2026-12-18"
+  review_note: "第二个执行者在同一天逐项复核了三个 PDF 的全部条目。GB 21455-2019 的 34 页全部渲染成 150 dpi 图像并逐页读图。GB/T 19411-2024 的读图范围见 documents.gbt19411_2024.pages_viewed_pdf。GB/T 7725-2022 的 13 页重新抽取文字层并逐条核对。美国侧条目只同上次保存的 eCFR 网页快照和 ENERGY STAR 规范文本比对。本次没有重新抓取网页。修正清单见本文件末尾的 review_changes。"
+  review_method: "复核时的读图方法是整页目视核对。GB 21455-2019 用 150 dpi 彩色整页图。GB/T 19411-2024 沿用上次的 150 dpi 灰度整页图。复核时没有再做 300 dpi 放大。表格数值另同 pypdf 抽出的文字层比对。GB 21455-2019 的文字层汉字读不出，但是数字和拉丁字母可读。"
+  status_vocabulary:
+    verified: "本次在原文里读到这条数值或表述。原文指 PDF 页面图像、eCFR 网页、联邦公报原文或 ENERGY STAR 规范 PDF。"
+    computed: "数值由参考工具在本次运行中算出，用于交叉核对。它不是原文数值。"
+    not_obtained: "原文的对应页不在本地文件里。数值是 null。"
+    unverified: "数值只来自交接文件。本次没有找到原文。"
+  unit_convention: "温度单位写成 °C 或 °F。国标原文的摄氏度用单字符。本文件统一写成度号加 C 两个字符。数值本身不变。"
+  reading_method:
+    gb21455: "GB 21455-2019 有文字层，但汉字是自定义字形编码，读不出汉字。全部内容以页面图像为准。表格数值另用 300 dpi 放大图逐格核对。"
+    gbt19411: "GB/T 19411-2024 是扫描件。59 页都没有文字层。本次把页面渲染成 150 dpi 灰度图逐页读图。表格和公式另用 300 dpi 放大图核对。"
+    gbt7725: "GB/T 7725-2022 是 13 页预览，有文字层。"
+  repro:
+    venv: "%TEMP%/opencode/psychro_venv"
+    python: "3.12.6"
+    packages: { pypdf: "7.4.1", PyMuPDF: "2.2", PsychroLib: "2.5.0" }
+    scripts_dir: ".scratchpad/pdf_extract/w0b_standards/（git 忽略目录）"
+    note: "PyMuPDF 2.2 是本次为渲染扫描页新装的。它连带装入了 onnxruntime、networkx、numpy 等依赖。这些都只在临时环境里。"
+
+terms:
+  CC: "额定制冷量。CC 是 cooling capacity 的缩写。单位是 W。"
+  HC: "名义制热量。HC 是 heating capacity 的缩写。单位是 W。"
+  EER: "能效比。EER 是 energy efficiency ratio 的缩写。EER 等于制冷量除以有效输入功率。定义见 GB/T 7725-2022 的 3.1.9。GB 21455-2019 在式(A.9) 里用到 EER，但是没有给出定义。"
+  COP: "性能系数。COP 是 coefficient of performance 的缩写。COP 等于制热量除以有效输入功率。定义见 GB/T 7725-2022 的 3.1.10。"
+  APF: "全年能源消耗效率。APF 是 annual performance factor 的缩写。"
+  SEER: "制冷季节能源消耗效率。SEER 是 seasonal energy efficiency ratio 的缩写。"
+  HSPF: "制热季节性能系数。HSPF 是 heating seasonal performance factor 的缩写。"
+  CSTL: "季节制冷量。这个名字出现在 GB 21455-2019 的 A.3.1 标题里。标准没有单列定义条款。单位按量纲是 W·h。"
+  CSTE: "制冷季节耗电量。CSTE 是 cooling seasonal total energy 的缩写。定义在 GB 21455-2019 的 A.1.12。单位是 W·h。"
+  HSTL: "季节制热量。这个名字出现在 GB 21455-2019 的 A.3.2 标题里。标准没有单列定义条款。单位按量纲是 W·h。"
+  HSTE: "制热季节耗电量。HSTE 是 heating seasonal total energy 的缩写。定义在 GB 21455-2019 的 A.1.13。单位是 W·h。"
+  APC: "全年运转时季节耗电量。APC 是 annual power consumption 的缩写。定义在 GB 21455-2019 的 A.1.14。单位是 W·h。"
+  PLF: "部分负荷率。PLF 是 part load factor 的缩写。它等于断续运行的能效除以连续运行的能效。"
+  C_D: "效率降低系数。C_D 是 degradation coefficient 的缩写。"
+  CLF: "制冷负荷系数。CLF 是 cooling load factor 的缩写。"
+  HLF: "制热负荷系数。HLF 是 heating load factor 的缩写。"
+  EF: "EF 有两个来源，含义不同。GB/T 19411-2024 的 3.6 用 EF 表示单位输入功率除湿量，单位是 kg/(kW·h)。美国能源部和 ENERGY STAR 用 EF 表示 energy factor，单位是 L/kWh。"
+  IEF: "综合能量因子。IEF 是 integrated energy factor 的缩写。单位是 L/kWh。"
+  DC: "除湿量。DC 是 dehumidification capacity 的缩写。单位是 kg/h 或 L/d。"
+  DP: "除湿消耗功率。DP 是 dehumidification consumption power 的缩写。单位是 kW。"
+  定频型: "压缩机转速一定的房间空气调节器。GB 21455-2019 的 5.1.1 原文是“采用转速一定压缩机的”。表 A.3 和表 A.4 的列名是“定频型”。"
+  变频型: "压缩机转速可控的房间空气调节器。GB 21455-2019 的 5.1.1 原文是“采用转速可控压缩机的”。表 A.3 和表 A.4 的列名是“变频型”。A.1.15 和 A.1.16 用“转速可控型空调器”。"
+  名义除湿量: "除湿机在名义工况下的除湿量。符号是 DC_n 或 DC_R。DC_n 见 GB/T 19411-2024 的 3.4 注 2。DC_R 见该标准的表 3 表头。"
+  高温工况: "GB/T 19411-2024 表 2 第 2 项。进风干球 30 °C，湿球 27.1 °C。"
+term_sources:
+  note: "术语定义在原文里的条款号。page 是印刷页码。pdf_page 是 PDF 物理页序号。"
+  gb21455_2019_annex_A:
+    CLF: "A.1.5"
+    HLF: "A.1.6"
+    PLF: "A.1.7"
+    C_D: "A.1.8"
+    SEER: "A.1.9"
+    HSPF: "A.1.10"
+    APF: "A.1.11"
+    CSTE: "A.1.12"
+    HSTE: "A.1.13"
+    APC: "A.1.14"
+    page: "6 到 7"
+    pdf_page: "9 到 10"
+    status: verified
+  gbt7725_2022_clause_3:
+    CLF: "3.1.24"
+    HLF: "3.1.25"
+    PLF: "3.1.26"
+    C_D: "3.1.27"
+    SEER: "3.1.28"
+    HSPF: "3.1.29"
+    APF: "3.1.30"
+    CSTE: "3.1.31"
+    HSTE: "3.1.32"
+    APC: "3.1.33"
+    page: "11 到 12"
+    pdf_page: "6 到 7"
+    status: verified
+  gbt19411_2024_clause_3:
+    DC: "3.4"
+    DP: "3.5"
+    EF: "3.6"
+    page: "3 到 4"
+    pdf_page: "13 到 14"
+    status: verified
+
+documents:
+  gb21455_2019:
+    file: "docs/references/hvac-deh-validation/raw/standards/GB+21455-2019.pdf"
+    code: "GB 21455-2019"
+    title_cn: "房间空气调节器能效限定值及能效等级"
+    title_en: "Minimum allowable values of the energy efficiency and energy efficiency grades for room air conditioners"
+    ics: "27.010"
+    ccs: "F 01"
+    replaces: ["GB 12021.3-2010", "GB 21455-2013"]
+    issued: "2019-12-31"
+    implemented: "2020-07-01"
+    language: "中文原件"
+    pdf_pages: 34
+    completeness: "完整。文件含封面、目次、前言、正文第 1 到 5 页、附录 A 第 6 到 27 页、附录 B 第 28 页、附录 C 第 29 到 31 页。"
+    toc_printed_pages: { scope: 1, normative_references: 1, terms: 1, energy_grades: 1, technical_requirements: 2, test_methods: 3, implementation: 5, annex_A: 6, annex_B: 28, annex_C: 29 }
+    toc_locator: { clause: "目次", page: null, pdf_page: 2 }
+    transition_rule: "在本标准实施之日前出厂或进口的产品，可在 2021 年 6 月 30 日前销售。"
+    transition_locator: { clause: "7", page: 5, pdf_page: 8 }
+    page_offset: "印刷页码等于 PDF 页序号减 3。封面、目次和前言不适用。"
+    sha256: "2204743fedbd71f6a40941ecb5a63887099ade43fe671fd41f83f7242bb63618"
+    bytes: 2189474
+    git_status: "未跟踪。状态码是 ??。文件没有被 .gitignore 忽略。"
+  gbt7725_2022:
+    file: "docs/references/hvac-deh-validation/raw/standards/GBT7725-2022EN-P13P-H10296H-489287.pdf"
+    code: "GB/T 7725-2022"
+    title_cn: "房间空气调节器"
+    title_en: "Room air conditioner"
+    ics: "91.140.30"
+    ccs: "Y 61"
+    replaces: "GB/T 7725-2004"
+    iso_relation: "(ISO 5151:2017, Non-ducted air conditioners and heat pumps - Testing and rating for performance, NEQ)"
+    issued: "2022-10-12"
+    implemented: "2023-05-01"
+    language: "英译本。译者是 Field Test Asia Pte. Ltd.。销售方是 ChineseStandard.net。它不是官方译本。"
+    pdf_pages: 13
+    footer_check: "13 页里每页页脚的页码依次是 1、2、6、8、9、11、12、28、29、31、32、36。第 13 页没有页脚。所有页脚都写 of 161。本次用 pypdf 重新抽取文字层核对了这个序列。"
+    full_standard_pages: 161
+    is_preview: true
+    completeness: "预览。文件含 12 页标准内容和 1 页销售页。标准内容是印刷页 1、2、6、8、9、11、12、28、29、31、32、36。"
+    preview_evidence:
+      - "PDF 页脚写 Page X of 161。"
+      - "PDF 第 13 页写 This is an excerpt of the PDF (Some pages are marked off intentionally)。"
+    page_map:
+      - { pdf_page: 1, page: 1, content: "封面" }
+      - { pdf_page: 2, page: 2, content: "目次" }
+      - { pdf_page: 3, page: 6, content: "第 1 章、第 2 章开头" }
+      - { pdf_page: 4, page: 8, content: "3.1.2 到 3.1.7" }
+      - { pdf_page: 5, page: 9, content: "3.1.8 到 3.1.13" }
+      - { pdf_page: 6, page: 11, content: "3.1.22 到 3.1.26" }
+      - { pdf_page: 7, page: 12, content: "3.1.27 到 3.1.34" }
+      - { pdf_page: 8, page: 28, content: "5.2.2.1 到 5.2.3.3" }
+      - { pdf_page: 9, page: 29, content: "5.2.3.4 到 5.2.5.1" }
+      - { pdf_page: 10, page: 31, content: "5.2.8 到 5.2.10" }
+      - { pdf_page: 11, page: 32, content: "5.2.11 到 5.2.15" }
+      - { pdf_page: 12, page: 36, content: "6.2.4 到 6.2.8" }
+      - { pdf_page: 13, page: null, content: "销售页，无页码" }
+    sha256: "5712eeb8af03af4bc6463b02d1ef791c13ff7486dbdb16a145d4ba426ee5ed4b"
+    bytes: 258756
+    git_status: "未跟踪。状态码是 ??。文件没有被 .gitignore 忽略。"
+  gbt19411_2024:
+    file: "docs/references/hvac-deh-validation/raw/standards/GBT+19411-2024(EN).pdf"
+    code: "GB/T 19411-2024"
+    title_cn: "除湿机"
+    title_en: "Dehumidifiers"
+    ics: "27.200"
+    ccs: "J 73"
+    replaces: "GB/T 19411-2003"
+    issued: "2024-10-26"
+    implemented: "2025-05-01"
+    language: "英译本。前言写明 SAC/TC 238 负责译文。如有疑问，以中文原件为准。"
+    pdf_pages: 59
+    printed_pages: 47
+    page_offset: "印刷页码等于 PDF 页序号减 10。正文第 1 到 47 页适用。"
+    layout: "PDF 第 1 页是封面。第 3 到 5 页是目次。第 7 到 9 页是前言。第 11 到 57 页是正文。其余页空白。"
+    blank_pages_pdf: [2, 6, 10, 58, 59]
+    blank_check: "这 5 页在 20 dpi 灰度渲染下像素标准差是 0。"
+    pages_viewed_pdf: [1, "3 到 5", "7 到 9", "11 到 45", "55 到 57"]
+    pages_not_viewed_pdf: ["46 到 54（印刷页 36 到 44。内容是附录 B 的噪声测点和测量方法。）"]
+    viewed_by: "上一个执行者读了第 11 到 21、26 到 29、41 到 44、55 到 57 页。第二个执行者补读了其余已看页。"
+    toc_printed_pages: { scope: 1, normative_references: 1, terms: 3, types_and_basic_parameters: 5, technical_requirements: 8, test_methods: 16, inspection_rules: 25, marking_packaging: 27, annex_A: 31, annex_B: 35, annex_C: 45, bibliography: 47 }
+    toc_locator: { clause: "目次", page: "I 到 III", pdf_page: "3 到 5" }
+    sha256: "cacb05d834454a8519b3157169f8da28c5d4778fd92bdc5e9df5153299909fcd"
+    bytes: 20992743
+    git_status: "未跟踪。状态码是 ??。文件没有被 .gitignore 忽略。"
+  ecfr_appendix_x1:
+    title: "10 CFR Part 430, Subpart B, Appendix X1 - Uniform Test Method for Measuring the Energy Consumption of Dehumidifiers"
+    url: "https://www.ecfr.gov/current/title-10/chapter-II/subchapter-D/part-430/subpart-B/appendix-Appendix%20X1%20to%20Subpart%20B%20of%20Part%20430"
+    accessed: "2026-12-18"
+    ecfr_up_to_date: "2026-12-16"
+    source_note: "[80 FR 45826], July 31, 2015, as amended at [88 FR 48052], July 26, 2023"
+    locator_convention: "网页没有页码。定位用条号、段号和表名。"
+  energystar_v6_0:
+    title: "ENERGY STAR Program Requirements, Product Specification for Dehumidifiers, Eligibility Criteria, Version 6.0"
+    spec_pdf_url: "https://www.energystar.gov/sites/default/files/2024-08/ENERGY%20STAR%20Dehumidifiers%20V6.0%20Final%20Specification%20with%20Partner%20Commitments.pdf"
+    key_criteria_url: "https://www.energystar.gov/products/appliances/dehumidifiers/key_efficiency_criteria"
+    partner_url: "https://www.energystar.gov/products/dehumidifiers/partners"
+    accessed: "2026-12-18"
+    pdf_pages: 7
+    pdf_creation_date: "2024-08-21"
+    effective_date: "2025-10-01"
+    locator_convention: "规范 PDF 共 7 页。前 3 页是 Partner Commitments。第 4 到 7 页是 Eligibility Criteria，页脚写 Page 1 of 4 到 Page 4 of 4。"
+
+# ───────────────────────────── GB 21455-2019 ─────────────────────────────
+gb21455_2019:
+  scope:
+    text: "本标准适用于采用空气冷却冷凝器、全封闭电动压缩机，额定制冷量不大于 14 000 W、气候类型为 T1 的房间空气调节器和名义制热量不大于 14 000 W 的低环境温度空气源热泵热风机。本标准不适用于移动式空调器、多联式空调机组、风管送风式空调器。"
+    rated_cooling_capacity_max_W: 14000
+    rated_heating_capacity_max_W: 14000
+    climate_type: "T1"
+    locator: { clause: "1", page: 1, pdf_page: 4 }
+    status: verified
+  normative_references:
+    items:
+      - { code: "GB/T 7725-2004", title: "房间空气调节器" }
+      - { code: "GB/T 35758-2017", title: "家用电器 待机功率测量方法" }
+      - { code: "JB/T 13573-2018", title: "低环境温度空气源热泵热风机" }
+    note: "GB 21455-2019 引用的试验标准是 GB/T 7725-2004。它不是 GB/T 7725-2022。"
+    terms_source: "第 3 章写明 GB/T 7725—2004 和 JB/T 13573—2018 界定的以及下列术语和定义适用于本文件。EER 和 COP 的定义因此在 GB/T 7725-2004 里。"
+    terms_source_locator: { clause: "3", page: 1, pdf_page: 4 }
+    local_status: "GB/T 7725-2004、GB/T 35758-2017、JB/T 13573-2018 都不在本地。"
+    locator: { clause: "2", page: 1, pdf_page: 4 }
+    status: verified
+  energy_grade_tables:
+    grade_rule: "房间空气调节器能效等级分为 5 级。1 级最高。"
+    grade_rule_locator: { clause: "4.1.1", page: 1, pdf_page: 4 }
+    capacity_bins:
+      - { bin: 1, cc_max_W: 4500, cc_min_W: null, cc_min_is_exclusive: false }
+      - { bin: 2, cc_max_W: 7100, cc_min_W: 4500, cc_min_is_exclusive: true }
+      - { bin: 3, cc_max_W: 14000, cc_min_W: 7100, cc_min_is_exclusive: true }
+    unit_note: "表 1 和表 2 的容量列写单位 W。三张表的效率列都没有写单位。APF、SEER、HSPF 按定义是热量或冷量同耗电量之比。"
+    bin_convention: "原文写成 CC≤4 500、4 500<CC≤7 100、7 100<CC≤14 000。表 3 把 CC 换成 HC。"
+    grade_rule_text: "产品按实测的 APF 或 SEER 定级。各能效等级的实测值应不小于表中的指标值。表 1 对应 4.1.2。表 2 对应 4.1.3。表 3 对应 4.2.2。"
+    apf_heat_pump_type:
+      table: "表 1 热泵型房间空气调节器能效等级指标值"
+      metric: "APF"
+      grades: [1, 2, 3, 4, 5]
+      rows:
+        - { cc_max_W: 4500, cc_min_W: null, values: [5.00, 4.50, 4.00, 3.50, 3.30] }
+        - { cc_max_W: 7100, cc_min_W: 4500, values: [4.50, 4.00, 3.50, 3.30, 3.20] }
+        - { cc_max_W: 14000, cc_min_W: 7100, values: [4.20, 3.70, 3.30, 3.20, 3.10] }
+      locator: { clause: "4.1.2, 表 1", page: 2, pdf_page: 5 }
+      status: verified
+    seer_single_cooling_type:
+      table: "表 2 单冷式房间空气调节器能效等级指标值"
+      metric: "SEER"
+      grades: [1, 2, 3, 4, 5]
+      rows:
+        - { cc_max_W: 4500, cc_min_W: null, values: [5.80, 5.40, 5.00, 3.90, 3.70] }
+        - { cc_max_W: 7100, cc_min_W: 4500, values: [5.50, 5.10, 4.40, 3.80, 3.60] }
+        - { cc_max_W: 14000, cc_min_W: 7100, values: [5.20, 4.70, 4.00, 3.70, 3.50] }
+      locator: { clause: "4.1.3, 表 2", page: 2, pdf_page: 5 }
+      status: verified
+    hspf_low_ambient_heat_fan:
+      table: "表 3 低环境温度空气源热泵热风机能效等级指标值"
+      metric: "HSPF"
+      grades: [1, 2, 3]
+      grade_rule: "低环境温度空气源热泵热风机的能效等级分为 3 级。"
+      rows:
+        - { hc_max_W: 4500, hc_min_W: null, values: [3.40, 3.20, 3.00] }
+        - { hc_max_W: 7100, hc_min_W: 4500, values: [3.30, 3.10, 2.90] }
+        - { hc_max_W: 14000, hc_min_W: 7100, values: [3.20, 3.00, 2.80] }
+      locator: { clause: "4.2.1, 4.2.2, 表 3", page: 2, pdf_page: 5 }
+      status: verified
+  minimum_allowable_values:
+    fixed_speed_heat_pump: "APF 应不小于能效等级 5 级指标值。"
+    fixed_speed_single_cooling: "SEER 应不小于能效等级 5 级指标值。"
+    variable_speed_heat_pump: "APF 应大于或等于能效等级 3 级指标值。"
+    variable_speed_single_cooling: "SEER 应大于或等于能效等级 3 级指标值。"
+    single_cooling_note: "单冷式房间空气调节器只考核 SEER。"
+    heat_fan:
+      hspf_min_grade: 3
+      cop_minus12C_min: 2.20
+      cop_minus12C_name: "名义制热性能系数（COP-12°C）"
+      cop_minus20C_min: 1.80
+      cop_minus20C_name: "低温制热性能系数（COP-20°C）"
+      cop_z_at_minus25C_with_aux_heating_min: 1.80
+      cop_z_name: "综合性能系数（COP_Z）"
+      cop_z_condition: "具有辅助电热装置的机型在室外 −25 °C 开启辅助电热装置制热时考核综合 COP。"
+      cop_z_test_condition: "按 JB/T 13573—2018 规定的低温制热试验方法最小运行制热工况。室内设为 16 °C。开启辅助电热装置。"
+      cop_z_formula: "COP_Z = (φ_heat + φ_e) / (P_heat + P_e)"
+      cop_z_formula_id: "式(1)"
+      cop_z_formula_locator: { clause: "6.2.1 式(1)", page: 4, pdf_page: 7 }
+      cop_test_standard: "HSPF、COP-12°C、COP-20°C 的测试方法按 JB/T 13573—2018。制热季节各温度发生时间按 JB/T 13573—2018 的表 D.2。"
+      cop_test_locator: { clause: "6.2.1", page: 4, pdf_page: 7 }
+    locators:
+      - { clause: "5.1.1", page: "2 到 3", pdf_page: "5 到 6" }
+      - { clause: "5.1.2", page: 3, pdf_page: 6 }
+    status: verified
+  tolerance_rules:
+    measured_efficiency_min_fraction_of_label: 0.95
+    seasonal_energy_calc_max_fraction_of_label: 1.10
+    text: "产品的能效标注值应在其额定能效等级对应的取值范围内。能效实测值不小于标注值的 95%。实测季节耗电量计算值小于或等于标注值的 110%。"
+    locator: { clause: "5.4.1, 5.4.4", page: 3, pdf_page: 6 }
+    status: verified
+  standby_power:
+    without_network_modules_max_W: 3.0
+    with_network_modules_max_W: 15.0
+    applies_to_cc_max_W: 4500
+    network_modules: "传感器、WIFI、蓝牙等通信协议"
+    without_network_modules_text: "5.3.1 的原文还允许一种情形。产品带有这些通信协议，但测试时可以关闭。关闭这些功能后按 3 W 考核。"
+    locator: { clause: "5.3.1, 5.3.2", page: 3, pdf_page: 6 }
+    status: verified
+    test_6_1_3:
+      standard: "GB/T 35758—2017"
+      room_temperature: { nominal_C: 23, tolerance_C: 5 }
+      power_meter_expanded_uncertainty_max_W: 0.02
+      power_meter_confidence: "95% 置信区间"
+      power_meter_resolution_max_W: 0.01
+      preconditioning: "空调器连接电源开机制冷运行至少 10 min 后关机，进入待机模式。"
+      wait_after_off_min: 30
+      measurement_duration_min: 30
+      data_interval_max_s: 10
+      result: "读取测量周期内的平均功率值。单位是 W。试验结果保留 1 位小数。"
+      note: "功率值可通过测量耗电量除以测量时间获得。"
+      heat_fan: "6.2.3 对低环境温度空气源热泵热风机规定相同的方法。区别只有一处。制冷运行换成制热运行。"
+      locator: { clause: "6.1.3, 6.2.3", page: "4 到 5", pdf_page: "7 到 8" }
+      status: verified
+  electric_auxiliary_heating:
+    room_ac_outdoor_db_below_C: 0
+    heat_fan_outdoor_db_below_C: -20
+    text: "房间空气调节器在室外侧干球温度低于 0 °C 时允许用电辅加热直接加热室内空气。低环境温度空气源热泵热风机在室外侧干球温度低于 −20 °C 时允许启动电辅加热。"
+    manual_switch_rule_5_2_1: "采用电辅助加热的产品应能手动开、闭电辅助加热系统。产品应在明显位置安装显示电辅助加热系统工作状态的显示器。"
+    heat_fan_extra_5_2_3: "电辅助加热由用户选配，但控制器预留接口。辅助电加热系统的启、停受机组控制。说明书或操作手册应说明开、闭方法。"
+    locator: { clause: "5.2.1, 5.2.2, 5.2.3", page: 3, pdf_page: 6 }
+    status: verified
+  test_method_references:
+    seasonal_efficiency: "SEER 和 HSPF 的测试方法按附录 A。季节耗电量和 APF 的计算采用附录 B 的各温度发生时间。"
+    declared_not_less_than_measured: "6.1.1 写明标注值应不小于实际测试结果。"
+    degradation_coefficient_default: 0.25
+    degradation_coefficient_text: "效率降低系数 C_D 取 0.25，或根据实际测试结果取值，测试方法按照附录 A 和附录 C 的相关规定执行。"
+    rounding_decimals: 2
+    rounding_scope: "SEER、HSPF、APF 的实测值保留两位小数。"
+    aux_heating_check_temperatures_C_room_ac: [2, 0, 1, 5, 10]
+    aux_heating_check_hold_min_room_ac: 10
+    aux_heating_check_indoor_inlet_C_room_ac: 16
+    aux_heating_check_settings_room_ac: "制热模式。按遥控器默认设置。保持室内侧进风温度 16 °C 不变。每调整到一温度点稳定后各运行 10 min。期间记录辅助电加热的通过电流。"
+    aux_heating_check_temperatures_C_heat_fan: [-18, -20, -19, -15]
+    aux_heating_check_hold_min_heat_fan: 10
+    aux_heating_check_indoor_inlet_C_heat_fan: 16
+    aux_heating_check_settings_heat_fan: "内置电辅助加热系统设为开启状态。制热模式。按遥控器默认设置。保持室内侧进风温度 16 °C 不变。最高风档。室内出风温度设置为机组额定出风温度。每调整到一温度点稳定后至少再运行 10 min 或厂家提供的时间。"
+    standby_power_test_standard: "GB/T 35758-2017"
+    standby_test_room_temperature_C: { nominal: 23, tolerance: 5 }
+    heat_fan_test_standard: "JB/T 13573-2018"
+    locators:
+      - { clause: "6.1.1, 6.1.2, 6.1.3", page: "3 到 4", pdf_page: "6 到 7" }
+      - { clause: "6.2.1 到 6.2.3", page: 4, pdf_page: 7 }
+      - { clause: "6.2.3 续", page: 5, pdf_page: 8 }
+    status: verified
+  test_conditions_table_A1:
+    table: "表 A.1 试验工况"
+    unit: "°C"
+    columns: ["室内侧干球", "室内侧湿球", "室外侧干球", "室外侧湿球"]
+    rows:
+      - { item: "额定制冷", indoor_db: 27, indoor_wb: 19, outdoor_db: 35, outdoor_wb: 24 }
+      - { item: "低温制冷", indoor_db: 27, indoor_wb: 19, outdoor_db: 29, outdoor_wb: 19 }
+      - { item: "低湿制冷", indoor_db: 27, indoor_wb: "<16", outdoor_db: 29, outdoor_wb: null }
+      - { item: "断续制冷", indoor_db: 27, indoor_wb: "<16", outdoor_db: 29, outdoor_wb: null }
+      - { item: "额定高温制热", indoor_db: 20, indoor_wb: null, outdoor_db: 7, outdoor_wb: 6 }
+      - { item: "断续制热", indoor_db: 20, indoor_wb: null, outdoor_db: 7, outdoor_wb: 6 }
+      - { item: "额定低温制热", indoor_db: 20, indoor_wb: "<15", outdoor_db: 2, outdoor_wb: 1 }
+      - { item: "超低温制热", indoor_db: 20, indoor_wb: "<15", outdoor_db: -7, outdoor_wb: -8 }
+    null_meaning: "原文是破折号。破折号表示该项不规定。"
+    relation_to_gbt7725: "本表是对 GB/T 7725-2004 第 6.1 条的增补。GB/T 7725-2004 第 6.1 条不在本地。"
+    locator: { clause: "A.2.1, 表 A.1", page: 8, pdf_page: 11 }
+    status: verified
+  test_tolerance_table_A2:
+    table: "表 A.2 试验允差"
+    unit: "°C"
+    symmetric: true
+    rows:
+      - { items: ["额定制冷", "额定高温制热", "额定低温制热"], kind: "最大偏差", indoor_db: 1.0, indoor_wb: 0.5, outdoor_db: 1.0, outdoor_wb: 0.5 }
+      - { items: ["额定制冷", "额定高温制热", "额定低温制热"], kind: "平均偏差", indoor_db: 0.3, indoor_wb: 0.2, outdoor_db: 0.3, outdoor_wb: 0.2 }
+      - { items: ["低温制冷", "低湿制冷"], kind: "最大偏差", indoor_db: 0.5, indoor_wb: 0.3, outdoor_db: 0.5, outdoor_wb: 0.3, footnote_a: "低湿制冷试验不适用。它只约束湿球两列。" }
+      - { items: ["低温制冷", "低湿制冷"], kind: "平均偏差", indoor_db: 0.3, indoor_wb: 0.2, outdoor_db: 0.3, outdoor_wb: 0.2, footnote_a: "低湿制冷试验不适用。它只约束湿球两列。" }
+      - { items: ["断续制冷", "断续制热"], kind: "最大偏差", indoor_db: 1.5, indoor_wb: null, outdoor_db: 1.5, outdoor_wb: 1.0, footnote_b: "断续制冷试验不适用。它只约束室外湿球列。" }
+      - { items: ["断续制冷", "断续制热"], kind: "平均偏差", indoor_db: 0.5, indoor_wb: null, outdoor_db: 0.5, outdoor_wb: 0.5, footnote_b: "断续制冷试验不适用。它只约束室外湿球列。" }
+      - { items: ["超低温制热"], kind: "最大偏差", indoor_db: 2.0, indoor_wb: 1.5, outdoor_db: 2.0, outdoor_wb: 1.0 }
+      - { items: ["超低温制热"], kind: "平均偏差", indoor_db: 0.5, indoor_wb: 0.5, outdoor_db: 0.5, outdoor_wb: 0.3 }
+    null_meaning: "原文是破折号。破折号表示该项不规定。"
+    locator: { clause: "A.2.1, 表 A.2", page: 9, pdf_page: 12 }
+    status: verified
+  general_test_requirements_A2_2:
+    text: "GB/T 7725—2004 的 6.2 中除增加下述内容外，均适用。空调器除启动或停止的负荷变动外，电源电压的变动为 ±2%，频率的变动为额定频率的 ±1%。"
+    voltage_deviation_pct: 2.0
+    frequency_deviation_pct: 1.0
+    basic_requirements: "A.2.3.1 写明 GB/T 7725—2004 的 6.3 中除 A.2.3.2 到 A.2.3.5 相关内容被替代外，均适用。"
+    cooling_test_method: "A.2.3.2 写明制冷量各试验按 GB/T 7725—2004 的 6.3.2 方法。A.2.3.3 写明制冷消耗功率按 GB/T 7725—2004 的 6.3.3 方法。"
+    heating_test_method: "A.2.3.4 写明制热量各试验按 GB/T 7725—2004 的 6.3.4 方法。额定低温制热量另加附录 C 方法。A.2.3.5 写明制热消耗功率按 GB/T 7725—2004 的 6.3.5 方法。"
+    supplementary_tests_method: "A.2.4.2 到 A.2.4.5 都按 GB/T 7725—2004 的 6.3.2 或 6.3.4 方法。A.2.4.6 超低温制热试验按 GB/T 7725—2004 的 6.3.4 方法。"
+    gbt7725_2004_status: "GB/T 7725-2004 不在本地。以上被引用的条款未获取。"
+    locators:
+      - { clause: "A.2.2", page: 9, pdf_page: 12 }
+      - { clause: "A.2.3.1 到 A.2.3.5", page: "9 到 10", pdf_page: "12 到 13" }
+      - { clause: "A.2.4.2 到 A.2.4.6", page: 11, pdf_page: 14 }
+    status: verified
+  capacity_definitions:
+    intermediate_cooling_ratio_of_rated: 0.5
+    intermediate_cooling_tolerance_W: 100
+    intermediate_heating_ratio_of_rated: 0.5
+    intermediate_heating_base: "基数是额定高温制热量。额定中间制热量是额定高温制热量的 1/2 ± 100 W。"
+    intermediate_heating_tolerance_W: 100
+    intermediate_applies_to: "额定中间制热量和额定中间制热消耗功率适用于转速可控和容量可控型空调器。"
+    min_capacity_substitute_ratio: 0.55
+    min_capacity_substitute_text: "当机器的最小制冷量或最小制热量大于额定值的 55% 时，这个最小能力就是中间能力。"
+    low_load_ratio_of_rated: 0.25
+    low_load_text: "25% 额定制冷能力是空调器在额定制冷工况下达到额定制冷量的 25% 或制造商声称的最小制冷量时的能力。两者取较大者。风速可变的风机调至最低风挡。25% 额定制热能力是空调器在额定制热工况下达到高温额定制热量的 25% 或制造商声称的最小制热量时的能力。两者取较大者。"
+    low_load_test_fan_rule: "A.1.17 和 A.1.18 写明风速可变的风机调至最低风挡。A.2.3.2 e) 和 A.2.3.4 f) 的试验步骤没有重复这一句。"
+    max_heating_capacity_ratio_to_low_temp_heating: 1.38
+    max_heating_capacity_text: "最大制热量按低温制热量 × 1.38 计算。低温制热能力是在表 A.1 低温制热工况下压缩机以最大许用转速连续运行时的能力。"
+    max_heating_power_ratio_to_low_temp_heating_power: 1.17
+    max_heating_power_text: "最大制热消耗功率按低温制热消耗功率 × 1.17 计算。"
+    rated_low_temp_heating_test:
+      text: "按 GB/T 7725—2004 的 6.3.4 和附录 C 方法试验。空调器置于空气焓值法试验装置内。工况取表 A.1 的低温制热工况。辅助电加热装置的电路断开。压缩机以最大转速稳定运行后测试。"
+      locator: { clause: "A.2.3.4 c)", page: 10, pdf_page: 13 }
+      status: verified
+    min_capacity_test_run_h: 1.0
+    min_capacity_test_text: "最小制冷量和最小制热量试验在压缩机最小转速下稳定运行 1 h 后测试。A.1.16 写明连续稳定运行不小于 1 h。"
+    min_capacity_test_locator: { clause: "A.1.16, A.2.3.2 c), A.2.3.4 d)", page: "7 到 10", pdf_page: "10 到 13" }
+    compressor_speed_setting_rule: "注 2 写明上述各试验中压缩机转速设定等可按制造厂提供的方法进行。"
+    compressor_speed_setting_locator: { clause: "A.2.3.2 注 2, A.2.3.4 注 2", page: 10, pdf_page: 13 }
+    locators:
+      - { clause: "A.1.1 注 1、注 2", page: 6, pdf_page: 9 }
+      - { clause: "A.1.3 注 1、注 3", page: 6, pdf_page: 9 }
+      - { clause: "A.1.15 b)", page: 7, pdf_page: 10 }
+      - { clause: "A.1.17, A.1.18", page: 8, pdf_page: 11 }
+      - { clause: "A.2.3.4 e)", page: 10, pdf_page: 13 }
+      - { clause: "A.2.3.5", page: 10, pdf_page: 13 }
+    status: verified
+  test_durations:
+    rated_capacity_steady_run_h: 1.0
+    rated_capacity_scope: "额定制冷量、额定中间制冷量、额定最小制冷量、额定最大制冷量和 25% 额定制冷量都在连续稳定运行 1 h 后测试。额定制热量、额定中间制热量、额定最小制热量和 25% 额定制热量也是 1 h。低温制冷和低湿制冷试验在连续稳定运行 1 h 后测试。断续制冷和断续制热试验先断续运行 1 h 以上，达到平衡后再连续运行 3 个周期后测试。"
+    cyclic_cooling: { on_min: 7, off_min: 5, cycles: 3, max_interval_s: 10 }
+    cyclic_cooling_text: "用室内温度装置反复进行断续制冷运行 1 h 以上。达到平衡后连续进行 3 个周期的断续运行后测试。换算为小时制冷能力。以焓值法测试。"
+    cyclic_heating: { on_min: 5, off_min: 3, cycles: 3, max_interval_s: 10 }
+    cyclic_period_definition: "运行周期为开始运行至下一个运行开始。"
+    super_low_temp_heating: { equilibrate_then_run_min: 30, measure_min: 20, max_interval_s: 10 }
+    super_low_temp_heating_text: "超低温制热试验在空调器运行达到平衡后再运行 30 min 之后的 20 min 期间测试。换算为小时制热能力。以焓值法测试。"
+    supplementary_status: "A.2.4.1 写明 A.2.4.2 到 A.2.4.6 是补充试验。这些试验可作为验证空调器季节能源消耗计算和控制产品质量的参考。"
+    locators:
+      - { clause: "A.2.3.2, A.2.3.4", page: "9 到 10", pdf_page: "12 到 13" }
+      - { clause: "A.2.4.1", page: 10, pdf_page: 13 }
+      - { clause: "A.2.4.2, A.2.4.3", page: 11, pdf_page: 14 }
+      - { clause: "A.2.4.4, A.2.4.5, A.2.4.6", page: 11, pdf_page: 14 }
+    status: verified
+  cooling_part_load_points_table_A3:
+    table: "表 A.3 各工况条件的性能参数"
+    scope: "表 A.3 覆盖额定制冷工况和低温制冷工况。"
+    columns: ["试验项目", "压机转速", "参数", "定频型", "变频型", "计算值"]
+    symbols:
+      额定: { capacity: "φ_ful", power: "P_ful" }
+      中间: { capacity: "φ_half", power: "P_half" }
+      "25%": { capacity: "φ_min", power: "P_min" }
+    outdoor_db_rated_C: 35
+    outdoor_db_low_temp_C: 29
+    capacity_ratio_29_over_35: 1.077
+    power_ratio_29_over_35: 0.914
+    calc_values:
+      - { speed: "额定", capacity: "1.077 × φ_ful(35)", power: "0.914 × P_ful(35)" }
+      - { speed: "中间", capacity: "1.077 × φ_half(35)", power: "0.914 × P_half(35)" }
+      - { speed: "25%", capacity: "1.077 × φ_min(35)", power: "0.914 × P_min(35)" }
+    applies_to:
+      额定: { types: ["定频型", "变频型"] }
+      中间: { types: ["变频型"] }
+      "25%": { types: ["变频型"] }
+    applies_to_note: "低温制冷行的“额定”转速对定频型和变频型都是可选试验。低温制冷行的“中间”和“25%”转速只有变频型。定频型在表 A.3 里没有中间和 25% 两档。"
+    mandatory_tests:
+      note: "表中带实心方块和脚注 a 的项写明“需要进行此项试验”。"
+      items:
+        - { condition: "额定制冷", speed: "额定", types: ["定频型", "变频型"] }
+        - { condition: "额定制冷", speed: "中间", types: ["变频型"] }
+    optional_tests:
+      note: "表中带空心圆和脚注 c 的项写明“为可选试验，若不进行试验，可通过表中公式计算得出”。"
+    usage: "低温制冷三行是可选试验的计算值。制造者不做低温制冷试验时，用表中的比值计算 29 °C 的参数。"
+    test_25pct_rule: "25% 额定制冷量试验是可选试验。额定制冷量小于或等于 7.1 kW 时不做。大于 7.1 kW 时必须做。"
+    test_25pct_min_capacity_rule: "脚注 b 规定，如果空调器最小制冷量大于 25% 额定制冷量，φ_min(35) 是额定工况下压缩机最小转速的实测最小制冷量。P_min(35) 是相应的实测最小制冷消耗功率。"
+    test_25pct_skip_rule: "脚注 d 规定，如果未进行 25% 额定制冷量试验，则不需要计算低温制冷 25% 这一行的参数。"
+    speed_definitions: "额定转速是额定制冷量对应的压缩机转速。中间转速是额定中间制冷量对应的压缩机转速。25% 转速是 25% 额定制冷量对应的压缩机转速。"
+    locator: { clause: "A.3.1.1, 表 A.3 及表后说明", page: 12, pdf_page: 15 }
+    status: verified
+  heating_part_load_points_table_A4:
+    table: "表 A.4 各条件的性能参数"
+    scope: "表 A.4 覆盖三个试验项目。高温额定制热对应室外 7 °C。额定低温制热对应室外 2 °C。超低温制热对应室外 −7 °C。"
+    columns: ["试验项目", "压机转速", "参数", "定频型", "变频型", "计算值"]
+    test_items:
+      - { name: "高温额定制热", outdoor_db_C: 7, table_A1_row: "额定高温制热" }
+      - { name: "额定低温制热", outdoor_db_C: 2, table_A1_row: "额定低温制热" }
+      - { name: "超低温制热", outdoor_db_C: -7, table_A1_row: "超低温制热" }
+    speed_definitions: "额定转速是额定制热量对应的压缩机转速。中间转速是额定中间制热量对应的压缩机转速。25% 转速是 25% 额定制热量对应的压缩机转速。"
+    symbol_note: "参数列里带下标 f 的符号是 A.2.3.4 c) 方法的实测值。例如 φ_ext,f(2)。计算值列里带上标 f 的符号按脚注 f 的公式计算。上标 f 是脚注标记，不是乘方。"
+    marks: { mandatory: "实心方块加脚注 a", optional: "空心圆加脚注 c", not_applicable: "破折号" }
+    rows:
+      - { item: "高温额定制热", speed: "额定", symbols: ["φ_ful(7)", "P_ful(7)"], fixed_speed: "必测 a", variable_speed: "必测 a", calc: null }
+      - { item: "高温额定制热", speed: "中间", symbols: ["φ_half(7)", "P_half(7)"], fixed_speed: "—", variable_speed: "必测 a", calc: null }
+      - { item: "高温额定制热", speed: "25%", symbols: ["φ_min(7)", "P_min(7)"], fixed_speed: "—", variable_speed: "可选 b", calc: null }
+      - { item: "额定低温制热", speed: "最大", symbols: ["φ_ext,f(2)", "P_ext,f(2)"], fixed_speed: "—", variable_speed: "必测 a,e", calc: null }
+      - { item: "额定低温制热", speed: "最大", symbols: ["φ_ext(2)", "P_ext(2)"], fixed_speed: "—", variable_speed: "可选 c", calc: "1.12 × φ_ext,f(2)；1.06 × P_ext,f(2)" }
+      - { item: "额定低温制热", speed: "额定", symbols: ["φ_ful,f(2)", "P_ful,f(2)"], fixed_speed: "必测 a", variable_speed: "可选 c,e", calc: "φ_ful(2) 按脚注 f 除以 1.12；P_ful(2) 按脚注 f 除以 1.06" }
+      - { item: "额定低温制热", speed: "中间", symbols: ["φ_half,f(2)", "P_half,f(2)"], fixed_speed: "—", variable_speed: "可选 c", calc: "φ_half(2) 按脚注 f 除以 1.12；P_half(2) 按脚注 f 除以 1.06" }
+      - { item: "额定低温制热", speed: "25%", symbols: ["φ_min,f(2)", "P_min,f(2)"], fixed_speed: "—", variable_speed: "可选 c,d", calc: "φ_min(2) 按脚注 f 除以 1.12；P_min(2) 按脚注 f 除以 1.06" }
+      - { item: "超低温制热", speed: "最大", symbols: ["φ_ext(−7)", "P_ext(−7)"], fixed_speed: "—", variable_speed: "可选 c", calc: "0.734 × φ_ext(2)；0.877 × P_ext(2)" }
+      - { item: "超低温制热", speed: "额定", symbols: ["φ_ful(−7)", "P_ful(−7)"], fixed_speed: "可选 c", variable_speed: "可选 c", calc: "0.64 × φ_ful(7)；0.82 × P_ful(7)" }
+      - { item: "超低温制热", speed: "中间", symbols: ["φ_half(−7)", "P_half(−7)"], fixed_speed: "—", variable_speed: "可选 c", calc: "0.64 × φ_half(7)；0.82 × P_half(7)" }
+      - { item: "超低温制热", speed: "25%", symbols: ["φ_min(−7)", "P_min(−7)"], fixed_speed: "—", variable_speed: "可选 c,d", calc: "0.64 × φ_min(7)；0.82 × P_min(7)" }
+    footnotes:
+      a: "需要进行此项试验。"
+      b: "为可选试验，当空调器额定制冷量小于或等于 7.1 kW 时，不进行此项试验。当空调器的额定制冷量大于 7.1 kW 时，需进行此项试验。如果空调器额定最小制热量大于 25% 额定制热量，φ_min(7) 为空调器在额定制热工况和规定条件下、压缩机处在最小转速下的实测最小制热量。P_min(7) 为实测最小制热消耗功率。"
+      c: "为可选试验，若不进行试验，可通过表中公式计算得出。"
+      d: "如果未进行 25% 额定制热量试验，则不需要计算此参数。"
+      e: "如果压缩机最大转速和额定转速相同，则不进行压缩机最大转速的额定低温制热试验，而进行压缩机额定转速的额定低温制热试验，而不用计算公式进行计算。"
+      f: "当压缩机在额定转速、中间转速和 25% 转速下进行额定低温制热试验，其 φ(2)、P(2) 按下面的公式计算。"
+    high_temp_outdoor_db_C: 7
+    low_temp_outdoor_db_C: 2
+    super_low_temp_outdoor_db_C: -7
+    test_25pct_rule: "25% 额定制热量试验是可选试验。额定制冷量小于或等于 7.1 kW 时不做。大于 7.1 kW 时必须做。"
+    low_temp_rated_speed_rows:
+      note: "额定低温制热的额定、中间、25% 三行是可选试验。不做试验时，计算值列是脚注 f 的插值除以 1.12 或 1.06。"
+      capacity_divisor: 1.12
+      power_divisor: 1.06
+    low_temp_max_speed_row:
+      note: "额定低温制热的第二个“最大”行是可选试验。不做试验时，计算值列是实测最大转速值乘以 1.12 或 1.06。"
+      capacity_multiplier: 1.12
+      power_multiplier: 1.06
+    low_temp_interpolation_footnote_f:
+      capacity_formula: "φ(2) = φ(−7) + [φ(7) − φ(−7)] / [7 − (−7)] × [2 − (−7)]"
+      power_formula: "P(2) = P(−7) + [P(7) − P(−7)] / [7 − (−7)] × [2 − (−7)]"
+      note: "这是在 −7 °C 与 7 °C 两点之间按温度线性内插到 2 °C。"
+    super_low_temp_from_low_temp_max_speed:
+      note: "只对应超低温制热的“最大”行。基数是额定低温制热第二个“最大”行的 φ_ext(2) 和 P_ext(2)。"
+      capacity_ratio: 0.734
+      power_ratio: 0.877
+      text: "φ(−7) = 0.734 × φ_ext(2)。P(−7) = 0.877 × P_ext(2)。"
+    super_low_temp_from_high_temp:
+      note: "对应超低温制热的额定、中间、25% 三行。基数是同一转速在 7 °C 的参数。"
+      capacity_ratio: 0.64
+      power_ratio: 0.82
+      text: "φ(−7) = 0.64 × φ(7)。P(−7) = 0.82 × P(7)。额定、中间、25% 三档都适用。“额定”行对定频型和变频型都是可选试验。"
+    mandatory_tests:
+      note: "带实心方块和脚注 a 的项写明“需要进行此项试验”。"
+      items:
+        - { item: "高温额定制热", speed: "额定", types: ["定频型", "变频型"] }
+        - { item: "高温额定制热", speed: "中间", types: ["变频型"] }
+        - { item: "额定低温制热", speed: "最大", types: ["变频型"], extra_footnote: "e" }
+        - { item: "额定低温制热", speed: "额定", types: ["定频型"] }
+    locators:
+      - { clause: "A.3.2.1, 表 A.4", page: 17, pdf_page: 20 }
+      - { clause: "表 A.4（续）、脚注 a 到 f 及表后说明", page: 18, pdf_page: 21 }
+    status: verified
+  load_lines:
+    cooling:
+      zero_load_outdoor_C: 23
+      full_load_outdoor_C: 35
+      formula: "L_c(t_j) = φ_ful(35) × (t_j − 23) / (35 − 23)"
+      formula_id: "A.1"
+      locator: { clause: "A.1.19, A.3.1.2 式(A.1)", page: "8, 12", pdf_page: "11, 15" }
+    heating:
+      zero_load_outdoor_C: 17
+      point_outdoor_C: 0
+      point_load_formula: "制热负荷在 0 °C 时等于制冷能力 × 1.25 × 0.82。"
+      formula: "L_h(t_j) = 0.82 × 1.25 × φ_ful(35) × (17 − t_j) / (17 − 0)"
+      formula_id: "A.31"
+      cooling_to_heating_load_ratio: 1.25
+      factor: 0.82
+      note_1: "注 1 写明，因住宅结构不同，制冷负荷与制热负荷的比率平均为 1.25。制热负荷 = 1.25 × 制冷负荷。"
+      note_2: "注 2 写明，室外 0 °C 时的制热负荷是制冷能力 × 1.25 × 0.82。它同室外 17 °C 的 0 负荷点连成直线。"
+      phi_ful_35_source: "φ_ful(35) 是空调器按 A.2.3.2 a) 方法试验时的实测制冷量。"
+      locator: { clause: "A.1.20, A.3.2.2 式(A.31)", page: "8, 19", pdf_page: "11, 22" }
+    frost_region_outdoor_C: { min_exclusive: -7, max_exclusive: 5.5 }
+    frost_region_text: "室外温度高于 −7 °C 且低于 5.5 °C 时按结霜区计算。其余温度按无霜区计算。"
+    frost_region_wording: "原文把两种情况写成 t_j ≥ 5.5 °C 或 t_j ≤ −7 °C 是无霜区域，−7 °C < t_j < 5.5 °C 是结霜区域。"
+    frost_region_locator: { clause: "A.3.2.4.2", page: "20 到 21", pdf_page: "23 到 24" }
+    interpolation:
+      non_frost_capacity: "φ_ful(t_j) = φ_ful(−7) + [φ_ful(7) − φ_ful(−7)] / [7 − (−7)] × [t_j − (−7)]。式(A.36)。"
+      non_frost_power: "P_ful(t_j) = P_ful(−7) + [P_ful(7) − P_ful(−7)] / [7 − (−7)] × [t_j − (−7)]。式(A.37)。"
+      frost_capacity: "φ_ful,f(t_j) = φ_ful(−7) + [φ_ful,f(2) − φ_ful(−7)] / [2 − (−7)] × [t_j − (−7)]。式(A.42)。"
+      frost_power: "P_ful,f(t_j) = P_ful(−7) + [P_ful,f(2) − P_ful(−7)] / [2 − (−7)] × [t_j − (−7)]。式(A.43)。"
+      scope: "以上四式是定频型的公式。变频型在 A.3.2.5.2 按同一结构对每一档转速分别内插。公式编号是 A.52 到 A.90。"
+      locator: { clause: "A.3.2.4.2 a) 式(A.36), 式(A.37); A.3.2.4.2 b) 式(A.42), 式(A.43)", page: "20, 21", pdf_page: "23, 24" }
+      variable_speed_locator: { clause: "A.3.2.5.2", page: "22 到 26", pdf_page: "25 到 29" }
+    status: verified
+  part_load_factor:
+    load_ratio_formula: "X(t_j) = L(t_j) / φ(t_j)"
+    plf_formula: "PLF(t_j) = 1 − C_D × [1 − X(t_j)]"
+    cD_default: 0.25
+    cD_from_cyclic_test: "C_D = (1 − EER_ful(cyc) / EER_ful(dry)) / (1 − CLF)。制热侧把 EER 换成 COP，把 CLF 换成 HLF。"
+    cD_heating_formula: "C_D = (1 − COP(cyc) / COP_ful(7)) / (1 − HLF)。"
+    cooling_definition: "CLF 是 φ_ful(cyc) 与 φ_ful(dry) 的比值。φ_ful(cyc) 和 P_ful(cyc) 按 A.2.4.4 断续制冷试验。φ_ful(dry) 和 P_ful(dry) 按 A.2.4.3 低湿制冷试验。"
+    heating_definition: "HLF 是 φ(cyc) 与 φ_ful(7) 的比值。φ(cyc) 和 P(cyc) 按 A.2.4.5 断续制热试验。φ_ful(7) 和 P_ful(7) 按 A.2.3.4 a) 试验。"
+    x_cap_fixed_speed: "定制冷工况下，当 L_c(t_j) ≥ φ_ful(t_j) 时 X(t_j) = 1。制热工况下，当 φ_ful(t_j) ≤ L_h(t_j) 时 X(t_j) = 1。"
+    x_cap_variable_speed: "变频型在中间能力点以下断续运行时，制冷侧 X(t_j) = L_c(t_j) / φ_half(t_j)，式(A.11)。制热侧 A.3.2.5.2.2 b) 写明，在中间制热能力和额定制热能力之间连续运行时 X(t_j) = PLF(t_j) = 1。制冷侧 A.3.1.5.2 的对应段没有写这一句。它直接用 P_bf(t_j) = L_c(t_j) / EER_bf(t_j)，式(A.14)。"
+    x_cap_variable_speed_locator: { clause: "A.3.1.5.2, A.3.2.5.2.2", page: "15 到 16, 22 到 25", pdf_page: "18 到 19, 25 到 28" }
+    formula_ids: { load_ratio_cooling: "A.7", plf_cooling: "A.8", cD_cooling: "A.9", plf_heating: "A.38", cD_heating: "A.39" }
+    locators:
+      - { clause: "式(A.7) 到 (A.9)", page: 14, pdf_page: 17 }
+      - { clause: "式(A.38), (A.39)", page: 20, pdf_page: 23 }
+    status: verified
+  seasonal_formulas:
+    seer: { formula: "SEER = CSTL / CSTE", formula_id: "A.2", locator: { page: 12, pdf_page: 15 } }
+    hspf: { formula: "HSPF = HSTL / HSTE", formula_id: "A.32", locator: { page: 19, pdf_page: 22 } }
+    apf: { formula: "APF = (CSTL + HSTL) / (CSTE + HSTE)", formula_id: "A.91", locator: { page: 27, pdf_page: 30 } }
+    apc: { formula: "APC = CSTE + HSTE", unit: "W·h", formula_id: "A.92", locator: { page: 27, pdf_page: 30 } }
+    cste_fixed_speed: { formula: "CSTE = Σ X(t_j) × P_ful(t_j) × n_j / PLF(t_j)", formula_id: "A.5", locator: { page: 13, pdf_page: 16 } }
+    hste: { formula: "HSTE = Σ X(t_j) × P(t_j) × n_j / PLF(t_j) + Σ P_Rh(t_j) × n_j", formula_id: "A.34", locator: { page: 20, pdf_page: 23 } }
+    cstl_fixed_speed:
+      formula: "CSTL = Σ(j=1 到 P) L_c(t_j) × n_j + Σ(j=P+1 到 n) φ_ful(t_j) × n_j"
+      rule: "如果 L_c(t_j) ≤ φ_ful(t_j)（j=1 到 P），制冷量用 L_c(t_j) 计算。如果 L_c(t_j) > φ_ful(t_j)（j=P+1 到 n），制冷量用 φ_ful(t_j) 计算。"
+      formula_id: "A.3"
+      phi_ful_interpolation: "φ_ful(t_j) = φ_ful(35) + [φ_ful(29) − φ_ful(35)] / (35 − 29) × (35 − t_j)。式(A.4)。"
+      p_ful_interpolation: "P_ful(t_j) = P_ful(35) + [P_ful(29) − P_ful(35)] / (35 − 29) × (35 − t_j)。式(A.6)。"
+      n_j_source: "n_j 是制冷季节中制冷的各温度下工作时间。单位是 h。由表 B.1 确定。j = 1, 2, …, 14, 15。"
+      locator: { clause: "A.3.1.4.1", page: 13, pdf_page: 16 }
+    cstl_variable_speed:
+      text: "A.3.1.5.1 写明变频型的季节制冷量计算见 A.3.1.4.1。"
+      locator: { clause: "A.3.1.5.1", page: 14, pdf_page: 17 }
+    cste_variable_speed_without_25pct:
+      formula: "CSTE = Σ(j=1 到 P) X(t_j) × P_half(t_j) × n_j / PLF(t_j) + Σ(j=P+1 到 m) P_half(t_j) × n_j + Σ(j=m+1 到 k) P_ful(t_j) × n_j"
+      formula_id: "A.10"
+      text: "未进行 25% 额定制冷量试验时用式(A.10)。"
+      locator: { clause: "A.3.1.5.2 a)", page: "14 到 15", pdf_page: "17 到 18" }
+    cste_variable_speed_with_25pct:
+      formula: "CSTE = Σ(j=1 到 k) X(t_j) × P_min(t_j) × n_j / PLF(t_j) + Σ(j=k+1 到 p) P_mh(t_j) × n_j + Σ(j=p+1 到 m) P_half(t_j) × n_j + Σ(j=m+1 到 n) P_ful(t_j) × n_j"
+      formula_id: "A.22"
+      text: "进行 25% 额定制冷量试验时用式(A.22)。"
+      locator: { clause: "A.3.1.5.2 b)", page: 16, pdf_page: 19 }
+    hstl:
+      formula: "HSTL = Σ(j=1 到 n) L_h(t_j) × n_j"
+      formula_id: "A.33"
+      n_j_source: "n_j 是制热季节中制热的各温度下工作时间。单位是 h。由表 B.2 确定。"
+      locator: { clause: "A.3.2.4.1", page: 19, pdf_page: 22 }
+    hste_auxiliary_heating_power:
+      text: "P_Rh(t_j) 是空调器对应于房间负荷的制热能力不足时加入电热装置的消耗功率。当 φ(t_j) ≥ L_h(t_j) 时 P_Rh(t_j) = 0。"
+      non_frost: "P_Rh(t_j) = L_h(t_j) − φ_ful(t_j)。式(A.40)。"
+      frost: "P_Rh(t_j) = L_h(t_j) − φ_ful,f(t_j)。式(A.44)。"
+      locator: { clause: "A.3.2.4.2", page: "20 到 21", pdf_page: "23 到 24" }
+    hste_variable_speed:
+      text: "A.3.2.5.2.1 写明变频型的季节耗电量用式(A.34)计算。式中的 P(t_j) 按 A.3.2.5.2.2 和 A.3.2.5.2.3 两种情况选取。未进行 25% 额定制热量试验时用 A.3.2.5.2.2。"
+      balance_temperatures: "制冷计算的均衡温度是 t_a、t_b、t_c。t_b 是 35 °C。t_a 是 23 °C。进行 25% 额定制冷量试验时另算 t_p。制热计算的均衡温度是 t_f、t_d、t_e、t_g、t_c。t_b = t_c = 17 °C。只有进行 25% 额定制热量试验才计算 t_r 和 t_q。"
+      balance_temperature_definition: "t_a 是房间热负荷为 0 的温度。t_b 是房间热负荷与额定制冷能力达到均衡时的温度。t_c 是房间热负荷与额定中间制热能力达到均衡时的温度。"
+      locator: { clause: "A.3.1.5.2, A.3.2.5.2", page: "15 到 26", pdf_page: "18 到 29" }
+    status: verified
+  seasonal_temperature_hours:
+    cooling_table_B1:
+      table: "表 B.1 制冷工况运行时室外环境各温度发生时间（全国平均）"
+      unit: "h"
+      hours_by_outdoor_temp_C: { 24: 54, 25: 96, 26: 97, 27: 113, 28: 98, 29: 96, 30: 110, 31: 107, 32: 105, 33: 94, 34: 76, 35: 61, 36: 22, 37: 5, 38: 2 }
+      total_h: 1136
+      weight_by_outdoor_temp_C: { 24: 0.0475, 25: 0.0845, 26: 0.0854, 27: 0.0995, 28: 0.0863, 29: 0.0845, 30: 0.0968, 31: 0.0942, 32: 0.0924, 33: 0.0827, 34: 0.0669, 35: 0.0537, 36: 0.0194, 37: 0.0044, 38: 0.0018 }
+      weight_status: computed
+      weight_note: "权重等于小时数除以 1136。原文只给小时数。"
+      locator: { clause: "B.1, 表 B.1", page: 28, pdf_page: 31 }
+    heating_table_B2:
+      table: "表 B.2 制热工况运行时室外环境各温度发生时间（全国平均）"
+      unit: "h"
+      hours_by_outdoor_temp_C: { -6: 1, -5: 1, -4: 3, -3: 7, -2: 8, -1: 21, 0: 44, 1: 26, 2: 35, 3: 46, 4: 46, 5: 38, 6: 32, 7: 30, 8: 30, 9: 21, 10: 16, 11: 9, 12: 8, 13: 4, 14: 3, 15: 3, 16: 1 }
+      total_h: 433
+      weight_by_outdoor_temp_C: { -6: 0.0023, -5: 0.0023, -4: 0.0069, -3: 0.0162, -2: 0.0185, -1: 0.0485, 0: 0.1016, 1: 0.0600, 2: 0.0808, 3: 0.1062, 4: 0.1062, 5: 0.0878, 6: 0.0739, 7: 0.0693, 8: 0.0693, 9: 0.0485, 10: 0.0370, 11: 0.0208, 12: 0.0185, 13: 0.0092, 14: 0.0069, 15: 0.0069, 16: 0.0023 }
+      weight_status: computed
+      locator: { clause: "B.2, 表 B.2", page: 28, pdf_page: 31 }
+    note: "GB 21455-2019 的季节能效权重是这两个小时表。GB/T 7725-2022 的对应内容在附录 B 和附录 C，不在本地文件里。"
+    status: verified
+  unsteady_heating_test_annex_C:
+    title: "附录 C 非稳态制热试验方法。规范性附录。印刷页 29 到 31。"
+    test_stages: "试验过程由 3 个阶段组成。预调节阶段、平衡阶段和数据采集阶段。"
+    preconditioning_min_min: 10
+    preconditioning_text: "按表 A.1 和表 A.2 的额定低温制热环境温度建立后，空调器至少运行 10 min。预调节阶段可在除霜循环结束时结束。"
+    equilibrium_min_h: 1.0
+    steady_state_data_collection_min: 35
+    steady_state_text: "稳态试验的数据采集阶段进行 35 min 后结束。用 35 min 记录的制热量平均值作为平均制热量。用 35 min 记录的输入功率平均值或积分输入功率作为平均输入功率。"
+    deltaT_formula: "ΔT = (ΔT_(t=5) − ΔT_(t=0)) / ΔT_(t=0) × 100%"
+    deltaT_formula_id: "C.1"
+    deltaT_meaning: "ΔT 是数据收集期间任一 5 min 进、出风温差的改变。单位是 %。ΔT_(t=0) 是数据收集期间前 5 min 进、出风温差的平均值。ΔT_(t=5) 是任一 5 min 的平均值。单位是 °C。每间隔 5 min 进、出风干球温度的变化用式(C.1)计算。"
+    stability_criterion_deltaT_pct: 2.5
+    stability_criterion_text: "在开始的 35 min 数据采集阶段，如果 ΔT 大于 2.5%，制热量试验按非稳态试验。同样地，如果热泵的平衡阶段或开始的 35 min 数据采集阶段开始了除霜循环，制热量试验按非稳态试验。"
+    sampling_interval: { power_during_defrost_and_10min_after_max_s: 10, energy_during_defrost_and_10min_after_max_s: 10, otherwise_max_s: 30 }
+    fan_stop_rule_C_5_6: "对于除霜中室内风扇自动停止运行的空调器，采用室内空气焓值法时，风扇停止期间产生的净热量或室内侧干球温度的变化量应认作为等于零。采用量热计法时，风扇停止期间制热量的累积应继续进行。"
+    data_collection_room_enthalpy: "室内空气焓值法的数据采集阶段是 3 h 或 3 个完整循环。取较短者。"
+    data_collection_calorimeter: "量热计法的数据采集阶段是 6 h 或 6 个完整循环。取较短者。"
+    cycle_definition: "一个完整的循环包括热泵阶段和除霜阶段。从第一个除霜循环结束到最后一个除霜循环结束。"
+    table_C1:
+      title: "表 C.1 非稳态制热量试验过程允许的偏差"
+      unit: "°C（温度行）"
+      symmetric: true
+      columns: ["读数", "H 区间 算术平均值对额定工况的偏差", "D 区间 算术平均值对额定工况的偏差", "H 区间 瞬时值读数对额定工况的偏差", "D 区间 瞬时值读数对额定工况的偏差"]
+      rows:
+        - { reading: "进入室内侧空气温度 干球", H_mean: 0.6, D_mean: 1.5, H_inst: 1.0, D_inst: 2.5 }
+        - { reading: "进入室内侧空气温度 湿球", H_mean: null, D_mean: null, H_inst: null, D_inst: null }
+        - { reading: "进入室外侧空气温度 干球", H_mean: 0.6, D_mean: 1.5, H_inst: 1.0, D_inst: 5.0 }
+        - { reading: "进入室外侧空气温度 湿球", H_mean: 0.3, D_mean: 1.0, H_inst: 0.6, D_inst: null }
+        - { reading: "电压", unit: "%", H_mean: null, D_mean: null, H_inst: 2.0, D_inst: 2.0 }
+      H_interval: "H 区间适用于制热模式，不包括除霜循环终止后 10 min。H 区间是指除了除霜之后的 10 min 以外的每 5 min 采集数据的平均值。"
+      D_interval: "D 区间适用于除霜循环和除霜循环终止后 10 min 的制热模式。D 区间是指除霜循环和接下来 10 min 每 5 min 采集数据的平均值。"
+      evaluation_rule: "在平衡阶段和数据采集阶段均应满足表 C.1 的试验允差。每个 H 区间或 D 区间的所有数据单独评价。不把两个或多个区间合并评价。"
+      locator: { clause: "C.8.3, C.8.4, 表 C.1", page: "30 到 31", pdf_page: "33 到 34" }
+    non_frost_db_mean_H_interval_C: { indoor: 0.6, outdoor: 0.6 }
+    defrost_db_mean_D_interval_C: { indoor: 1.5, outdoor: 1.5 }
+    voltage_deviation_pct: 2.0
+    test_flows: "C.6、C.7、C.8 规定三种试验流程。C.6 以除霜循环结束的预调节阶段开始。C.7 未以除霜循环结束的预调节阶段开始。C.8 是非稳态试验。"
+    locators:
+      - { clause: "C.2, C.3.1, C.4.1", page: 29, pdf_page: 32 }
+      - { clause: "C.5.3 到 C.5.7 式(C.1), C.6.1, C.6.2, C.7.2, C.8.3, C.8.4", page: 30, pdf_page: 33 }
+      - { clause: "C.8.5, C.8.6, 表 C.1, C.9.1.2, C.9.1.3", page: 31, pdf_page: 34 }
+    status: verified
+
+# ───────────────────────────── GB/T 7725-2022（预览） ─────────────────────────────
+gbt7725_2022:
+  preview_check:
+    is_preview_only: true
+    pdf_pages: 13
+    full_standard_pages: 161
+    conclusion: "这份文件只含 13 页预览。其中 12 页是标准内容，1 页是销售页。完整标准有 161 页。"
+    evidence_locators:
+      - { clause: "页脚", page: "每页", pdf_page: "每页" }
+      - { clause: "销售页声明", page: null, pdf_page: 13 }
+    status: verified
+  obtained:
+    scope:
+      text: "标准适用于采用空气冷却或水冷却冷凝器、全封闭电动机压缩机的家用和类似用途自由送风房间空气调节器。额定制冷量小于 14 000 W。风管式空气调节器的额定制冷量小于 8 kW，外部静压小于 25 Pa。"
+      rated_cooling_capacity_max_W: 14000
+      ducted_rated_cooling_capacity_max_W: 8000
+      ducted_external_static_pressure_max_Pa: 25
+      bounds_are_exclusive: "三个上限都是“小于”，不含量。原文是 below 14000W、less than 8kW、less than 25Pa。"
+      not_applicable_to: ["移动式空调器（portable air conditioners）", "不能形成完整制冷系统的单独部件", "采用吸收式制冷循环的空调器", "其他风管式空调器"]
+      locator: { clause: "1", page: 6, pdf_page: 3 }
+      status: verified
+    intermediate_capacity:
+      cooling_ratio_of_rated: 0.5
+      heating_ratio_of_rated: 0.5
+      tolerance_W: 100
+      text: "额定中间制冷量和额定中间制热量都在额定值的 50% ± 100 W 范围内。制热量只算热泵制热量，不含辅助电加热。"
+      heating_base_note: "3.1.6 注 1 的基数是“额定制热量”。GB 21455-2019 的 A.1.3 注 1 把基数写成“额定高温制热量”。两处用词不同。"
+      rated_cooling_capacity_set: "3.1.4 注写明额定制冷量的额定值包括额定制冷量、额定中间制冷量、额定最大制冷量和额定最小制冷量。"
+      rated_heating_capacity_set: "3.1.6 注 1 写明制热量的额定值包括额定制热量、额定中间制热量、额定最大制热量、额定最小制热量和额定低温制热量。"
+      rated_cooling_power_set: "3.1.5 注写明制冷消耗功率的额定值包括额定制冷消耗功率和额定中间制冷消耗功率。"
+      rated_heating_power_set: "3.1.7 注写明制热消耗功率的额定值包括额定制热消耗功率、额定中间制热消耗功率和额定低温制热消耗功率。"
+      locators:
+        - { clause: "3.1.4 注, 3.1.6 注 1 和注 2", page: 8, pdf_page: 4 }
+        - { clause: "3.1.5 注, 3.1.7 注", page: 8, pdf_page: 4 }
+      status: verified
+    effective_power_input:
+      text: "有效输入功率包括压缩机运行输入功率、只用于除霜的电加热装置输入功率、全部控制和安全装置输入功率、风机和水泵等热交换输送装置输入功率。它不含辅助加热装置的输入功率。"
+      locator: { clause: "3.1.8", page: 9, pdf_page: 5 }
+      status: verified
+    eer_cop_definitions:
+      eer: "制冷量与有效输入功率之比。单位是 W/W。"
+      cop: "制热量与有效输入功率之比。单位是 W/W。"
+      locator: { clause: "3.1.9, 3.1.10", page: 9, pdf_page: 5 }
+      status: verified
+    standard_air:
+      temperature_C: 20
+      pressure_kPa: 101.325
+      density_kg_per_m3: 1.204
+      locator: { clause: "3.1.11", page: 9, pdf_page: 5 }
+      status: verified
+    plf_cD_definitions:
+      plf: "部分负荷率是同一温湿度条件下断续运行的能源消耗效率与连续运行的能源消耗效率之比。"
+      cD: "效率降低系数是空调器因断续运行而发生效率降低的系数。"
+      note: "本地页只有定义，没有 C_D 的数值。"
+      locator: { clause: "3.1.26, 3.1.27", page: "11, 12", pdf_page: "6, 7" }
+      status: verified
+    apf_definition:
+      text: "全年能源消耗效率是制冷季节和制热季节从室内空气中除去的冷量与送入室内的热量的总和，与同一期间内消耗电量的总和之比。"
+      locator: { clause: "3.1.30", page: 12, pdf_page: 7 }
+      status: verified
+    other_seasonal_definitions:
+      seer: "3.1.28 制冷季节能源消耗效率是制冷季节从室内除去的热量总和与空调器制冷运行消耗电量总和之比。"
+      hspf: "3.1.29 制热季节性能系数是制热季节送入室内的热量总和与消耗电量总和之比。"
+      cste: "3.1.31 制冷季节耗电量是制冷季节空调器制冷运行消耗的电量总和。单位是 W·h。"
+      hste: "3.1.32 制热季节耗电量是制热季节空调器制热运行消耗的电量总和。单位是 W·h。"
+      apc: "3.1.33 全年运转时季节耗电量是制冷季节耗电量与制热季节耗电量之和。单位是 W·h。"
+      clf: "3.1.24 制冷负荷系数是断续运行 1 个周期内从室内除去的热量，同该周期时间内连续制冷运行除去的热量之比。"
+      hlf: "3.1.25 制热负荷系数的定义与 3.1.24 对称。把制冷换成制热，把除去换成送入。"
+      locator: { clause: "3.1.24, 3.1.25", page: 11, pdf_page: 6 }
+      other_locator: { clause: "3.1.28 到 3.1.33", page: 12, pdf_page: 7 }
+      status: verified
+    cooling_load:
+      zero_load_outdoor_C: 23
+      full_load_outdoor_C: 35
+      text: "室外温度 35 °C 时的制冷能力作为制冷建筑负荷。连接此点与 23 °C 零负荷点的直线是制冷负荷线。"
+      locator: { clause: "3.1.34", page: 12, pdf_page: 7 }
+      status: verified
+    rated_value_tolerances:
+      cooling_capacity_min_fraction: 0.95
+      intermediate_cooling_capacity_min_fraction: 0.95
+      maximum_cooling_capacity_min_fraction: 0.95
+      cooling_power_input_max_fraction: 1.10
+      intermediate_cooling_power_input_max_fraction: 1.10
+      maximum_cooling_power_input_max_fraction: 1.10
+      heating_capacity_min_fraction: 0.95
+      intermediate_heating_capacity_min_fraction: 0.95
+      low_temperature_heating_capacity_min_fraction: 0.95
+      maximum_heating_capacity_min_fraction: 0.95
+      heating_power_input_max_fraction: 1.10
+      minimum_cooling_capacity_rule: "标示值小于 1 kW 时，实测值不大于标示值的 120%。标示值不小于 1 kW 时，实测值不大于标示值的 105%，或不大于标示值加 200 W。取较大者。"
+      minimum_cooling_power_rule: "标示值小于 500 W 时，实测值不大于标示值的 120%。标示值不小于 500 W 时，实测值不大于标示值的 110%，或不大于标示值加 100 W。取较大者。"
+      minimum_heating_capacity_rule: "标示值小于 1 kW 时，实测值不大于标示值的 120%。标示值不小于 1 kW 时，实测值不大于标示值的 105%，或不大于标示值加 200 W。取较大者。只考核变频式。"
+      water_cooled_power_addon: "水冷式空气调节器每 300 W 制冷量另加 10 W。这部分是冷却系统水泵和冷却塔风机的额定输入功率。"
+      scope_notes:
+        cooling_capacity: "5.2.2.1 额定制冷量对定频式和变频式都考核。5.2.2.2、5.2.2.3、5.2.2.4 只考核变频式。"
+        cooling_power: "5.2.3.1 额定制冷消耗功率对定频式和变频式都考核。5.2.3.2、5.2.3.3、5.2.3.4 只考核变频式。"
+        heating_capacity: "5.2.4.1 额定制热量对定频式和变频式都考核。5.2.4.3 低温制热量对定频式和变频式都考核。5.2.4.2、5.2.4.4、5.2.4.5 只考核变频式。"
+        heating_power: "5.2.5.1 额定制热消耗功率对定频式和变频式都考核。"
+        maximum_heating_capacity_wording: "5.2.4.5 的原文是“额定最大制热量不小于标示值的 95%”。它写的是标示值，不是额定值。"
+      per_clause:
+        cooling_capacity_min_fraction: "5.2.2.1"
+        intermediate_cooling_capacity_min_fraction: "5.2.2.2"
+        minimum_cooling_capacity_rule: "5.2.2.3"
+        maximum_cooling_capacity_min_fraction: "5.2.2.4"
+        cooling_power_input_max_fraction: "5.2.3.1"
+        intermediate_cooling_power_input_max_fraction: "5.2.3.2"
+        minimum_cooling_power_rule: "5.2.3.3"
+        maximum_cooling_power_input_max_fraction: "5.2.3.4"
+        heating_capacity_min_fraction: "5.2.4.1"
+        intermediate_heating_capacity_min_fraction: "5.2.4.2"
+        low_temperature_heating_capacity_min_fraction: "5.2.4.3"
+        minimum_heating_capacity_rule: "5.2.4.4"
+        maximum_heating_capacity_min_fraction: "5.2.4.5"
+        heating_power_input_max_fraction: "5.2.5.1"
+      test_clause_map: "额定制冷量、中间制冷量、最小制冷量、最大制冷量都按 6.3.2 测试。制冷消耗功率各项按 6.3.3。制热量各项按 6.3.4。制热消耗功率按 6.3.5。"
+      locators:
+        - { clause: "5.2.2.1 到 5.2.3.3", page: 28, pdf_page: 8 }
+        - { clause: "5.2.3.4 到 5.2.5.1", page: 29, pdf_page: 9 }
+      status: verified
+    automatic_defrosting:
+      indoor_supply_below_18C_max_min: 1
+      text: "除霜循环内室内侧送风温度低于 18 °C 的时长不超过 1 min。除霜后室外换热器霜层应完全融化。"
+      test_clause: "6.3.13"
+      locator: { clause: "5.2.13", page: 32, pdf_page: 11 }
+      status: verified
+    condensation_requirement:
+      text: "5.2.12 凝露和凝结水排除能力。空调器外壳外表面凝露不应滴下。室内送风不应带有水滴。采用凝结水溅到冷凝器的方式时，凝结水不应滴出或吹出。"
+      test_clause: "6.3.12"
+      locator: { clause: "5.2.12", page: 32, pdf_page: 11 }
+      status: verified
+    minimum_operating_cooling_freezing:
+      frost_area_max_fraction_of_windward: 0.50
+      airflow_drop_max_fraction: 0.25
+      coil_temperature_min_rise_K: 2.0
+      observation_min: 20
+      text: "5.2.8 最低运行制冷和冻结。蒸发器迎风面结霜面积不大于迎风面积的 50%，或风量下降不超过初始风量的 25%。目视不易看出或不能测风量时，压缩机不能自动启停的情况下，运转至少 20 min 内各回路中间点的温度比初始温度不低于 2 K。测吸气压力时换算成对应的饱和吸气温度，限值相同。"
+      test_clause: "6.3.8"
+      locator: { clause: "5.2.8", page: 31, pdf_page: 10 }
+      status: verified
+    seasonal_efficiency_requirement:
+      applies_to: "风冷式空气调节器"
+      test_clauses: "6.3.2 到 6.3.5"
+      calculation: "附录 B"
+      calculated_min_fraction_of_declared: 0.95
+      wording: "按附录 B 算出的季节能效值应不小于该空调器季节能效标示值的 95%。"
+      locator: { clause: "5.2.15", page: 32, pdf_page: 11 }
+      status: verified
+    general_test_requirements:
+      external_static_pressure_Pa: 0
+      min_connecting_pipe_length_m: 5.0
+      text: "室内空气焓值法试验在外部静压 0 Pa 下进行。分体机室内外机组连接管长度不小于 5 m。"
+      pipe_length_rule_6_2_8_d: "连接管长度不小于 5 m。或按制造者规定，取较大值。连接管长度是实际长度，不是等效长度。"
+      air_exchange_doors_6_2_4: "制冷量和制热量试验时，换风门和排风门（如有）、风速、导风栅格按制造者规定设在正常使用可调范围内。制造者未规定时，换风门和排风门全关。风速和导风栅格调到不违反制造者规定的最大制冷量或最大制热量位置。"
+      pressure_correction_6_2_6: "试验期间不改变空调器风速和风阻。试验结果采用按标准大气压修正后的值。"
+      ducted_free_air_6_2_8_b: "额定制冷量小于 8 kW、出口静压小于 25 Pa 的风管式空调器在自由送风条件下试验。"
+      no_modification_6_2_5: "除按规定方式连接试验所需设备和仪表外，不改动空调器。"
+      locators:
+        - { clause: "6.2.4 到 6.2.6", page: 36, pdf_page: 12 }
+        - { clause: "6.2.7, 6.2.8 b), 6.2.8 d)", page: 36, pdf_page: 12 }
+      status: verified
+  not_obtained:
+    nominal_test_conditions:
+      value: null
+      what: "制冷和制热名义试验工况表。它应给出室内外干湿球温度。"
+      where: "正文第 6 章 Tests 从印刷页 33 开始。本地只有印刷页 36，并且从 6.2.3 的后半句开始。印刷页 33 到 35 缺失。"
+      table_number: null
+      status: not_obtained
+    part_load_test_points:
+      value: null
+      what: "部分负荷试验点。它应给出容量比例和对应的室外温度。"
+      where: "附录 D 是制冷量和制热量试验与计算方法，在印刷页 97 到 120。全部缺失。"
+      partial: "本地只有间接信息。中间能力是额定值的 50% ± 100 W（3.1.4、3.1.6）。制冷负荷线连接 23 °C 零负荷点和 35 °C 满负荷点（3.1.34）。"
+      status: not_obtained
+    apf_weights:
+      value: null
+      what: "APF 计算用的各室外温度发生时间或权重。"
+      where: "附录 B 在印刷页 66 到 94。附录 C 在印刷页 95 到 96，它以南京为例。全部缺失。"
+      status: not_obtained
+    other_missing_pages:
+      value: null
+      pages: "3 到 5、7、10、13 到 27、30、33 到 35、37 到 161"
+      count: 149
+      count_note: "完整标准 161 页。本地 12 页。缺 149 页。"
+      status: not_obtained
+  toc_structure:
+    note: "目次在印刷页 2。下面的页码是印刷页码。"
+    entries:
+      - { clause: "Foreword", page: 3 }
+      - { clause: "1 Scope", page: 6 }
+      - { clause: "2 Normative references", page: 6 }
+      - { clause: "3 Terms and definitions, symbols", page: 7 }
+      - { clause: "4 Product classification", page: 24 }
+      - { clause: "5 Technical requirements", page: 27 }
+      - { clause: "6 Tests", page: 33 }
+      - { clause: "7 Inspection rules", page: 51 }
+      - { clause: "8 Marks, packaging, transportation and storage", page: 56 }
+      - { clause: "Annex A (normative) Multi-split room air conditioners", page: 60 }
+      - { clause: "Annex B (normative) Calculation of seasonal energy consumption efficiency of room air conditioners", page: 66 }
+      - { clause: "Annex C (informative) Occurrence time of each temperature calculated based on the meteorological data of a typical city (taking Nanjing as an example)", page: 95 }
+      - { clause: "Annex D (normative) Tests and calculation methods for cooling capacity and heating capacity", page: 97 }
+      - { clause: "Annex E (informative) Measuring instruments", page: 120 }
+      - { clause: "Annex F (informative) Air volume measurement", page: 123 }
+      - { clause: "Annex G (informative) Cooling condensed water measurement", page: 130 }
+      - { clause: "Annex H (informative) Diagram of heating capacity test procedure in D.4", page: 131 }
+      - { clause: "Annex I (normative) Measurement of noise", page: 136 }
+      - { clause: "Annex J (normative) Standby power test", page: 143 }
+      - { clause: "Annex K (informative) Grading of some performances", page: 144 }
+      - { clause: "Annex L (informative) Test method for temperature control fluctuation", page: 147 }
+      - { clause: "Annex M (informative) Refrigerant enthalpy method", page: 149 }
+      - { clause: "Annex N (informative) Enthalpy method of outdoor side air", page: 152 }
+      - { clause: "Annex O (informative) Verification test method for indoor side calorimeters", page: 156 }
+      - { clause: "Annex P (informative) Verification test method for outdoor side calorimeters", page: 158 }
+      - { clause: "Annex Q (informative) Verification test method for balance calorimeter", page: 160 }
+      - { clause: "Bibliography", page: 161 }
+    relevance_note: "目次显示附录 G 是冷却凝结水测量，在印刷页 130。附录 J 是待机功率试验，在印刷页 143。这两处同凝水和待机有关。它们都不在本地。"
+    locator: { clause: "目次", page: 2, pdf_page: 2 }
+    status: verified
+
+# ───────────────────────────── GB/T 19411-2024 ─────────────────────────────
+gbt19411_2024:
+  scope:
+    text: "标准适用于采用电动机驱动的蒸气压缩制冷循环进行除湿的除湿机。标准不适用于新风除湿机。"
+    locator: { clause: "1", page: 1, pdf_page: 11 }
+    status: verified
+  normative_references_note:
+    text: "第 2 章列了 29 个引用文件。它们在印刷页 1 到 3。清单里没有专门的除湿量试验方法标准。除湿量试验方法全部在附录 A。GB/T 17758 是单元式空气调节器标准。本标准在三处引用它。"
+    count: 29
+    count_by_printed_page: { 1: 9, 2: 17, 3: 3 }
+    items:
+      - "GB/T 191"
+      - "GB/T 2423.17"
+      - "GB/T 2423.55"
+      - "GB/T 2828.1"
+      - "GB 2894—2008"
+      - "GB/T 3241"
+      - "GB/T 3767—2016"
+      - "GB/T 3785.1—2010"
+      - "GB/T 4208"
+      - "GB 4343.1—2018"
+      - "GB/T 4343.2"
+      - "GB 4706.1—2005"
+      - "GB 4706.32—2012"
+      - "GB/T 5226.1—2019"
+      - "GB/T 6388"
+      - "GB 6882"
+      - "GB/T 9237"
+      - "GB/T 9286—2021"
+      - "GB/T 13306"
+      - "GB/T 15173—2010"
+      - "GB/T 16842—2016"
+      - "GB 17625.1—2022"
+      - "GB/T 17625.8"
+      - "GB/T 17758"
+      - "GB/T 18801—2022"
+      - "GB 21551.3—2010"
+      - "GB/T 26572"
+      - "JB/T 7249"
+      - "JB/T 10359—2013"
+    gbt17758_usage: "A.1.5 写明空气取样器见 GB/T 17758。6.3.2 写明风量、外部静压和内部静压差按 GB/T 17758 测量和处理。4.1.7 的注写明单能力型和非单能力型的概念见 GB/T 17758—2023。参考文献 [1] 是 GB/T 17758—2023。"
+    gbt17758_status: "GB/T 17758 不在本地。被引用的条款未获取。"
+    gbt17758_locators:
+      - { clause: "A.1.5", page: 31, pdf_page: 41 }
+      - { clause: "6.3.2", page: 18, pdf_page: 28 }
+      - { clause: "4.1.7 注", page: 6, pdf_page: 16 }
+      - { clause: "参考文献 [1]", page: 47, pdf_page: 57 }
+    terms_source: "第 3 章写明 JB/T 7249 界定的以及下列术语和定义适用于本文件。"
+    terms_source_locator: { clause: "3", page: 3, pdf_page: 13 }
+    locator: { clause: "2", page: "1 到 3", pdf_page: "11 到 13" }
+    status: verified
+  definitions:
+    dehumidification_capacity:
+      symbol: "DC"
+      unit: ["kg/h", "L/d"]
+      text: "除湿量是规定标准条件或特定使用条件下单位时间内除去的水量。名义除湿量用 DC_n 表示。"
+      locator: { clause: "3.4", page: 3, pdf_page: 13 }
+    dehumidification_consumption_power:
+      symbol: "DP"
+      unit: "kW"
+      text: "除湿消耗功率是规定标准条件或特定使用条件下除湿时的总输入功率。"
+      locator: { clause: "3.5", page: 4, pdf_page: 14 }
+    dehumidification_capacity_per_consumption_power:
+      symbol: "EF"
+      en: "dehumidification capacity per consumption power"
+      cn: "单位输入功率除湿量"
+      unit: "kg/(kW·h)"
+      text: "单位输入功率除湿量是除湿量与除湿消耗功率之比。标准注明它也称为能量效率比。"
+      locator: { clause: "3.6", page: 4, pdf_page: 14 }
+    status: verified
+  types:
+    by_return_air_temperature:
+      - { type: "A", min_C: 18, max_C: 35 }
+      - { type: "B", min_C: 5, max_C: 35 }
+      - { type: "C", range: "定制型（customized）" }
+    return_air_note: "4.1.1 的注写明回风包括同新风混合后的回风。"
+    purpose_note: "4.1.2 的注写明不同回风温度类型的 S 型和 G 型用 AS、BG 等表示。表 2 的机组类型列用这种组合。"
+    by_purpose: ["舒适型 S", "工艺型 G"]
+    by_condensation_mode: ["风冷型", "水冷型", "混合型"]
+    by_function: ["升温型", "冷却型", "调温型"]
+    by_function_note: "A.1.8 写明调温型除湿机试验时按冷却型除湿机对待。"
+    by_structure: ["整体式", "分体式"]
+    by_air_supply: ["直吹式", "风管式"]
+    by_capacity_adjustment: ["单能力型", "非单能力型"]
+    model_rule: "4.2 写明型号编制方法由制造者确定。名义工况下的除湿量应反映在型号中。"
+    model_rule_locator: { clause: "4.2", page: 6, pdf_page: 16 }
+    locators:
+      - { clause: "4.1.1 到 4.1.4", page: "5 到 6", pdf_page: "15 到 16" }
+      - { clause: "4.1.5 到 4.1.7", page: 6, pdf_page: 16 }
+      - { clause: "A.1.8", page: 31, pdf_page: 41 }
+    status: verified
+  table_1_normal_operating_ambient:
+    table: "表 1 正常工作环境温度条件"
+    unit: "°C"
+    rows:
+      - { type: "A", return_air_min: 18, return_air_max: 35 }
+      - { type: "B", return_air_min: 5, return_air_max: 35 }
+      - { type: "C", return_air: "其它温度，由制造者和用户商定" }
+    locator: { clause: "4.3.1, 表 1", page: 6, pdf_page: 16 }
+    status: verified
+  table_2_test_conditions:
+    table: "表 2 试验条件"
+    unit: "°C"
+    note_reference_values: "附录 A 的 A.3.1.1 把名义工况的参考值写成 27 °C 和 60%。它把高温工况的参考值写成 30 °C 和 80%。表 2 本身只给干球温度和湿球温度。"
+    rows:
+      - { no: 1, condition: "名义工况", en: "Nominal condition", unit_types: ["A", "B"], indoor_db: 27, indoor_wb: 21.2, air_cooled_outdoor_db: 35, air_cooled_outdoor_wb: 24, water_cooled_inlet: 30, water_cooled_outlet: 35 }
+      - { no: 2, condition: "高温工况", en: "High temperature condition", unit_types: ["A", "B"], indoor_db: 30, indoor_wb: 27.1, air_cooled_outdoor_db: 35, air_cooled_outdoor_wb: 24, water_cooled_inlet: 30, water_cooled_outlet: null }
+      - { no: 3, condition: "最大负荷运行", en: "Maximum load operation", unit_types: ["A S", "B S"], indoor_db: 35, indoor_wb: 31.8, air_cooled_outdoor_db: 43, air_cooled_outdoor_wb: 26, water_cooled_inlet: 34, water_cooled_outlet: null }
+      - { no: 3, condition: "最大负荷运行", en: "Maximum load operation", unit_types: ["A G", "B G"], indoor_db: 32, indoor_wb: 23, air_cooled_outdoor_db: 43, air_cooled_outdoor_wb: 26, water_cooled_inlet: 34, water_cooled_outlet: null }
+      - { no: 4, condition: "低温除湿运行", en: "Low-temperature dehumidification operation", unit_types: ["A"], indoor_db: 18.3, indoor_wb: 13.7, air_cooled_outdoor_db: 21, air_cooled_outdoor_wb: null, water_cooled_inlet: 18, water_cooled_outlet: null }
+      - { no: 4, condition: "低温除湿运行", en: "Low-temperature dehumidification operation", unit_types: ["B"], indoor_db: 5, indoor_wb: 2.1, air_cooled_outdoor_db: 21, air_cooled_outdoor_wb: null, water_cooled_inlet: 18, water_cooled_outlet: null }
+      - { no: 5, condition: "凝露和凝结水排除", en: "Condensation and condensate water removal", unit_types: ["A", "B"], indoor_db: 27, indoor_wb: 25, air_cooled_outdoor_db: 27, air_cooled_outdoor_wb: 25, water_cooled_inlet: 27, water_cooled_outlet: null }
+      - { no: 6, condition: "溢流绝缘性能", en: "Overflow insulation performance", unit_types: ["A", "B"], indoor_db: 27, indoor_wb: 25, air_cooled_outdoor_db: 27, air_cooled_outdoor_wb: 25, water_cooled_inlet: 27, water_cooled_outlet: null }
+    table_notes:
+      - "所有试验在除湿机的名义外部静压下进行。"
+      - "整体式除湿机按室内侧条件试验。"
+      - "没有标 S 或 G 的项目对舒适型和工艺型都适用。"
+      - "C 型除湿机的试验条件由制造者和用户商定。"
+      - "脚注 a：只适用于湿球温度影响室外侧换热的设备。"
+      - "脚注 b：水流量与名义工况除湿量试验的水流量一致。"
+    null_meaning: "原文是破折号。破折号表示该项不规定，水流量按名义工况。"
+    nominal_reference_values:
+      t0_C: 27
+      phi0_pct: 60
+      locator: { clause: "A.3.1.1 符号说明", page: 33, pdf_page: 43 }
+    high_temperature_reference_values:
+      t0_C: 30
+      phi0_pct: 80
+      locator: { clause: "A.3.1.1 符号说明", page: 33, pdf_page: 43 }
+    process_dehumidifier_note: "4.3.2 写明表 2 没有覆盖的工艺型除湿机产品，试验条件由制造者和用户商定。"
+    high_temperature_new_in_2024: "前言 j) 写明本版新增了高温工况除湿性能的要求和对应试验方法。"
+    high_temperature_new_locator: { clause: "前言 j)", page: "VI", pdf_page: 8 }
+    locator: { clause: "4.3.2, 表 2", page: 7, pdf_page: 17 }
+    status: verified
+  daily_capacity_note:
+    text: "标准没有“日除湿量工况”这个术语。标准把 30 °C / 80% 的工况叫高温工况。A.3.1.1 规定高温工况的实测除湿量要换算成 L/d 单位。L/d 是除湿量的可选单位（3.4 注 1）。"
+    locators:
+      - { clause: "A.3.1.1 第一段", page: 32, pdf_page: 42 }
+      - { clause: "3.4 注 1", page: 3, pdf_page: 13 }
+    status: verified
+  nominal_performance_requirements:
+    measured_capacity_min_fraction_of_indicated: 0.95
+    measured_power_max_fraction_of_indicated: 1.10
+    measured_ef_min_fraction_of_indicated: 0.95
+    ef_must_also_meet_table_3: true
+    locator: { clause: "5.5 a) 到 c)", page: 9, pdf_page: 19 }
+    status: verified
+  table_3_ef_limits:
+    table: "表 3 单位输入功率除湿量限值"
+    en: "Limit value of dehumidification capacity per consumption power"
+    unit: "kg/(kW·h)"
+    columns: ["风冷升温型", "风冷冷却型或调温型", "水冷冷却型或调温型"]
+    column_en: ["Air-cooled Heating type", "Air-cooled Cooling type/temperature adjusting type", "Water-cooled Cooling type/temperature adjusting type"]
+    capacity_variable: "DC_R"
+    capacity_unit: "kg/h"
+    rows:
+      - { dc_max: 0.25, dc_min: null, values: [1.40, null, null] }
+      - { dc_max: 0.50, dc_min: 0.25, values: [1.45, null, null] }
+      - { dc_max: 1.00, dc_min: 0.50, values: [1.60, null, null] }
+      - { dc_max: 2.00, dc_min: 1.00, values: [1.70, null, null] }
+      - { dc_max: 2.50, dc_min: 2.00, values: [1.90, null, null] }
+      - { dc_max: 5.0, dc_min: 2.50, values: [2.10, 2.00, 2.20] }
+      - { dc_max: 10.0, dc_min: 5.0, values: [2.15, 2.05, 2.25] }
+      - { dc_max: 20.0, dc_min: 10.0, values: [2.20, 2.10, 2.30] }
+      - { dc_max: 30.0, dc_min: 20.0, values: [2.25, 2.15, 2.35] }
+      - { dc_max: 40.0, dc_min: 30.0, values: [2.30, 2.20, 2.40] }
+      - { dc_max: 60.0, dc_min: 40.0, values: [2.35, 2.25, 2.45] }
+      - { dc_max: 80.0, dc_min: 60.0, values: [2.40, 2.30, 2.50] }
+      - { dc_max: null, dc_min: 80.0, values: [2.45, 2.35, 2.60] }
+    interval_convention: "下限是开区间，上限是闭区间。原文写成 0.25 < DC_R ≤ 0.50。第一行是 DC_R ≤ 0.25。最后一行是 DC_R > 80.0。"
+    null_meaning: "原文是破折号。破折号表示该档不设限值。冷却型和水冷型的限值从 2.50 < DC_R 档开始。"
+    locators:
+      - { clause: "表 3", page: 9, pdf_page: 19 }
+      - { clause: "表 3（续）", page: 10, pdf_page: 20 }
+    status: verified
+  high_temperature_performance_requirements:
+    measured_capacity_min_fraction_of_indicated: 0.95
+    measured_power_max_fraction_of_indicated: 1.10
+    locator: { clause: "5.6.1, 5.6.2", page: 10, pdf_page: 20 }
+    status: verified
+  low_temperature_dehumidification_operation_requirement:
+    total_defrosting_time_max_fraction_of_test_time: 0.30
+    applies_to_defrost_fraction: "带有自动除霜功能的除湿机考核总除霜时间。"
+    other_requirements: "出风口不吹出水滴。任何部位不渗水或漏水。温湿度传感器上无水或霜。运转结束时蒸发器迎风面无霜。"
+    locator: { clause: "5.8 a) 到 d)", page: "10 到 11", pdf_page: "20 到 21" }
+    status: verified
+  standby_power:
+    without_communication_protocols_max_W: 3.0
+    applies_to_nominal_capacity_max_kg_per_h: 2.5
+    text: "名义除湿量不大于 2.5 kg/h 的除湿机分三种情形。不带传感器、Wi-Fi、蓝牙等通信协议的，待机功率不大于 3 W，并且不大于标示值。带有这些协议但测试时可以关闭的，关闭这些功能后同样按 3 W 和标示值考核。带有这些协议的，待机功率不大于标示值。"
+    over_2p5_text: "名义除湿量大于 2.5 kg/h 的除湿机，待机功率不大于标示值。"
+    locators:
+      - { clause: "5.16.1", page: "14 到 15", pdf_page: "24 到 25" }
+      - { clause: "5.16.2", page: 15, pdf_page: 25 }
+    status: verified
+  standby_power_test:
+    room_temperature: { nominal_C: 23, tolerance_C: 5 }
+    preconditioning_run_min: 10
+    wait_after_off_min: 30
+    measurement_duration_min: 60
+    data_interval_max_s: 10
+    result: "测量周期内的平均功率是待机功率。单位是 W。保留 1 位小数。也可以用消耗功率除以测量时间得到。"
+    instrument: "表 6 的脚注 a 写明待机功率测量仪器的准确度最低 0.1 W。"
+    locator: { clause: "6.17", page: "22 到 23", pdf_page: "32 到 33" }
+    instrument_locator: { clause: "表 6 脚注 a", page: 17, pdf_page: 27 }
+    status: verified
+  general_test_conditions:
+    rated_voltage_frequency: "除另有规定，试验在制造者规定的额定电压和额定频率下进行。"
+    auxiliary_functions: "净化、杀菌等辅助功能在试验时关闭。制造者声明保留的除外。"
+    airflow: "除另有规定，试验在最大风量下进行。出风栅格调到最大出风位置。"
+    setpoint: "温度和相对湿度按制造者规定设定。性能试验时制造者没有规定的，按样机可设定的最低温度和最低湿度试验。"
+    voltage_deviation_pct: 2.0
+    frequency_deviation_pct: 1.0
+    locator: { clause: "6.1.1 到 6.1.4", page: 16, pdf_page: 26 }
+    status: verified
+  table_6_instruments:
+    table: "表 6 仪器仪表类型和准确度"
+    rows:
+      - { category: "温度", type: "水银玻璃温度计、电阻温度计、热电偶", accuracy: { air_temperature: "±0.1 °C", water_temperature: "±0.1 °C", refrigerant_temperature: "±1.0 °C" } }
+      - { category: "流量", accuracy: "实测流量 ±1.0%" }
+      - { category: "制冷剂压力", accuracy: "实测压力 ±2.0%" }
+      - { category: "相对湿度", type: "电阻式、电容式等", accuracy: "实测相对湿度 ±5%" }
+      - { category: "空气压力", sub: "试验空气压力", accuracy: "静压差 ±2.45 Pa" }
+      - { category: "空气压力", sub: "大气压", accuracy: "实测大气压 ±0.1%" }
+      - { category: "电量", sub: "指示式", accuracy: "0.5 级" }
+      - { category: "电量", sub: "积分式", accuracy: "1.0 级" }
+      - { category: "电量", sub: "待机功率", accuracy: "准确度最低 0.1 W" }
+      - { category: "质量", accuracy: "实测质量 ±1.0%" }
+      - { category: "转速", accuracy: "实测转速 ±1.0%" }
+      - { category: "时间", accuracy: "实测时间 ±0.2%" }
+    locators:
+      - { clause: "表 6", page: 16, pdf_page: 26 }
+      - { clause: "表 6（续）", page: 17, pdf_page: 27 }
+    status: verified
+  table_7_allowable_deviation:
+    table: "表 7 试验条件允许偏差"
+    unit: "°C（温度行）"
+    symmetric: true
+    rows:
+      - { item: "干球温度", non_frost_max: 0.5, non_frost_mean: 0.3, defrost_max: 5.0, defrost_mean: 3.0 }
+      - { item: "湿球温度", non_frost_max: 0.5, non_frost_mean: 0.2, defrost_max: 3.0, defrost_mean: 1.5 }
+      - { item: "水温", non_frost_max: 0.5, non_frost_mean: 0.3, defrost_max: null, defrost_mean: null, unit: "°C" }
+      - { item: "水流量", non_frost_max: 5.0, non_frost_mean: 5.0, defrost_max: 5.0, defrost_mean: 5.0, unit: "%" }
+    footnote: "除霜过程包括整个除霜阶段和除霜结束后前 10 min。"
+    definitions: "平均偏差是实测算术平均值同规定值之差。最大偏差是实测最大值和最小值同规定值之差。"
+    null_meaning: "原文是破折号。破折号表示不规定。"
+    locator: { clause: "6.3.3, 表 7", page: 18, pdf_page: 28 }
+    status: verified
+  installation:
+    split_pipe_length_max_10kg_per_h_m: 5.0
+    split_pipe_length_over_10kg_per_h_m: 7.5
+    text: "分体式除湿机连接管长度如下。名义除湿量小于或等于 10 kg/h 时是 5.0 m。大于 10 kg/h 时是 7.5 m。"
+    air_interchange: "除湿量试验时，换风门和排风门（如有）按制造者规定设定。制造者没有规定时全关。风量和栅格调到除湿量最大的位置。"
+    locators:
+      - { clause: "6.2.2", page: 17, pdf_page: 27 }
+      - { clause: "6.2.3", page: 17, pdf_page: 27 }
+    status: verified
+  test_method_references:
+    nominal: "名义工况除湿性能试验按附录 A，工况按表 2 第 1 项。"
+    high_temperature: "高温工况除湿性能试验按附录 A，工况按表 2 第 2 项。"
+    static_pressure_correction: "出口静压不等于 0 Pa 时，计入除湿消耗功率的风机功率按附录 C 修正。"
+    air_volume_and_pressure: "6.3.2 写明试验期间的风量、外部静压和内部静压差按 GB/T 17758 测量和处理。"
+    low_temperature_test: "6.9 低温除湿运行试验把设定湿度、风速、风门和导风栅格调到蒸发器最容易结霜或结冰的状态。能平稳运行后继续运行 3 h 或 2 个除霜周期，取较长者。试验结束时除霜动作未结束的，连续运行到除霜周期结束。"
+    low_temperature_test_duration: { min_h: 3, defrost_cycles: 2, rule: "取较长者" }
+    low_temperature_test_locator: { clause: "6.9", page: 19, pdf_page: 29 }
+    max_load_test: "6.8 最大负荷运行试验的电压分别是额定电压的 90% 和 110%。平稳运行 1 h 后断电 3 min，再通电运行 1 h。"
+    max_load_test_locator: { clause: "6.8", page: 19, pdf_page: 29 }
+    inspection_items: "表 8 规定名义工况除湿量、高温工况除湿量、名义除湿消耗功率、高温除湿消耗功率和单位输入功率除湿量只做抽样检验和型式检验。它们不做出厂检验。"
+    inspection_items_locator: { clause: "表 8 第 11 到 15 项", page: 26, pdf_page: 36 }
+    nameplate_units:
+      text: "表 9 规定铭牌应标明的参数和单位。"
+      nominal_dehumidification_capacity: "kg/h"
+      nominal_dehumidification_consumption_power: "W"
+      dehumidification_capacity_per_consumption_power: "kg/(kW·h)"
+      noise_sound_pressure_level: "dB(A)"
+      marking_rule: "8.1.1 写明，除名义工况的参数外，其他运行条件下的性能参数也可以标注。标注时要同时写明对应条件。"
+      locators:
+        - { clause: "表 9 第 5 到 8 项", page: "27 到 28", pdf_page: "37 到 38" }
+        - { clause: "8.1.1", page: 27, pdf_page: 37 }
+      status: verified
+    locators:
+      - { clause: "6.6, 6.7", page: 19, pdf_page: 29 }
+      - { clause: "6.3.1, 6.3.2", page: 18, pdf_page: 28 }
+    status: verified
+  annex_A_test_method:
+    lab_distances_m: { unit_to_walls_min: 1.0, air_outlet_to_walls_min: 1.8 }
+    air_speed_at_1m_max_m_per_s: 0.5
+    sampling_distance_from_inlet_cm: 15
+    wet_bulb_psychrometer_air_velocity_m_per_s: 5.0
+    controller: "带温湿度控制器的除湿机在试验时禁用控制器。压缩机和风机连续运行。"
+    settings: "样机处于启动状态。出风口调到最大出风状态。风机最大转速。连续除湿。其它辅助功能关闭。"
+    settings_note: "A.2.2 的注写明其它辅助功能包括净化、杀菌等。"
+    temperature_adjusting_type: "A.1.8 写明调温型除湿机试验时按冷却型除湿机对待。"
+    air_sampler_standard: "A.1.5 写明空气取样器见 GB/T 17758。"
+    wet_bulb_correction: "A.1.6 写明进风口和出风口测温时风速相同。实测湿球温度在风速偏离 5 m/s 时要修正。"
+    sampling_rule: "A.1.4 写明温湿度在进风口 15 cm 处取样。取样点不受被测除湿机排气或其它热源影响。"
+    recorded_every_min: 10
+    recorded_quantities: ["进风干球温度 °C", "进风湿球温度 °C", "功率 kW", "电流 A", "电压 V", "电源频率 Hz"]
+    recorded_at_end: ["试验期间收集的凝结水量", "试验期间的大气压"]
+    min_run_h: 1.0
+    stable_recordings: 7
+    calculation_rules: "除湿机至少运行 1 h。只在稳定工况下记录数据。每 10 min 记录一次，直到连续 7 次记录数据的允许偏差都在表 7 范围内。取记录数据的算术平均值作为计算值。凝结水称重。"
+    locators:
+      - { clause: "A.1.2 到 A.1.7", page: 31, pdf_page: 41 }
+      - { clause: "A.2.2 到 A.2.4", page: 32, pdf_page: 42 }
+      - { clause: "A.3.2", page: 33, pdf_page: 43 }
+    status: verified
+  annex_A_formulas:
+    capacity_correction:
+      formula: "G = (G_1 / T) × [1 + 0.045 × (t_0 − t) + 0.022 × (Φ_0 − Φ)]"
+      formula_id: "A.1"
+      symbols:
+        G: "实测除湿量，单位 kg/h。"
+        G_1: "试验期间收集的凝结水量，单位 kg。"
+        T: "试验记录时长，单位 h。"
+        t_0: "对应工况的干球温度。27 °C 或 30 °C。"
+        Phi_0: "对应工况的相对湿度。60% 或 80%。"
+        t: "除湿机进风平均干球温度，单位 °C。"
+        Phi: "经大气压修正的相对湿度，单位 %。"
+      locator: { clause: "A.3.1.1 式(A.1)", page: "32 到 33", pdf_page: "42 到 43" }
+    rh_pressure_correction:
+      formula: "Φ = Φ_1 × [1 + 1.8603 × 10^-3 × (101.325 − B_1)]"
+      formula_id: "A.2"
+      symbols:
+        Phi_1: "实测相对湿度的平均值，单位 %。"
+        B_1: "试验期间的大气压，单位 kPa。"
+      locator: { clause: "A.3.1.2 式(A.2)", page: 33, pdf_page: 43 }
+    ef:
+      formula: "EF = DC / DP"
+      formula_id: "A.3"
+      note: "有静压的除湿机，DP 是经静压修正后的输入功率。"
+      locator: { clause: "A.3.3 式(A.3)", page: "33 到 34", pdf_page: "43 到 44" }
+    status: verified
+  annex_C_static_pressure_correction:
+    fan_efficiency_default: 0.3
+    formula_equipped: "W_TUBE = Δp_esc × Q_vsc / η"
+    formula_not_equipped: "W'_TUBE = Δp'_esc × Q_vsc / η"
+    rule_equipped: "自带风机的除湿机，从除湿消耗功率中扣除产生外部静压的风机功率。"
+    rule_not_equipped: "不自带风机的除湿机，把克服机内阻力的风机功率加入除湿消耗功率。"
+    locators:
+      - { clause: "C.1, C.2.1 式(C.1), C.2.2 式(C.2)", page: 45, pdf_page: 55 }
+      - { clause: "C.2.3", page: 46, pdf_page: 56 }
+    status: verified
+
+# ───────────────────────────── 美国：10 CFR 430 附录 X1 ─────────────────────────────
+us_appendix_x1:
+  current_version:
+    note: "eCFR 在 2026-12-16 更新到最新。2024-01-22 以后的能效声明必须按本附录做出。"
+    status: verified
+    definitions:
+      energy_factor: "能量因子等于除去的水量除以消耗的能量。单位是 L/kWh。"
+      product_capacity: "产品容量是 24 h 运行收集的品脱数。单位是 pints/day。"
+      locator: { clause: "2" }
+    test_conditions_table_1:
+      table: "Table 1 to Paragraph 4.1.1 - Standard Test Conditions for Dehumidifier Testing"
+      columns: ["干球温度 °F", "抽吸式湿度计湿球温度 °F", "相对湿度传感器相对湿度 %"]
+      rows:
+        - { configuration: "便携式 Portable dehumidifiers", db: 65, db_tol: 2.0, wb: 56.6, wb_tol: 1.0, rh: 60, rh_tol: 2 }
+        - { configuration: "整体式 Whole-home dehumidifiers", db: 73, db_tol: 2.0, wb: 63.6, wb_tol: 1.0, rh: 60, rh_tol: 2 }
+      locator: { clause: "4.1.1, 表 1" }
+      status: verified
+    rh_tables_crosscheck:
+      portable_65F_db_56p6F_wb_rh_pct: 59.74
+      whole_home_73F_db_63p6F_wb_rh_pct: 60.08
+      note: "这两个值是 eCFR 自己的干湿球换算表给出的相对湿度。它们证明 56.6 °F 湿球对应 60% 相对湿度。"
+      locators:
+        - { clause: "Table 2 to Paragraph 4.1.1，干球 65.0 列，湿球 56.6 行" }
+        - { clause: "Table 3 to Paragraph 4.1.1，干球 73.0 列，湿球 63.6 行" }
+      status: verified
+    rating_test_period_h: 2.0
+    rating_test_period_locator: { clause: "4.1.1" }
+    run_in_period_h: 24.0
+    run_in_period_note: "压缩机累计运行至少 24 h 后才做除湿模式试验。"
+    run_in_period_locator: { clause: "3.1.1.5" }
+    recording_interval_max_min: 10
+    recording_interval_locator: { clause: "3.1.4" }
+    external_static_pressure_refrigerant_desiccant_in_wc: { nominal: 0.20, tol: 0.02 }
+    external_static_pressure_note: "这个静压要求只用于制冷剂-转轮除湿机。其它整体式除湿机按 3.1.1.1 维持并测量静压。"
+    external_static_pressure_locator: { clause: "3.1.2.2.3.1" }
+    corrected_rh:
+      portable: "H_c,p = H_t × [1 + 0.0083 × (29.921 − B)]"
+      whole_home: "H_c,wh = H_t × [1 + 0.0072 × (29.921 − B)]"
+      B_unit: "in. Hg"
+      standard_pressure_in_Hg: 29.921
+      locator: { clause: "5.1" }
+    corrected_capacity:
+      portable: "C_r,p = C_t + 0.0352 × C_t × (65 − T_t) + 0.0169 × C_t × (60 − H_C,p)"
+      whole_home: "C_r,wh = C_t + 0.0344 × C_t × (73 − T_t) + 0.017 × C_t × (60 − H_C,wh)"
+      unit: "pints/day"
+      coefficients: { portable_temp: 0.0352, portable_rh: 0.0169, whole_home_temp: 0.0344, whole_home_rh: 0.017 }
+      locator: { clause: "5.2" }
+    annual_low_power_energy:
+      formula: "E_TLP = [(P_IO × S_IO) + (P_OC × S_OC)] × K"
+      S_IO_h: 1840.5
+      S_OC_h: 1840.5
+      K_kWh_per_Wh: 0.001
+      unit: "kWh/yr"
+      locator: { clause: "5.3" }
+    ief:
+      formula: "IEF = [(C_r × (2 × 1.04) / 24) × 0.454] / [E_DM + (E_TLP / 1095) × 2]"
+      unit: "L/kWh"
+      water_density_lb_per_pint: 1.04
+      liters_per_lb: 0.454
+      dehumidification_mode_annual_h: 1095
+      test_duration_h: 2
+      formula_source: "公式在 eCFR 是图片。本次下载图片后读出公式。图片地址在 formula_image_url。"
+      formula_image_url: "https://img.federalregister.gov/ER26JY23.017/ER26JY23.017_original_size.png"
+      rounding_decimals: 2
+      locator: { clause: "5.4" }
+    psychrometric_constants:
+      humidity_ratio_constant: 0.62198
+      in_Hg_to_kPa: 3.386
+      dry_air_gas_constant_kPa_m3_per_kg_per_K: 0.287055
+      m3_per_kg_to_ft3_per_lb: 16.016
+      locator: { clause: "5.5.4, 5.5.5" }
+    refrigerant_desiccant_conditions:
+      individual: { db_F: 73, db_tol_F: 2.0, rh_pct: 60, rh_tol_pct: 5 }
+      average: { db_tol_F: 0.5, rh_tol_pct: 2 }
+      locator: { clause: "4.1.2 a)" }
+  previous_version_2023_07_25:
+    note: "这是 2023-07-26 修订之前的附录 X1。本次用 eCFR 版本接口取回原文。"
+    url: "https://www.ecfr.gov/api/versioner/v1/full/2023-07-25/title-10.xml?part=430&appendix=Appendix%20X1%20to%20Subpart%20B%20of%20Part%20430"
+    source_note: "[80 FR 45826, July 31, 2015]"
+    test_conditions: "便携式 65 °F ± 2.0 °F 干球，56.6 °F ± 1.0 °F 湿球，或 60% ± 2% 相对湿度。整体式 73 °F ± 2.0 °F 干球，63.6 °F ± 1.0 °F 湿球，或 60% ± 2% 相对湿度。"
+    dehumidification_test_h: 6
+    locator: { clause: "4.1.1, 5.4" }
+    status: verified
+  temperature_weighting_55_65_75F:
+    handoff_claim: "交接文件写 10 CFR 430 Appendix X1 的温度权重是 26%、54%、20%，对应 55、65、75 °F。"
+    weights: { "55": 0.26, "65": 0.54, "75": 0.20 }
+    in_10cfr430_appendix_x1: false
+    regulatory_status: "这组权重不是法规试验方法。它不出现在附录 X1 的任何已查版本里。"
+    actual_source:
+      document: "87 FR 35286（2022-06-09），Energy Conservation Program: Test Procedure for Dehumidifiers，建议规则"
+      document_number: "2022-11958"
+      docket: "EERE-2019-BT-TP-0026"
+      type: "Proposed Rule（NOPR）"
+      page: 35296
+      url: "https://www.federalregister.gov/documents/2022/06/09/2022-11958/energy-conservation-program-test-procedure-for-dehumidifiers"
+      raw_text_url: "https://www.federalregister.gov/documents/full_text/text/2022/06/09/2022-11958.txt"
+      accessed: "2026-12-18"
+      quote: "The resulting weighting factors were 26 percent for the 55 [deg]F test condition, 54 percent for the 65 [deg]F test condition, and 20 percent for the 75 [deg]F test condition."
+      context: "权重来自能源部对一台定速机和一台变速机的调研测试。权重按各测试条件 ±5 °F 范围内的运行小时占比得出。试验在 55、65、80 °F 下做。75 °F 是考虑中的未来考核条件。能源部的结论是加权平均能效同单一 65 °F 工况没有显著差异。"
+    investigative_test_results_EF:
+      single_speed: { "65": 2.12, "55": 1.45, "80": 2.75 }
+      variable_speed: { "65": 2.66, "55": 2.29, "80": 3.01 }
+      change_vs_65_pct: { single_speed_55: -25, single_speed_80: 24, variable_speed_55: -14, variable_speed_80: 13 }
+      unit: "EF，L/kWh。它只含除湿模式能耗。"
+      locator: { document: "87 FR 35286", page: 35296, figure: "Figure 2" }
+    final_rule_check:
+      document: "88 FR 48035（2023-07-26），最终规则，2023-08-25 生效"
+      result: "最终规则正文没有 26 percent、54 percent、55 °F、75 °F 这些内容。最终规则保留了单一考核工况。"
+    ecfr_versions_checked: ["2020-03-01", "2020-06-01", "2021-06-01", "2022-06-01", "2023-07-25", "2023-08-25", "2023-08-28", "2024-12-12", "2024-12-13", "2026-12-16"]
+    ecfr_check_result: "以上版本都没有 55 °F、75 °F 或 26/54/20 权重。2023-07-25 及以前的版本是 2015 年原文。"
+    status: verified
+    status_note: "verified 指权重在 87 FR 35286 原文里读到。交接文件把这组权重归到 Appendix X1，这个归属不成立。"
+
+# ───────────────────────────── 美国：ENERGY STAR v6.0 ─────────────────────────────
+energystar_v6_0:
+  version: "6.0"
+  effective_date: "2025-10-01"
+  effective_text: "The ENERGY STAR Version 6.0 Dehumidifier Specification shall take effect on October 1, 2025."
+  effective_locator: { pdf_page: 7, printed: "Eligibility Criteria Page 4 of 4, 5) Effective Date" }
+  ief_definition: "综合能量因子表示容量同除湿模式与待机或关机模式总能耗之比。它按每年各模式的代表小时数加权。"
+  test_method: "容量、机箱体积和 IEF 按 10 CFR 430 Subpart B Appendix X1 测定。"
+  portable_table_1:
+    table: "Table 1: Performance Criteria for ENERGY STAR Certified Portable Dehumidifiers"
+    tier_variable: "产品容量 Product Capacity"
+    tier_unit: "pints/day"
+    ief_unit: "L/kWh"
+    rows:
+      - { capacity_max: 25.00, capacity_min: null, ief_min: 1.70 }
+      - { capacity_max: 50.00, capacity_min: 25.01, ief_min: 2.01 }
+      - { capacity_max: null, capacity_min: 50.01, ief_min: 3.30 }
+    locator: { pdf_page: 5, printed: "Eligibility Criteria Page 2 of 4, 3)A" }
+    status: verified
+  whole_home_table_2:
+    table: "Table 2: Performance Criteria for ENERGY STAR Certified Whole-home Dehumidifiers"
+    tier_variable: "机箱体积 Product Case Volume"
+    tier_unit: "ft3"
+    ief_unit: "L/kWh"
+    rows:
+      - { case_volume_max: 8.0, ief_min: 2.22 }
+      - { case_volume_min_exclusive: 8.0, ief_min: 3.81 }
+    locator: { pdf_page: 5, printed: "Eligibility Criteria Page 2 of 4, 3)A" }
+    status: verified
+  web_page_variant:
+    note: "Key Product Criteria 网页把便携式第二档写成 25.01 to 50，第三档写成 ≥ 50。规范 PDF 写 25.01 to 50.00 和 ≥ 50.01。以规范 PDF 为准。"
+    url: "https://www.energystar.gov/products/appliances/dehumidifiers/key_efficiency_criteria"
+    accessed: "2026-12-18"
+  other_requirements:
+    dual_configuration: "既可便携又可整体的除湿机必须在两种配置下都达标。"
+    humidistat: "认证机型必须带可调恒湿器，或必须配远程恒湿器才能运行。"
+    variable_speed: "高效变速除湿机的认证性能需要能源部按 10 CFR 430.27 批准的试验程序豁免。"
+    locator: { pdf_page: "5 到 7", printed: "Eligibility Criteria Page 2 of 4 到 Page 4 of 4" }
+  iaec:
+    formula: "IAEC = E_TLP + E_DM × (1095 / 2)"
+    unit: "kWh/yr"
+    formula_id: "Equation 1"
+    locator: { pdf_page: 6, printed: "Eligibility Criteria Page 3 of 4" }
+  spec_change_history:
+    "2025-10-01": "规范变更。V6.0 生效。"
+    "2019-10-31": "规范变更。"
+    "2016-10-25": "规范变更。"
+    "2012-10-01": "规范变更。"
+    source: "https://www.energystar.gov/products/dehumidifiers/partners"
+    accessed: "2026-12-18"
+  status: verified
+
+# ───────────────────────────── 交叉核对（计算值） ─────────────────────────────
+computed_crosscheck:
+  tool: "PsychroLib 2.5.0，SI 单位制"
+  pressure_Pa: 101325.0
+  generated: "2026-12-18"
+  note: "下面的数值是计算值。它们把标准给出的干湿球温度换算成相对湿度。它们不是原文数值。"
+  status: computed
+  gb19411_nominal_27C_db_21p2C_wb: { rh_pct: 59.965, humidity_ratio_kg_per_kg: 0.013413, enthalpy_kJ_per_kg: 61.383 }
+  gb19411_high_temp_30C_db_27p1C_wb: { rh_pct: 80.059, humidity_ratio_kg_per_kg: 0.021590, enthalpy_kJ_per_kg: 85.381 }
+  gb19411_27C_60pct_rh: { wet_bulb_C: 21.2056, humidity_ratio_kg_per_kg: 0.013421, enthalpy_kJ_per_kg: 61.403 }
+  gb19411_30C_80pct_rh: { wet_bulb_C: 27.0914, humidity_ratio_kg_per_kg: 0.021573, enthalpy_kJ_per_kg: 85.339 }
+  us_portable_65F_db_56p6F_wb: { rh_pct: 59.719, humidity_ratio_kg_per_kg: 0.007824, enthalpy_kJ_per_kg: 38.279 }
+  us_whole_home_73F_db_63p6F_wb: { rh_pct: 60.062, humidity_ratio_kg_per_kg: 0.010393, enthalpy_kJ_per_kg: 49.349 }
+  us_65F_60pct_rh: { wet_bulb_F: 56.663 }
+  us_73F_60pct_rh: { wet_bulb_F: 63.584 }
+  fahrenheit_to_celsius: { "65": 18.3333, "56.6": 13.6667, "73": 22.7778, "63.6": 17.5556, "55": 12.7778, "75": 23.8889 }
+  gb21455_ratio_quotients:
+    cooling_29_over_35_cop_ratio: 1.1783
+    heating_low_temp_max_vs_frost_cop_ratio: 1.0566
+    heating_super_low_max_vs_low_max_cop_ratio: 0.8369
+    heating_super_low_vs_high_cop_ratio: 0.7805
+    note: "这些是 GB 21455-2019 表 A.3 和表 A.4 中容量比值除以功率比值的结果。"
+  agreement: "PsychroLib 的相对湿度同 eCFR 换算表相差 0.02 个百分点以内。GB/T 19411-2024 的干湿球温度同 60% 和 80% 相对湿度一致，偏差在 0.06 个百分点以内。"
+
+open_issues:
+  - id: gbt7725_missing_pages
+    text: "GB/T 7725-2022 只有预览。名义试验工况表、部分负荷试验点和 APF 权重都没有拿到。缺的页是印刷页 33 到 35、66 到 96、97 到 120。（已定，2026-12-19：全文不可得，不再等待完整版。）"
+    impact: "W4 改用 GB 21455-2019 的表 A.1、A.3、A.4、B.1、B.2、C.1。"
+  - id: gb21455_references_gbt7725_2004
+    text: "GB 21455-2019 引用的试验标准是 GB/T 7725-2004。本地没有 GB/T 7725-2004。A.2.1 的原文是 GB/T 7725—2004 的 6.1 除增加表 A.1、表 A.2 外均适用。"
+    impact: "表 A.1 的 8 个试验工况在本地。GB/T 7725-2004 第 6.1 条的其它工况未获取。A.2.2、A.2.3.1、A.2.3.2 到 A.2.3.5 和 A.2.4 引用的 GB/T 7725-2004 条款也都未获取。"
+  - id: gbt7725_version_mismatch
+    text: "GB 21455-2019 引用 GB/T 7725-2004。本地只有 GB/T 7725-2022 的 13 页预览。两个版本的条款号不同。例如中间制冷量的定义，2004 版由 GB 21455-2019 的 A.1.1 转述，2022 版在 3.1.4。"
+    impact: "W4 引用工况时写明版本。GB 21455-2019 的工况不能标成 GB/T 7725-2022 的工况。"
+  - id: gbt19411_references_gbt17758
+    text: "GB/T 19411-2024 引用 GB/T 17758 处理空气取样器和风量、静压的测量。本地没有 GB/T 17758。"
+    impact: "风量和静压的具体测量方法未获取。除湿量试验本身不依赖它。"
+  - id: weight_attribution
+    text: "交接文件把 26%/54%/20% 权重归到 Appendix X1。实际来源是 2022 年建议规则 87 FR 35286。它不在法规里。"
+    impact: "不要用这组权重写 Appendix X1 的断言。"
+  - id: daily_capacity_term
+    text: "交接文件写“日除湿量工况”。GB/T 19411-2024 的术语是高温工况。L/d 是高温工况除湿量的单位。"
+  - id: translation_caveat
+    text: "GB/T 19411-2024 和 GB/T 7725-2022 的本地文件是英译本，不是官方中文原件。两份前言都写明以中文原件为准。"
+    impact: "条款号和数值按译本记录。正式引用前建议对照中文原件。"
+  - id: pdf_repo_status
+    text: "三个 PDF 未入 git。是否入库由用户决定。（已定，2026-12-19：暂不入库。三个文件留在 benchmarks/ 原位，保持未跟踪。执行者不移动、不提交。）"
+  - id: gbt19411_noise_pages_unread
+    text: "GB/T 19411-2024 的 PDF 第 46 到 54 页没有读。它们是附录 B 的噪声测点和测量方法。"
+    impact: "本文件没有噪声条目。除湿量和能耗条目不受影响。"
+
+review_changes:
+  date: "2026-12-18"
+  note: "第二个执行者的修正清单。每条写明位置、改前、改后和依据。"
+  corrected:
+    - { where: "gb21455_2019.load_lines.interpolation.locator", before: "A.3.2.4.2 式(A.36), A.3.2.5.2.2 b) 式(A.42)", after: "A.3.2.4.2 a) 式(A.36); A.3.2.4.2 b) 式(A.42)", basis: "式(A.42) 在印刷页 21 的定频型小节。A.3.2.5.2.2 b) 的对应式是 A.56。" }
+    - { where: "gb21455_2019.cooling_part_load_points_table_A3.table", before: "表 A.3 各工况条件的性能参数（额定制冷与低温制冷）", after: "表 A.3 各工况条件的性能参数", basis: "原标题不带括号。括号里的说明移到 scope 字段。" }
+    - { where: "gb21455_2019.cooling_part_load_points_table_A3.applies_to_types", before: "额定、中间、25% 三档都对定频型和变频型适用", after: "额定转速对两种类型适用。中间和 25% 转速只对变频型适用。", basis: "表 A.3 的定频型列只有额定转速一行标可选试验。" }
+    - { where: "gb21455_2019.heating_part_load_points_table_A4.low_temp_derived_from_super_low_temp", before: "字段名和注释把额定、中间、25% 三行的计算值说成同超低温制热推导有关", after: "改名为 low_temp_rated_speed_rows。计算值是脚注 f 在 −7 °C 与 7 °C 之间的插值，再除以 1.12 或 1.06。", basis: "表 A.4 续表和脚注 f。" }
+    - { where: "gb21455_2019.cooling_part_load_points_table_A3.usage", before: "制造者不做起低温制冷试验时", after: "制造者不做低温制冷试验时", basis: "修正笔误。" }
+    - { where: "gb21455_2019.capacity_definitions.intermediate_heating_ratio_of_rated", before: "没有写基数", after: "基数是额定高温制热量", basis: "A.1.3 注 1。" }
+    - { where: "gbt7725_2022.not_obtained.other_missing_pages.pages", before: "13 到 23、24 到 27", after: "13 到 27", basis: "两段连续。" }
+    - { where: "gbt7725_2022.obtained.apf_definition.text", before: "同同期间内", after: "与同一期间内", basis: "译文原句是 during the same period。" }
+    - { where: "gbt19411_2024.normative_references_note 的引用文件数", before: 24, after: 29, basis: "印刷页 1 到 3 逐条清点。三页分别是 9、17、3 个。" }
+    - { where: "gbt19411_2024.general_test_conditions.setpoint", before: "最低温和最低湿试验", after: "最低温度和最低湿度试验", basis: "修正笔误。" }
+    - { where: "gbt19411_2024.types.by_return_air_temperature 的 C 型", before: "由制造者和用户商定", after: "定制型（customized）", basis: "4.1.1 的原文是 customized。由制造者和用户商定是表 1 的措辞。" }
+    - { where: "open_issues 里 gb21455_references_gbt7725_2004 的 impact", before: "低温制冷和低湿制冷之外的条件以 GB/T 7725-2004 第 6.1 条为准", after: "表 A.1 的 8 个工况在本地。GB/T 7725-2004 第 6.1 条的其它工况未获取。", basis: "A.2.1 的原文是 GB/T 7725—2004 的 6.1 除增加表 A.1、表 A.2 外均适用。" }
+    - { where: "terms.EF", before: "只写美国的 energy factor", after: "补上 GB/T 19411-2024 的 3.6。那里 EF 表示单位输入功率除湿量。", basis: "两份标准的 EF 符号含义不同。" }
+    - { where: "terms.CSTL 和 terms.HSTL", before: "标准只给出缩写", after: "名字出现在 A.3.1 和 A.3.2 的标题里。没有单列定义条款。", basis: "A.3.1 和 A.3.2 的标题。" }
+    - { where: "documents.gbt19411_2024 的已读页和未读页清单", before: "第 22 到 25 页和第 30 到 40 页没有读", after: "这两段已补读。只剩第 46 到 54 页没有读。", basis: "本次逐页读图。" }
+  added:
+    - "GB 21455-2019：英文名、ICS、CCS、目次页码、第 7 章过渡期规则。"
+    - "GB 21455-2019：5.1.2 的 COP 名称。6.2.1 的 COP_Z 试验条件和式(1)。"
+    - "GB 21455-2019：6.1.3 待机功率试验细节。6.1.2 和 6.2.2 电辅热检测的室内条件和稳定时间。6.1.1 的标注值规则。"
+    - "GB 21455-2019：A.2.2 电源电压和频率允差。A.2.3 和 A.2.4 各试验引用的 GB/T 7725-2004 条款。"
+    - "GB 21455-2019：A.2.4.6 超低温制热试验时长。最小能力试验时长。压缩机转速设定规则。"
+    - "GB 21455-2019：表 A.3 的逐行符号、必测项和可选项。表 A.4 的 12 行逐行记录和脚注 a 到 f。"
+    - "GB 21455-2019：式(A.3)、(A.4)、(A.6)、(A.10)、(A.22)、(A.33)、(A.37)、(A.40)、(A.43)、(A.44) 和电辅热功率 P_Rh 的规则。"
+    - "GB 21455-2019：表 C.1 全部 5 行。稳态试验的 35 min 数据采集期。取样间隔。"
+    - "GB/T 7725-2022：5.2.4.4 最小制热量允差。各允差对应的条款号和适用机种。3.1.24、3.1.25、3.1.28 到 3.1.33 的定义。5.2.8 和 5.2.12 的要求。6.2.4 到 6.2.6 的试验要求。适用范围的不适用产品。目次的其余附录页码。"
+    - "GB/T 19411-2024：ICS、CCS、目次页码、空白页清单、29 个引用文件清单。"
+    - "GB/T 19411-2024：5.8 d) 自动除霜机型的总除霜时间不超过 30%。5.16 待机功率限值。6.17 待机功率试验。6.9 低温除湿试验时长。6.8 最大负荷试验。表 9 铭牌单位。表 8 检验项。4.2 型号规则。A.1.8 调温型的处理。"
+    - "term_sources：术语定义在原文里的条款号。"
+  unchanged_after_check:
+    - "GB 21455-2019 表 1、表 2、表 3 的全部指标值。表 A.1、表 A.2、表 A.3、表 A.4 的全部数值。表 B.1、表 B.2 的小时数和合计。"
+    - "GB/T 19411-2024 表 1、表 2、表 3、表 6、表 7 的全部数值。式(A.1)、(A.2)、(A.3)。附录 C 的风机效率 0.3。"
+    - "GB/T 7725-2022 的全部已获取条目。预览页的页码序列。"
+    - "computed_crosscheck 的全部数值。本次用 PsychroLib 重算。结果一致。"
+    - "美国侧条目同本地保存的 eCFR 快照和 ENERGY STAR 规范文本一致。本次没有重新抓取网页。"

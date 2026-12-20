@@ -17,13 +17,18 @@ The sanctioned instrumentations are:
   * ``vfed.design.engine.HVACDevice.step`` wrapped to capture Q_HVAC_W per
     substep (the timeseries only carries electrical energy, and BESTEST
     compares thermal loads).
-  * ``vfed.physics.envelope.Envelope.step_mass`` wrapped (rc3 mode only) to
-    add the ASHRAE 140-2020 radiant internal-gain share (120 W) to the
-    surface-node source term ``Q_source_w``.  vfed routes
+  * ASHRAE 140-2020 internal gains, 200 W = 80 W convective + 120 W radiant,
+    injected harness-side in EVERY wall mode (since 2026-12-18; before that
+    date the single-node and 2R2C modes received 80 W only).  vfed routes
     ``equipment_power_w`` to the electrical ledger only (it never enters the
-    room heat balance), so the 140 gains are injected harness-side: 80 W
-    convective via the LED channel (air node, ``led.power_w=80``) + 120 W
-    radiant via the surface node.  Both restored after the run.
+    room heat balance).  The 80 W convective share always enters the air node
+    through the LED channel (``led.power_w=80``, photoperiod 24 h).  The 120 W
+    radiant share enters the innermost non-air node of the wall topology:
+    the surface node in 2R3C (``Envelope.step_mass`` wrapper on
+    ``Q_source_w``), the inner surface control volume in the 1-D FD wall
+    (same wrapper), the mass node in 2R2C (same wrapper), and the air node in
+    the single-node envelope (``LEDDevice.step`` wrapper), which has no other
+    node.  All wrappers are restored after the run.
 
 Weather: Denver Intl AP 725650 TMY3 EPW (energyplus.net, free distribution,
 same source data as the LBNL ``USA_CO_Denver.Intl.AP.725650_TMY3.mos``).
@@ -37,7 +42,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -109,6 +114,13 @@ GEOMETRY_NOTE = (
     "altitude-corrected mass flow 0.0149 kg/s -> ach=0.346 at rho_air=1.2."
 )
 
+# ASHRAE 140-2020 internal gains: 200 W, split into a convective share that
+# enters the zone air and a radiant share that the interior surfaces absorb.
+# The harness injects both shares in every wall mode (see run_case).
+EQUIP_CONV_W = 80.0
+EQUIP_RAD_W = 120.0
+EQUIP_TOTAL_W = EQUIP_CONV_W + EQUIP_RAD_W
+
 # Denver Intl AP station metadata (EPW LOCATION header).
 LAT, LON, TZ_HOURS, ELEV_M = 39.83, -104.65, -7.0, 1650.0
 
@@ -125,6 +137,10 @@ LAT, LON, TZ_HOURS, ELEV_M = 39.83, -104.65, -7.0, 1650.0
 # 600: C_z=600 Wh/K, U_wall_A=75, eta=0.72.  900: C_z=4200 Wh/K, eta=0.75
 # (calibrated on 900FF min/max: 4400 put maxT 42.8 just under the 43.3 band
 # floor at eta 0.72; 4200 x 0.75 centres all three), same UA.
+# 2026-12-18: this set was calibrated when the single-node mode received the
+# 80 W convective share only.  The harness now injects the full 200 W into
+# every wall mode (120 W radiant added to the air node).  The set is NOT
+# re-calibrated; the current results are in README.md.
 INITIAL = {"600": dict(cz=600.0, ua=75.0, eta=0.72),
            "600FF": dict(cz=600.0, ua=75.0, eta=0.72),
            "900": dict(cz=4200.0, ua=75.0, eta=0.75),
@@ -171,6 +187,11 @@ INITIAL_RC_DERIVED = {
 #   * U_wall_A = direct channel (roof 15.26 + window 36.84); timestep 60 s
 #     (600 s controller granularity diverges the latent conservation
 #     re-step on a light air node -- see INITIAL_RC_DERIVED note).
+# 2026-12-18: this set was calibrated when the 2R2C mode received the 80 W
+# convective share only.  The harness now injects the full 200 W into every
+# wall mode (120 W radiant added to the mass node through Q_source_w).  The
+# set is NOT re-calibrated; the current results are in README.md.  (The
+# "4-5x bands" figure above was read against the pre-unit-correction bands.)
 INITIAL_RC = {
     "600": dict(cz=150.0, ua=52.1, eta=0.80, cmass=535.0, g_im=400.0, g_em=35.8),
     "600FF": dict(cz=150.0, ua=52.1, eta=0.80, cmass=535.0, g_im=400.0, g_em=35.8),
@@ -210,6 +231,13 @@ INITIAL_RC = {
 #     instead of exporting through the wall at night.  A wall continuum
 #     (CTF / 3R4C with radiant decoupling) is required to reach the
 #     controlled-case bands.
+# 2026-12-18 NOTE: the controlled-case verdicts above were read against the
+# PRE-unit-correction annual-load bands (MWh values mislabelled GJ, x3.6 too
+# small -- see the REF note).  Against the corrected bands the ADOPTED set
+# gives for 600: heat 14.503 / cool 21.803 GJ (inside both the reference
+# range and the acceptance limits), peak heating 3.017 kW (0.003 kW below
+# the 3.020 floor), peak cooling 5.672 kW (inside); 900 is OUT on all four
+# metrics (8.846 / 11.927 GJ, 2.861 / 4.054 kW).  See README.md.
 # C_surface anchors (layerC_solar_split_design.md section 4): 600 = floor
 # 48 m2 x 25 mm oak = 260 Wh/K; 900 = concrete slab ~2000 Wh/K.  g_sa =
 # inner film; g_sm inner half-layer; C_mass/g_em per construction.
@@ -285,6 +313,13 @@ WALL_LAYERS_900 = [
 #     the missing night-sky longwave export on the heavy wall.
 #   * nodes 10 (900 family) vs 18: coarser concrete discretisation buries the
 #     interior-surface solar deeper (slower return), trimming cooling ~1%.
+# 2026-12-18 NOTE: "PASS" above is against the REFERENCE RANGES.  Standard
+# 140 also sets acceptance limits for the annual loads.  The 900 annual
+# cooling acceptance limit (8.460..9.360 GJ) is narrower than its reference
+# range (8.161..9.770 GJ); the adopted set gives 9.753 GJ, inside the
+# reference range and outside the acceptance limit.  Case 600 is inside both
+# columns.  The set was calibrated with the full 200 W gains and is
+# unchanged; see README.md for the re-measured two-column table.
 # ---------------------------------------------------------------------------
 INITIAL_FD = {
     "600": dict(cz=150.0, ua=52.1, eta=0.77, cmass=260.0, gsm=246.0, fs=1.0,
@@ -474,10 +509,14 @@ def case_dict(
     abs_sol: float = 0.6,
     h_c: float = 3.0,
     mod_band_c: float = 1.0,
+    timestep_s: Optional[float] = None,
 ) -> dict:
     """BESTEST project dict.  Thermostat trick: photoperiod 24 h (always
     'light') makes T_light=27 the year-round cooling setpoint and T_dark=20
     the heating setpoint -- exactly the BESTEST 20/27 window controller.
+
+    ``timestep_s`` overrides the physics timestep (default: 60 s with a wall
+    network, else 600 s); it must divide 3600 s.
 
     ``rc=True`` activates the 2R2C wall thermal-mass network: ``u_wall_a``
     is then the DIRECT channel (roof+window) and the wall path runs through
@@ -565,22 +604,28 @@ def case_dict(
         # ppfd_target*area/efficacy and put a 1300 W internal gain in the room.
         # power_w = 80 W: the CONVECTIVE share of the 140-2020 internal gains,
         # injected into the air node via Q_LED (photoperiod 24 h = always on).
-        # The radiant 120 W share is injected at the rc3 surface node by the
-        # step_mass wrapper in run_case (vfed equipment_power_w is electrical
-        # ledger only and never reaches the room heat balance).
+        # The radiant 120 W share is injected by the wrappers in run_case on
+        # the node that the wall topology provides (vfed equipment_power_w is
+        # electrical ledger only and never reaches the room heat balance).
         "led": {
             "auto_deduce": False,
-            "power_w": 80.0,
+            "power_w": EQUIP_CONV_W,
             "photoperiod_hours": 24.0,
             "light_start_hour": 0,
         },
         "transpiration": {"method": "daily", "daily_water_L": 0.0},
         "setpoints": {"T_light": 27.0, "T_dark": 20.0, "RH": 50.0},
-        "equipment_power_w": 200.0,  # 140-2020: 80 W convective + 120 W radiant
+        # electrical ledger entry for the 200 W 140-2020 internal gains
+        "equipment_power_w": EQUIP_TOTAL_W,
         "pv_area_m2": 0.0,
         "battery_kwh": 0.0,
         "site": {"lat": LAT, "lon": LON, "tz_hours": TZ_HOURS, "year": 1990},
-        "space": {"timestep_s": 60 if (rc or rc3 or fd) else 600},
+        "space": {
+            "timestep_s": (
+                float(timestep_s) if timestep_s is not None
+                else (60.0 if (rc or rc3 or fd) else 600.0)
+            ),
+        },
     }
 
 
@@ -602,7 +647,7 @@ class CaseResult:
     u_wall_a: float
     eta_solar: float
     runtime_note: str = ""
-    extra: Dict[str, float] = field(default_factory=dict)
+    extra: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def annual_heating_gj(self) -> float:
@@ -639,11 +684,17 @@ def run_case(
     h_c: Optional[float] = None,
     equip_rad_w: Optional[float] = None,
     mod_band: Optional[float] = None,
+    timestep_s: Optional[float] = None,
     hourly_out: Optional[Dict[str, np.ndarray]] = None,
     summary_out: Optional[Dict] = None,
     wet: bool = False,
+    project_out: Optional[Dict[str, Any]] = None,
 ) -> CaseResult:
     """Run one BESTEST case on the dual-year weather and return year-2 KPIs.
+
+    ``project_out`` (a dict) receives the built ``DesignProject`` under the
+    key ``"project"``; ``dc_deposit_to_air_impedance`` reads the wall network
+    from it.
 
     ``wet=True`` (Case 600p, the in-house plant-factory variant) enables the
     wet path on the Case 600 skeleton: constant transpiration 7.08 L/day
@@ -657,12 +708,18 @@ def run_case(
         build time.  Production default (60) is untouched outside this run.
       * ``HVACDevice.step`` wrapped to integrate Q_HVAC_W (thermal, sign:
         >0 heating, <0 cooling) per substep into hourly Wh buckets.
-      * ``Envelope.step_mass`` wrapped (rc3/fd modes, ``equip_rad_w`` > 0) to
-        add the radiant internal-gain share to the surface-node source term.
-        ASHRAE 140-2020 internal gains are 200 W = 80 W convective (routed
-        through the LED channel to the air node in ``case_dict``) + 120 W
-        radiant (this wrapper; vfed's ``equipment_power_w`` is an electrical
-        ledger entry and never enters the room heat balance).
+      * The 140-2020 radiant internal-gain share (``equip_rad_w``, default
+        ``EQUIP_RAD_W`` = 120 W in EVERY wall mode; 0 disables).  The total
+        140 gains are 200 W = 80 W convective (config: ``led.power_w`` through
+        the LED channel to the air node) + 120 W radiant (harness wrapper).
+        vfed's ``equipment_power_w`` is an electrical ledger entry and never
+        enters the room heat balance.  Deposit node of the radiant share by
+        wall topology:
+          - 1-D FD wall and 2R3C: ``Envelope.step_mass`` wrapper adds it to
+            the surface-node source term ``Q_source_w``;
+          - 2R2C: the same wrapper; ``Q_source_w`` lands on the mass node;
+          - single-node envelope: ``LEDDevice.step`` wrapper adds it to the
+            LED heat ``Q_LED`` (the air node is the only node).
 
     ``rc=True`` runs the 2R2C wall mass-network mode; ``rc3=True`` the 2R3C
     network + solar-split mode (params default to INITIAL_RC3, ``fs`` is the
@@ -670,14 +727,21 @@ def run_case(
     mode (params default to INITIAL_FD: 140 layer stacks, nodes=18, films
     h_ext=25 / h_c=3, abs_sol=0.6).  C_z / eta_solar / the network parameters
     can be probed individually, ``u_wall_a`` overrides the direct channel.
+    ``timestep_s`` overrides the physics timestep (default 60 s with a wall
+    network, else 600 s).
     """
     import vfed.design.engine as eng
+    import vfed.devices.led as led_mod
     import vfed.physics.ode as ode_mod
     import vfed.physics.envelope as env_mod
     from vfed.design.project import DesignProject
 
     if equip_rad_w is None:
-        equip_rad_w = 120.0 if (rc3 or fd) else 0.0
+        equip_rad_w = EQUIP_RAD_W
+    if equip_rad_w < 0.0:
+        raise ValueError(f"equip_rad_w must be >= 0 (got {equip_rad_w})")
+    rad_to_wall = equip_rad_w > 0.0 and (rc or rc3 or fd)
+    rad_to_air = equip_rad_w > 0.0 and not (rc or rc3 or fd)
 
     # Case 600p shares the 600 skeleton parameters (INITIAL tables only
     # key the base case names).
@@ -718,6 +782,7 @@ def run_case(
         abs_sol=init.get("abs_sol", 0.6) if abs_sol is None else abs_sol,
         h_c=init.get("h_c", 3.0) if h_c is None else h_c,
         mod_band_c=1.0 if mod_band is None else mod_band,
+        timestep_s=timestep_s,
     )
     if wet:
         # Case 600p wet path (E+ case600p.idf parity): latent source 7.08
@@ -736,7 +801,18 @@ def run_case(
         d["transpiration"] = {"method": "daily", "daily_water_L": 7.08}
         d["setpoints"]["RH"] = 60.0
     project = DesignProject.from_dict(d)
+    if project_out is not None:
+        project_out["project"] = project
     dt = project.space.timestep_s
+    if abs(3600.0 / dt - round(3600.0 / dt)) > 1e-9:
+        raise ValueError(f"timestep_s={dt} does not divide 3600 s")
+    if rad_to_air and d["led"]["photoperiod_hours"] != 24.0:
+        # The 140 gains are continuous; the single-node route can only carry
+        # the radiant share through an always-lit LED channel.
+        raise ValueError(
+            "single-node radiant-gain route requires led photoperiod 24 h "
+            f"(got {d['led']['photoperiod_hours']})"
+        )
 
     n = len(weather_year)
     sub = int(round(3600.0 / dt))  # timesteps per hour (6 @ 600 s, 60 @ 60 s)
@@ -747,6 +823,7 @@ def run_case(
     orig_step = eng.HVACDevice.step
     orig_tmax = ode_mod._DEFAULT_T_MAX
     orig_step_mass = env_mod.Envelope.step_mass
+    orig_led_step = led_mod.LEDDevice.step
     rad_holder = {"w": float(equip_rad_w)}
 
     def patched_step(self, T_z, RH_z, T_ext, dt=60.0, **kw):
@@ -762,26 +839,39 @@ def run_case(
         return out
 
     def patched_step_mass(self, T_ext, T_z, dt, Q_source_w=0.0, I_ext_wm2=0.0):
-        # Radiant internal-gain share onto the surface node (rc3/fd
-        # topology: Q_source_w enters the surface balance).  The I_ext_wm2
-        # kwarg (fd sol-air drive) MUST be forwarded unchanged.
+        # Radiant internal-gain share onto the wall node that receives
+        # Q_source_w (surface node in rc3/fd, mass node in rc).  The
+        # I_ext_wm2 kwarg (fd sol-air drive) MUST be forwarded unchanged.
         return orig_step_mass(
             self, T_ext, T_z, dt,
             Q_source_w=Q_source_w + rad_holder["w"],
             I_ext_wm2=I_ext_wm2,
         )
 
+    def patched_led_step(self, hour, dim=None):
+        # Single-node envelope: the air node is the only node, so the
+        # radiant share rides the always-lit LED heat channel (heat only;
+        # the electrical draw P_led is unchanged).
+        q, p = orig_led_step(self, hour, dim)
+        if p > 0.0:
+            q += rad_holder["w"]
+        return q, p
+
     eng.HVACDevice.step = patched_step
-    if rad_holder["w"] > 0.0:
+    if rad_to_wall:
         env_mod.Envelope.step_mass = patched_step_mass
+    if rad_to_air:
+        led_mod.LEDDevice.step = patched_led_step
     ode_mod._DEFAULT_T_MAX = float(t_max)
     try:
         engine = eng.DesignEngine()
         result = engine.run(project, weather=dual_year(weather_year))
     finally:
         eng.HVACDevice.step = orig_step
-        if rad_holder["w"] > 0.0:
+        if rad_to_wall:
             env_mod.Envelope.step_mass = orig_step_mass
+        if rad_to_air:
+            led_mod.LEDDevice.step = orig_led_step
         ode_mod._DEFAULT_T_MAX = orig_tmax
 
     t_z = np.asarray(result.timeseries["T_z"], dtype=float)
@@ -802,11 +892,17 @@ def run_case(
         hourly_out["deh_kwh"] = e_deh[n:] / 1000.0
 
     clip = int(result.summary.get("moisture_clamp_stats", {}).get("temp_clip_events", 0))
-    extra: Dict[str, float] = {
+    wall_mode = "fd" if fd else ("rc3" if rc3 else ("rc" if rc else "single"))
+    extra: Dict[str, Any] = {
         # duty-cycle evidence: hours with any heating / cooling in year 2
         "heating_hours": float((h2 > 0.0).sum()),
         "cooling_hours": float((c2 > 0.0).sum()),
         "timestep_s": float(dt),
+        "wall_mode": wall_mode,
+        # 140-2020 internal gains actually injected (convective via config,
+        # radiant via the harness wrapper of this run)
+        "equip_conv_w": float(d["led"]["power_w"]),
+        "equip_rad_w": float(rad_holder["w"]),
     }
     if rc:
         extra.update(
@@ -827,8 +923,6 @@ def run_case(
             fs=float(d["envelope"]["solar_mass_fraction"]),
             t_m_final_c=float(result.summary.get("wall_rc", {}).get("T_m_final_c", float("nan"))),
             t_s_final_c=float(result.summary.get("wall_rc", {}).get("T_s_final_c", float("nan"))),
-            equip_conv_w=80.0,
-            equip_rad_w=float(rad_holder["w"]),
         )
     if fd:
         _wfd = result.summary.get("wall_fd", {})
@@ -843,8 +937,6 @@ def run_case(
             abs_sol=float(d["envelope"]["wall_solar_abs"]),
             t_wall_in_final_c=float(_wfd.get("T_wall_in_final_c", float("nan"))),
             t_wall_out_final_c=float(_wfd.get("T_wall_out_final_c", float("nan"))),
-            equip_conv_w=80.0,
-            equip_rad_w=float(rad_holder["w"]),
         )
     if summary_out is not None:
         summary_out.update(result.summary)
@@ -881,7 +973,14 @@ METRIC_LABEL = {
 
 
 def verdict(value: float, band: Tuple[float, float]) -> str:
+    """Verdict of ``value`` against ONE band: ``PASS`` inside the closed
+    interval ``band[0] .. band[1]``, ``OUT`` otherwise."""
     return "PASS" if band[0] <= value <= band[1] else "OUT"
+
+
+# Column value for metrics that carry no Standard 140 acceptance limit
+# (free-float temperatures, peak powers).
+NO_ACCEPTANCE = "—"
 
 
 def case_metrics(res: CaseResult) -> Dict[str, float]:
@@ -902,3 +1001,138 @@ def acceptance_metric(res: CaseResult, key: str) -> Optional[Tuple[float, float]
         return None
     pair = REF[res.case].get(f"accept_{key.split('_')[1]}_gj")
     return pair
+
+
+def metric_verdicts(res: CaseResult) -> Dict[str, Tuple[str, str]]:
+    """Two verdict columns per metric of ``res``.
+
+    Returns ``key -> (reference-range verdict, acceptance-limit verdict)``.
+    Column 1 compares the value with the inter-tool reference range
+    (``REF``); column 2 with the Standard 140 acceptance limit
+    (``accept_*``).  Column 2 is ``NO_ACCEPTANCE`` when the Standard defines
+    no acceptance limit for the metric.
+    """
+    out: Dict[str, Tuple[str, str]] = {}
+    for key, val in case_metrics(res).items():
+        acc = acceptance_metric(res, key)
+        out[key] = (
+            verdict(val, REF[res.case][key]),
+            NO_ACCEPTANCE if acc is None else verdict(val, acc),
+        )
+    return out
+
+
+def pass_counts(res: CaseResult) -> Dict[str, int]:
+    """Pass counts of ``res`` for the two verdict columns.
+
+    ``n`` = number of metrics; ``ref_pass`` = inside the reference range;
+    ``acc_n`` = metrics that carry a Standard 140 acceptance limit (2 for the
+    controlled cases: annual heating and annual cooling; 0 for free float);
+    ``acc_pass`` = inside the acceptance limit.
+    """
+    pairs = list(metric_verdicts(res).values())
+    acc = [second for _, second in pairs if second != NO_ACCEPTANCE]
+    return {
+        "n": len(pairs),
+        "ref_pass": sum(first == "PASS" for first, _ in pairs),
+        "acc_n": len(acc),
+        "acc_pass": sum(second == "PASS" for second in acc),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Radiant-gain injection check
+# ---------------------------------------------------------------------------
+# Free-float cases: no thermostat acts on the air node, so the temperatures
+# are a linear function of the heat sources and the check below is exact.
+GAIN_CHECK_CASES = ("600FF", "900FF")
+
+
+def dc_deposit_to_air_impedance(project) -> float:
+    """DC transfer impedance (K/W) from the radiant-gain deposit node to the
+    zone air node of the wall network that the engine builds for ``project``.
+
+    Nodal analysis of the conductances at DC (every capacitance is open).
+    Node 0 is the zone air.  It loses heat through the direct channel
+    ``U_wall_A`` and through infiltration.  The deposit node is the node that
+    receives ``Q_source_w`` (see ``run_case``).  A unit heat source at the
+    deposit node raises every node temperature by the solved value; the air
+    value is the impedance.  Capacitances do not enter, so the result does
+    not depend on the timestep.
+    """
+    import vfed.design.engine as eng
+
+    env = eng._build_devices(project)[0]
+    g_inf = env.ach * env.V_room * env.rho_air / 3600.0 * env.cp_air
+
+    def _link(g: np.ndarray, i: int, j: int, cond: float) -> None:
+        g[i, i] += cond
+        g[j, j] += cond
+        g[i, j] -= cond
+        g[j, i] -= cond
+
+    if env.fd_enabled:
+        fd = env._fd
+        n = fd.n
+        # 0 = air, 1 .. n = wall cells (1 = exterior), n + 1 = internal mass
+        g = np.zeros((n + 2, n + 2))
+        g[0, 0] += env.U_wall_A + g_inf
+        g[1, 1] += fd.G_ext
+        for i in range(n - 1):
+            _link(g, i + 1, i + 2, fd.G_cond[i])
+        _link(g, 0, n, fd.g_c)
+        _link(g, n, n + 1, fd.g_sm)
+        src = n
+    elif env.rc3_enabled:
+        rc = env._rc
+        g = np.zeros((3, 3))  # 0 = air, 1 = surface, 2 = mass
+        g[0, 0] += env.U_wall_A + g_inf
+        g[2, 2] += rc.g_em
+        _link(g, 0, 1, rc.g_sa)
+        _link(g, 1, 2, rc.g_sm)
+        src = 1
+    elif env.rc_enabled:
+        rc = env._rc
+        g = np.zeros((2, 2))  # 0 = air, 1 = mass
+        g[0, 0] += env.U_wall_A + g_inf
+        g[1, 1] += rc.g_em
+        _link(g, 0, 1, rc.g_im)
+        src = 1
+    else:
+        return 1.0 / (env.U_wall_A + g_inf)
+    rhs = np.zeros(g.shape[0])
+    rhs[src] = 1.0
+    return float(np.linalg.solve(g, rhs)[0])
+
+
+def radiant_gain_check(weather_year: pd.DataFrame, **mode) -> List[Dict[str, Any]]:
+    """Measured against predicted rise of the annual-mean air temperature
+    that the radiant internal-gain share produces in a free-float case.
+
+    Two runs per case: radiant share on (default ``EQUIP_RAD_W``) and off
+    (``equip_rad_w=0``).  The measured rise is ``mean_t(on) - mean_t(off)``.
+    The predicted rise is ``EQUIP_RAD_W`` times
+    ``dc_deposit_to_air_impedance``.  A rise of zero means that the share was
+    not injected.  A rise of double the prediction means that it was injected
+    twice.  ``mode`` carries the wall-mode flags of ``run_case``.
+    """
+    rows: List[Dict[str, Any]] = []
+    for case in GAIN_CHECK_CASES:
+        holder: Dict[str, Any] = {}
+        on = run_case(case, weather_year, project_out=holder, **mode)
+        off = run_case(case, weather_year, equip_rad_w=0.0, **mode)
+        z = dc_deposit_to_air_impedance(holder["project"])
+        rise = on.mean_t - off.mean_t
+        pred = EQUIP_RAD_W * z
+        rows.append({
+            "case": case,
+            "wall_mode": on.extra["wall_mode"],
+            "equip_rad_w": EQUIP_RAD_W,
+            "t_on_c": on.mean_t,
+            "t_off_c": off.mean_t,
+            "rise_k": rise,
+            "z_k_per_w": z,
+            "pred_rise_k": pred,
+            "residual_k": rise - pred,
+        })
+    return rows

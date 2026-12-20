@@ -1,0 +1,632 @@
+# EnergyPlus 对象参考值锚点（工作包 W0③）
+# 任务说明见 .scratchpad/2026-12-18_validation-phase1-handoff.md 的 W0③ 小节。
+file: energyplus_objects.yaml
+work_package: W0③
+purpose: >-
+  本文件保存 EnergyPlus 文档里的参考值和出处。W4、W5、W6b 用这些参考值写断言。
+  条目分两组。scope 为 handoff_list 的条目对应交接文件 W0③ 列出的值。
+  scope 为 supplementary 的条目是复核时在同一批页面读到的相关公式和默认值。
+source_tool:
+  name: EnergyPlus
+  developer: U.S. Department of Energy
+  doc_version: "27.1.0"
+  doc_version_evidence: >-
+    readthedocs 的 latest 文档首页在抓取日显示 EnergyPlus Version 27.1.0 Documentation。
+    同一页面显示日期 2026-12-17 和构建号 a0a67bf64b。
+  version_url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/index.html
+  pinned_url_check: >-
+    把文档地址里的 latest 换成 v27.1.0 后，抓取日返回 HTTP 404。
+    本文件因此只记录 latest 地址。latest 地址的内容会随新版本变化。
+quote_convention: >-
+  引文取自抓取到的网页正文。温度单位的排版符号已转写为 °C。
+  公式符号里的 ω 转写为 w。下标写成下划线形式。其余文字保持原文。
+locator_convention: >-
+  文档是网页，没有页码。locator 依次给出章节标题、对象名和字段名。公式给出编号。
+status_values:
+  verified: 抓取日的文档正文里有这条数值或表述的原文。
+  unverified: 没有读到原文。数值只来自交接文件。
+terms:
+  DX: 直接膨胀制冷。DX 是 direct expansion 的缩写。
+  SHR: 显热比。SHR 是显热制冷量与总制冷量之比。
+  ADP: 机器露点。ADP 是 apparatus dew point 的缩写。
+  BF: 旁通因子。BF 是 bypass factor 的缩写。
+  NTU: 传热单元数。NTU 是 number of transfer units 的缩写。
+  EIR: 能量输入比。EIR 等于 COP 的倒数。
+  PLR: 部分负荷率。PLR 是 part load ratio 的缩写。
+  PLF: 部分负荷系数。PLF 是 part load fraction 的缩写。
+  RTF: 运行时间份额。RTF 是 runtime fraction 的缩写。
+  EF: 能量因子。EF 是 energy factor 的缩写，单位是 L/kWh。
+  gross: 不含送风机影响。文档用 gross 表示容量或 COP 不计入送风机的热量和电耗。
+pages:
+  io_coils:
+    title: Input Output Reference, Group – Heating and Cooling Coils
+    url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html
+  io_zone_air_units:
+    title: Input Output Reference, Group – Zone Forced Air Units
+    url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-zone-forced-air-units.html
+  io_hvac_templates:
+    title: Input Output Reference, Group – HVAC Templates
+    url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-hvac-templates.html
+  io_zone_controls:
+    title: Input Output Reference, Group - Zone Controls - Thermostats and Humidistats
+    url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-zone-controls-thermostats.html
+    note: 这页不在交接文件给出的页面清单里。ZoneControl:Humidistat 的字段定义只在这页。
+  engref_coils:
+    title: Engineering Reference, Coils
+    url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+  engref_zone_equipment:
+    title: Engineering Reference, Zone Equipment and Zone Forced Air Units
+    url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/zone-equipment-and-zone-forced-air-units.html
+    note: 这页不在交接文件给出的页面清单里。ZoneHVAC:Dehumidifier:DX 的模型公式在这页。
+handoff_coverage:
+  - handoff_item: "Coil:Cooling:DX:SingleSpeed 额定进风 26.7/19.4 °C"
+    entries: [dx_single_speed_rated_entering_air]
+    status: verified
+  - handoff_item: "冷凝 35 °C"
+    entries: [dx_single_speed_rated_condenser_air]
+    status: verified
+  - handoff_item: "输入量是额定制冷量与额定显热比"
+    entries: [dx_single_speed_rated_inputs]
+    status: verified
+    deviation: 文档的额定输入有四项。交接文件只列了两项。
+  - handoff_item: "旁通因子法 BF_rated=(h_out−h_ADP)/(h_in−h_ADP)"
+    entries: [dx_single_speed_bypass_factor_rated]
+    status: verified
+  - handoff_item: "BF=exp(−NTU)"
+    entries: [dx_single_speed_bypass_factor_ntu]
+    status: verified
+  - handoff_item: "ZoneHVAC:Dehumidifier:DX 额定 26.7 °C/60 %"
+    entries: [dehumidifier_dx_rated_conditions]
+    status: verified
+  - handoff_item: "除湿机三条曲线（除湿量双二次、能量因子双二次、部分负荷系数）"
+    entries: [dehumidifier_dx_curves]
+    status: verified
+  - handoff_item: "除湿机示例 PLF=0.95+0.05·PLR"
+    entries: [dehumidifier_dx_plf_example]
+    status: verified
+  - handoff_item: "ZoneControl:Humidistat"
+    entries: [zone_control_humidistat]
+    status: verified
+  - handoff_item: "变速盘管每档四条曲线（CAP-FT、CAP-FF、EIR-FT、EIR-FF）"
+    entries: [variable_speed_coil_curves_per_speed]
+    status: verified
+  - handoff_item: "模板假设低速档 COP=1.5×额定"
+    entries: [hvac_template_two_speed_low_speed_cop]
+    status: verified
+    deviation: 原文的适用范围比交接文件的表述窄。这条假设只对两速 DX 盘管成立。
+entries:
+  dx_single_speed_rated_entering_air:
+    scope: handoff_list
+    description: 单速 DX 制冷盘管的额定进风状态。
+    object: Coil:Cooling:DX:SingleSpeed
+    values:
+      indoor_dry_bulb_C: 26.7
+      indoor_wet_bulb_C: 19.4
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html#coilcoolingdxsinglespeed
+        locator: "Coil:Cooling:DX:SingleSpeed > Field: Gross Rated Total Cooling Capacity"
+        quote: "air entering the cooling coil at 26.7 °C drybulb/19.4 °C wetbulb"
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Model Description"
+        quote: "The rated conditions are considered to be air entering the cooling coil at 26.7 °C drybulb/19.4 °C wetbulb and air entering the outdoor condenser coil at 35 °C drybulb/23.9 °C wetbulb."
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+        locator: "Coils > Variable Speed DX Cooling Coil > Overview"
+        quote: "The rated conditions for obtaining the capacities, COPs and SHR are indoor dry-bulb temperature at 26.67 °C (80 °F), wet bulb temperature at 19.44 °C (67 °F), and the source side entering air temperature at 35 °C (95 °F)."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      单速盘管小节给出 26.7 和 19.4。变速盘管小节给出 26.67 和 19.44。
+      两条温度修正曲线在 19.44 °C 室内湿球和 35 °C 室外干球处归一化为 1。
+      values 采用单速小节的数值。
+    status: verified
+  dx_single_speed_rated_condenser_air:
+    scope: handoff_list
+    description: 单速 DX 制冷盘管的额定冷凝器进风状态。
+    object: Coil:Cooling:DX:SingleSpeed
+    values:
+      outdoor_dry_bulb_C: 35.0
+      outdoor_wet_bulb_C: 23.9
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html#coilcoolingdxsinglespeed
+        locator: "Coil:Cooling:DX:SingleSpeed > Field: Gross Rated Total Cooling Capacity"
+        quote: "air entering the outdoor condenser coil at 35 °C drybulb/23.9 °C wetbulb"
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Model Description"
+        quote: "air entering the outdoor condenser coil at 35 °C drybulb/23.9 °C wetbulb"
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      风冷冷凝器的室外干球温度是 35 °C。蒸发式冷却冷凝器的曲线自变量是湿球温度。
+      容量修正曲线和 EIR 修正曲线在 35 °C 室外干球处归一化为 1。
+    status: verified
+  dx_single_speed_rated_inputs:
+    scope: handoff_list
+    description: 单速 DX 制冷盘管在额定工况下定义性能的输入量。
+    object: Coil:Cooling:DX:SingleSpeed
+    values:
+      rated_inputs:
+        - Gross Rated Total Cooling Capacity
+        - Gross Rated Sensible Heat Ratio
+        - Gross Rated Cooling COP
+        - Rated Air Flow Rate
+      other_inputs:
+        - Availability Schedule Name
+        - five performance curves
+      curves:
+        - Total Cooling Capacity Function of Temperature Curve Name
+        - Total Cooling Capacity Function of Flow Fraction Curve Name
+        - Energy Input Ratio Function of Temperature Curve Name
+        - Energy Input Ratio Function of Flow Fraction Curve Name
+        - Part Load Fraction Correlation Curve Name
+      rated_air_flow_per_capacity_m3_s_per_W: {min: 0.00004027, max: 0.00006041}
+      rated_air_flow_per_capacity_ip: "300 to 450 cfm/ton"
+      doas_air_flow_per_capacity_m3_s_per_W: {min: 0.00001677, max: 0.00003355}
+      gross_rated_cop_default: 3.0
+      supply_fan_heat_included: false
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html#coilcoolingdxsinglespeed
+        locator: "Coil:Cooling:DX:SingleSpeed > 对象说明段和 Field: Gross Rated Total Cooling Capacity"
+        quote: "This DX cooling coil input requires an availability schedule, the gross rated total cooling capacity, the gross rated SHR, the gross rated COP, and the rated air volume flow rate."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html#coilcoolingdxsinglespeed
+        locator: "Coil:Cooling:DX:SingleSpeed > Field: Gross Rated Cooling COP"
+        quote: "If this input field is left blank, the default value is 3.0."
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Model Description"
+        quote: "The user must input the total cooling capacity, sensible heat ratio (SHR), coefficient of performance (COP) and the volumetric air flow rate across the cooling coil at rated conditions."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      四个额定输入都不计入送风机的影响。容量、SHR 和 COP 都用 gross 值。
+      额定风量按单位额定制冷量给出范围。下限是 0.00004027 (m3/s)/W。上限是 0.00006041 (m3/s)/W。
+    handoff_deviation: >-
+      交接文件写的是“输入量是额定制冷量与额定显热比”。文档的额定输入有四项。
+      另外两项是额定 COP 和额定风量。对象还需要可用时刻表和五条曲线。
+    status: verified
+  dx_single_speed_bypass_factor_rated:
+    scope: handoff_list
+    description: 单速 DX 盘管额定旁通因子的定义式。
+    object: Coil:Cooling:DX:SingleSpeed
+    values:
+      formula: "BF_rated = (h_out,rated - h_ADP) / (h_in,rated - h_ADP)"
+      slope_formula: "SlopeRated = ((w_in - w_out) / (T_db,in - T_db,out))_rated"
+      enthalpy_unit: J/kg
+    sources:
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html#eq:CoilhADP
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Model Description"
+        equation: "15.142 (SlopeRated), 15.143 (BF_rated)"
+        quote: "Once this point, the apparatus dewpoint, is found on the saturation curve the coil bypass factor at rated conditions is calculated as follows"
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      显热与潜热的拆分用额定 SHR 和 ADP/BF 法。模型先由额定总容量和额定 SHR 求出斜率 SlopeRated。
+      然后沿饱和曲线搜索一点。该点与进风点连线的斜率等于 SlopeRated。该点就是 ADP。
+      h_ADP 是机器露点处饱和空气的焓。h_out,rated 是额定出风焓。h_in,rated 是额定进风焓。
+    status: verified
+  dx_single_speed_bypass_factor_ntu:
+    scope: handoff_list
+    description: 旁通因子与传质单元数的关系式。
+    object: Coil:Cooling:DX:SingleSpeed
+    values:
+      formula: "BF = exp(-NTU) = exp(-((UA/cp)/m_dot)) = exp(-A_o/m_dot)"
+    sources:
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html#eq:CoilBypassFactor
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Model Description"
+        equation: "15.144"
+        quote: "For a given coil geometry, the bypass factor is only a function of air mass flow rate."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      文档把 BF 类比成换热器的非效能，也就是 1 减效能。模型用 BF_rated 和额定风量算出 A_o。
+      有了 A_o 就能算非额定风量下的 BF。
+    status: verified
+  dx_single_speed_operating_shr:
+    scope: supplementary
+    description: 单速 DX 盘管在运行工况下的 SHR 计算式。W6b 用它对比 VFED 的 DynamicSHR。
+    object: Coil:Cooling:DX:SingleSpeed
+    values:
+      h_adp_formula: "h_ADP = h_in - (Q_total / m_dot) / (1 - BF)"
+      shr_formula: "SHR = min((h_Tin,wADP - h_ADP) / (h_in - h_ADP), 1)"
+      h_Tin_wADP_definition: 进风干球温度和机器露点含湿量下空气的焓，单位 J/kg
+      dry_coil_rule: "w_in < w_ADP 时盘管是干的。模型改用 w_dry 重算，SHR 等于 1.0"
+      shr_modifier_curves_optional: true
+    sources:
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html#eq:CoilhADP
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Model Description"
+        equation: "15.145 (h_ADP), 15.146 (SHR)"
+        quote: "The coil bypass factor is used to calculate the operating sensible heat ratio (SHR) of the cooling coil"
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Dry Coil Conditions"
+        quote: "If the model determines that the cooling coil is dry (w_in < w_ADP), then Equations [15.136] and [15.137] are invalid since they are functions of entering wet-bulb temperature."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html#coilcoolingdxsinglespeed
+        locator: "Coil:Cooling:DX:SingleSpeed > 对象说明段"
+        quote: "These two input fields are optional and used only when a user intends to override SHR calculated using the apparatus dew point (ADP) and bypass factor (BF) method."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      这里的 SHR 是运行工况下的值。它随进风状态和风量变化。额定 SHR 只用来求 BF_rated。
+      对象另有两个可选的 SHR 修正曲线。用户给出这两条曲线时会覆盖 ADP/BF 法的结果。
+    status: verified
+  dx_single_speed_plf:
+    scope: supplementary
+    description: 单速 DX 制冷盘管的部分负荷系数示例和约束。W5 用它对齐启停罚的形式。
+    object: Coil:Cooling:DX:SingleSpeed
+    values:
+      typical_formula: "PLF = 0.85 + 0.15 * PLR"
+      no_degradation_formula: "PLF = 1.0 + 0.0 * PLR"
+      rules: "PLF >= 0.7 and PLF >= PLR"
+      plr_definition: 实际显热冷负荷除以稳态显热制冷量
+      rtf_formula: "RTF = PLR / PLF"
+      power_formula: "Power = Q_total * EIR * RTF"
+    sources:
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html#eq:PartLoadFrac
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Model Description"
+        equation: "15.132 到 15.135 (PLF), 15.137 (Power), 15.139 (RTF)"
+        quote: "A typical part load fraction correlation for a conventional, single-speed DX cooling coil (e.g., residential or small commercial unit) would be"
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html#coilcoolingdxsinglespeed
+        locator: "Coil:Cooling:DX:SingleSpeed > Field: Part Load Fraction Correlation Curve Name"
+        quote: "If PLF < 0.7 a warning message is issued, the program resets the PLF value to 0.7, and the simulation proceeds."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      PLF 在 PLR 等于 1 时归一化为 1。PLF 小于 PLR 时运行时间份额限制为 1.0。
+      这条示例属于空调盘管。除湿机的示例系数不同，见 dehumidifier_dx_plf_example。
+    status: verified
+  dx_single_speed_condenser_heat:
+    scope: supplementary
+    description: 单速 DX 盘管的冷凝排热。
+    object: Coil:Cooling:DX:SingleSpeed
+    values:
+      formula: "Q_cond = Q_total * (1 + EIR)"
+      unit: W
+    sources:
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+        locator: "Coils > Single-Speed Electric DX Air Cooling Coil > Model Description"
+        equation: "15.140"
+        quote: "Q_cond is the total amount of heat rejected by the condenser (W)."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      这里 Q_total 是运行工况下的总制冷量。EIR 是运行工况下的能量输入比。
+    status: verified
+  dehumidifier_dx_rated_conditions:
+    scope: handoff_list
+    description: 区域式 DX 除湿机的额定工况和额定输入。
+    object: ZoneHVAC:Dehumidifier:DX
+    values:
+      rated_dry_bulb_C: 26.7
+      rated_dry_bulb_F: 80
+      rated_relative_humidity_pct: 60
+      rated_water_removal_unit: L/day
+      rated_energy_factor_unit: L/kWh
+      rated_air_flow_unit: m3/s
+      minimum_operating_dry_bulb_default_C: 10
+      maximum_operating_dry_bulb_default_C: 35
+      off_cycle_parasitic_load_default_W: 0.0
+      example:
+        rated_water_removal_L_per_day: 50.16
+        rated_energy_factor_L_per_kWh: 3.412
+        rated_air_flow_m3_s: 0.12036
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-zone-forced-air-units.html#zonehvacdehumidifierdx
+        locator: "ZoneHVAC:Dehumidifier:DX > 对象说明段和 Field: Rated Water Removal"
+        quote: "This numeric input is the full load water removal rate, in liters per day, at rated conditions (air entering the dehumidifier at 26.7 °C [80 °F] dry-bulb and 60% relative humidity, and air flow rate as defined by field “Rated Air Flow Rate” below)."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-zone-forced-air-units.html#zonehvacdehumidifierdx
+        locator: "ZoneHVAC:Dehumidifier:DX > Field: Rated Energy Factor"
+        quote: "This numeric input is the energy factor (liters of water removed per kWh of electricity consumed) at rated conditions"
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/zone-equipment-and-zone-forced-air-units.html#zone-air-dx-dehumidifier
+        locator: "Zone Air DX Dehumidifier > Model Description"
+        quote: "The user must input water removal, energy factor and air flow rate at rated conditions (26.7 °C, 60% RH)."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      三个额定输入都是必填项，并且必须大于零。除湿机所在区域必须有 ZoneControl:Humidistat 对象。
+      示例值取自文档的 IDF 示例。文档给示例值标注了 106 pints/day、7.21 pints/kWh 和 255 cfm。
+    status: verified
+  dehumidifier_dx_curves:
+    scope: handoff_list
+    description: 区域式 DX 除湿机的三条性能曲线。
+    object: ZoneHVAC:Dehumidifier:DX
+    values:
+      number_of_curves: 3
+      water_removal_curve:
+        field: Water Removal Curve Name
+        form: biquadratic
+        independent_variables: [进风干球温度 (°C), 进风相对湿度 (%, 0–100)]
+        equation: "19.274"
+        multiplies: Rated Water Removal
+        normalized_to_1_at_rating_point: true
+      energy_factor_curve:
+        field: Energy Factor Curve Name
+        form: biquadratic
+        independent_variables: [进风干球温度 (°C), 进风相对湿度 (%, 0–100)]
+        equation: "19.275"
+        multiplies: Rated Energy Factor
+        normalized_to_1_at_rating_point: true
+      part_load_fraction_curve:
+        field: Part Load Fraction Correlation Curve Name
+        form: quadratic or cubic
+        independent_variable: PLR
+        equation: "19.276, 19.277"
+        plr_definition: 待满足的除湿负荷除以除湿机当前工况下的除水量速率
+        plr_equation: "19.278"
+      negative_curve_output_rule: 模型发警告并把输出值重置为 0.0
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-zone-forced-air-units.html#zonehvacdehumidifierdx
+        locator: "ZoneHVAC:Dehumidifier:DX > Field: Water Removal Curve Name, Field: Energy Factor Curve Name, Field: Part Load Fraction Correlation Curve Name"
+        quote: "This alpha field defines the name of a biquadratic performance curve (ref: Performance Curves) that parameterizes the variation of water removal as a function of the dry-bulb temperature (°C) and relative humidity (%) of the air entering the dehumidifier."
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/zone-equipment-and-zone-forced-air-units.html#zone-air-dx-dehumidifier
+        locator: "Zone Air DX Dehumidifier > Model Description"
+        equation: "19.274 (WaterRemovalModFac), 19.275 (EFModFac), 19.276 和 19.277 (PLF), 19.278 (PLR)"
+        quote: "If the output of this curve is negative, then a warning message is issued and it is reset to 0.0."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      双二次曲线的形式是 a + b*T + c*T^2 + d*RH + e*RH^2 + f*T*RH。自变量用 °C 和百分数。
+      除湿量曲线的输出乘以额定制水量。能量因子曲线的输出乘以额定能量因子。
+    status: verified
+  dehumidifier_dx_plf_example:
+    scope: handoff_list
+    description: 区域式 DX 除湿机的部分负荷系数示例和约束。
+    object: ZoneHVAC:Dehumidifier:DX
+    values:
+      typical_formula: "PLF = 0.95 + 0.05 * PLR"
+      no_degradation_formula: "PLF = 1.0 + 0.0 * PLR"
+      rules: "0.7 <= PLF <= 1.0 and PLF >= PLR"
+      plr_range: "0.0 <= PLR <= 1.0"
+      rtf_formula: "RTF = PLR / PLF"
+      reset_rule: PLF 小于 0.7 时模型发警告并把 PLF 重置为 0.7
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-zone-forced-air-units.html#zonehvacdehumidifierdx
+        locator: "ZoneHVAC:Dehumidifier:DX > Field: Part Load Fraction Correlation Curve Name"
+        quote: "Mechanical dehumidifier typically have long runtimes with minimal compressor cycling. So, a typical part load fraction correlation might be"
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/zone-equipment-and-zone-forced-air-units.html#zone-air-dx-dehumidifier
+        locator: "Zone Air DX Dehumidifier > Model Description"
+        equation: "19.279 和 19.280 (约束), 19.281 (示例), 19.282 (无退化), 19.284 (PLR), 19.287 (RTF)"
+        quote: "If PLF < 0.7 a warning message is issued, the program resets the PLF value to 0.7, and the simulation proceeds."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      文档把这条示例作为典型值。它不是默认值。曲线必须由用户给出。
+      PLF 低于 PLR 时运行时间份额设为 1.0。
+    status: verified
+  dehumidifier_dx_heat_to_zone:
+    scope: supplementary
+    description: 区域式 DX 除湿机的电功率和排入区域的热量。W2 和 W6c 用它核对口径。
+    object: ZoneHVAC:Dehumidifier:DX
+    values:
+      steady_power_formula: "P_dehumid,ss = (V_dot_water,rated * WaterRemovalModFac * 1000) / (EF_rated * EFModFac * 24)"
+      average_power_formula: "P_dehumid,avg = P_dehumid,ss * RTF + P_off_cycle * (1 - RTF)"
+      rtf_formula: "RTF = PLR / PLF"
+      average_water_removal_formula: "m_dot_water,avg = m_dot_water,ss * PLR"
+      sensible_heat_formula: "Q_dot_sensible,avg = m_dot_water,avg * h_fg + P_dehumid,avg"
+      steady_water_removal_formula: "m_dot_water,ss = rho_water * V_dot_water,rated * WaterRemovalModFac / (24 * 3600 * 1000)"
+      outlet_temperature_formula: "T_out = T_in + (P_dehumid,ss + m_dot_water,ss * h_fg) / (rho_air * V_dot_air,rated * Cp)"
+      outlet_humidity_formula: "w_out = w_in - m_dot_water,avg / m_dot_air,avg"
+      h_fg_unit: J/kg
+      heat_balance_timing: 排热在下一个 HVAC 时间步进入区域空气热平衡
+    sources:
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/zone-equipment-and-zone-forced-air-units.html#zone-air-dx-dehumidifier
+        locator: "Zone Air DX Dehumidifier > Model Description"
+        equation: "19.283 (m_dot_water,ss), 19.285 (P_dehumid,ss), 19.286 (P_dehumid,avg), 19.287 (RTF), 19.288 (m_dot_water,avg), 19.289 (Q_dot_sensible,avg), 19.292 (T_out), 19.293 (w_out)"
+        quote: "The Zone Dehumidifier Sensible Heating Rate (output variable) is calculated as follows"
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/zone-equipment-and-zone-forced-air-units.html#zone-air-dx-dehumidifier
+        locator: "Zone Air DX Dehumidifier > Model Description"
+        quote: "However, this sensible heating is carried over to the zone air heat balance for the next HVAC time step"
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      稳态功率按额定制水量、额定能量因子和两条修正曲线算出。式中的 1000 把 kW 换成 W。式中的 24 把天换成小时。
+      平均功率按运行时间份额加权。停机时段只计停机寄生电功率。
+      文档把 h_fg 写成 the enthalpy of vaporization of air。这里按水在空气中的汽化潜热理解。
+    handoff_deviation: >-
+      交接文件 W2(c) 断言除湿机排入室内的热量等于压缩机功率加风机功率。
+      E+ 的排热定义有两项。第一项是电功率。第二项是平均除水量乘以 h_fg。
+      两者相差平均除水量乘以 h_fg 这一项。W6c 对标前要先统一两边的口径。
+    status: verified
+  zone_control_humidistat:
+    scope: handoff_list
+    description: 区域湿度控制对象的字段定义。
+    object: ZoneControl:Humidistat
+    values:
+      fields:
+        - Name
+        - Zone Name
+        - Humidifying Setpoint Schedule Name
+        - Dehumidifying Setpoint Schedule Name
+        - Control Variable
+      setpoint_unit: 相对湿度百分数 (0–100) 或露点温度
+      single_setpoint_rule: 只填 Humidifying Setpoint Schedule Name。Dehumidifying Setpoint Schedule Name 留空。
+      dual_setpoint_rule: 两个设定值时刻表都填。两个设定值之间是死区。
+      one_per_zone: true
+      example_humidifying_setpoint_pct: 30.0
+      example_dehumidifying_setpoint_pct: 55.0
+      example_control_variable: RelativeHumidity
+      moisture_load_output: "Zone Predicted Moisture Load Moisture Transfer Rate [kgWater/s]"
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-zone-controls-thermostats.html#zonecontrolhumidistat
+        locator: "ZoneControl:Humidistat > 对象说明段和 Inputs 各字段"
+        quote: "Only one humidistat control statement can be specified for each zone."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-zone-forced-air-units.html#zonehvacdehumidifierdx
+        locator: "ZoneHVAC:Dehumidifier:DX > 对象说明段"
+        quote: "A ZoneControl:Humidistat object must also be specified for the zone to which the dehumidifier is connected"
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      交接文件对这条没有给出具体数值。本条只记录对象的字段定义。
+      Control Variable 字段区分相对湿度和露点温度两种设定值。露点选项的键名没有在正文中读到。
+    status: verified
+  variable_speed_coil_curves_per_speed:
+    scope: handoff_list
+    description: 变速和多速 DX 制冷盘管每一档转速的曲线组。
+    objects:
+      - Coil:Cooling:DX:VariableSpeed
+      - Coil:Cooling:DX:MultiSpeed
+    values:
+      curves_per_speed:
+        - Total Cooling Capacity Function of Temperature Curve Name (CAP-FT), bi-quadratic
+        - Total Cooling Capacity Function of Air Flow Fraction Curve Name (CAP-FF), quadratic or cubic
+        - Energy Input Ratio Function of Temperature Curve Name (EIR-FT), bi-quadratic
+        - Energy Input Ratio Function of Air Flow Fraction Curve Name (EIR-FF), quadratic or cubic
+      part_load_fraction_curve_scope: Coil:Cooling:DX:VariableSpeed 的 PLF 曲线是盘管级字段。它只用于最低档的启停运行。
+      multispeed_plf_curve_per_speed: Coil:Cooling:DX:MultiSpeed 每一档另有一条 PLF 曲线。
+      variable_speed_speed_levels: "1 到 10"
+      multispeed_speed_levels: "2 到 4"
+      normalized_to_1_at_rating_point: true
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html#coilcoolingdxvariablespeed
+        locator: "Coil:Cooling:DX:VariableSpeed > Field Group: Rated specification, performance curves"
+        quote: "The performance for each cooling speed must be specified as shown below. They should be directly given from the Reference Unit catalog data."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html#coilcoolingdxvariablespeed
+        locator: "Coil:Cooling:DX:VariableSpeed > Field: Part Load Fraction Correlation Curve Name"
+        quote: "The product of the rated EIR and EIR modifier curves is divided by the output of this curve to give the effective EIR for a given simulation timestep for Speed 1."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-heating-and-cooling-coils.html
+        locator: "Coil:Cooling:DX:MultiSpeed > Field: Number of Speeds"
+        quote: "The performance curves consist of a total capacity modifier curve as a function of temperature, total capacity modifier curve as a function of flow fraction, energy input ratio modifier curve as a function of temperature, energy input ratio modifier curve as a function of flow fraction, and part load fraction correlation as a function of part load ratio."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      每档的四个曲线字段名以 Speed <x> 开头。CAP 是 capacity 的缩写。EIR 是能量输入比。
+      各档曲线在该档的额定容量和额定风量处归一化为 1。
+      每档另有两个蒸发风机功率字段。这两个字段只用于计算 SEER、EER 等标准指标。它们不参与模拟。
+    status: verified
+  variable_speed_coil_shr_method:
+    scope: supplementary
+    description: 变速 DX 制冷盘管的额定点、SHR 求法和部分负荷处理。W4 和 W6b 用它。
+    object: Coil:Cooling:DX:VariableSpeed
+    values:
+      rated_indoor_dry_bulb_C: 26.67
+      rated_indoor_wet_bulb_C: 19.44
+      rated_source_side_entering_air_C: 35.0
+      bf_depends_on_compressor_speed: true
+      lowest_speed_rule: 最低档的除湿计算与单速盘管完全相同。
+      between_speeds_rule: 最低档和最高档之间没有部分负荷损失。
+      power_interpolation_formula: "Power_SpeedRatio = (1 - SR) * Q_total,x-1 * EIR_x-1 + SR * Q_total,x * EIR_x"
+      effective_area_interpolation_formula: "A_o,SpeedRatio = (1 - SR) * A_o,x-1 + SR * A_o,x"
+      sensible_capacity_formula: "Q_sensible,SpeedRatio = Q_total,SpeedRatio * SHR_SpeedRatio"
+      shr_method: 用插值得到的 A_o 按单速盘管的 BF 和 SHR 步骤计算
+    sources:
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+        locator: "Coils > Variable Speed DX Cooling Coil > Overview"
+        quote: "Variable-speed cooling coils lead to varied dehumidification behaviors, that the Bypass Factor (BF) is not only dependent on the indoor air flow rate, but also on the refrigerant mass flow rate, i.e. the compressor speed."
+      - document: Engineering Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/engineering-reference/coils.html
+        locator: "Coils > Variable Speed DX Cooling Coil > Higher Speed Operation"
+        equation: "15.278 (Power), 15.280 (A_o), 15.281 (Q_sensible)"
+        quote: "At the speed level between the lowest and the highest, there is no part-load loss."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      SR 是 speed ratio 的缩写。SR 定义相邻两档之间的容量分配。
+      功率不含室内风机。E+ 在这里对相邻两档的功率做线性插值。
+    status: verified
+  hvac_template_two_speed_low_speed_cop:
+    scope: handoff_list
+    description: HVAC 模板对两速 DX 盘管低速档 COP 的假设。
+    objects:
+      - HVACTemplate:System:UnitarySystem
+      - HVACTemplate:System:DedicatedOutdoorAir
+    values:
+      field: DX Cooling Coil Gross Rated COP
+      two_speed_low_speed_cop_ratio: 1.5
+      two_speed_low_speed_capacity_ratio: 0.33
+      two_speed_low_speed_shr_ratio: 1.0
+      two_stage_stage1_capacity_ratio: 0.5
+      humidity_control_mode_cop_ratio: 0.9
+      gross_rated_cop_default: 3.0
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-hvac-templates.html
+        locator: "HVACTemplate:System:UnitarySystem > Field: DX Cooling Coil Gross Rated COP"
+        quote: "For two-speed DX coils, the low-speed COP is assumed to be 1.5 times this value. For two-stage DX coils, the stage 1 COP is assumed to be this this value. For two-stage DX coil with humidity control, the humidity control mode COP is assumed to be 0.9 times this value (for both stage 1 and stage 2)."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-hvac-templates.html
+        locator: "HVACTemplate:System:DedicatedOutdoorAir > Field: DX Cooling Coil Gross Rated COP"
+        quote: "For two-speed DX coils, the low-speed COP is assumed to be 1.5 times this value."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-hvac-templates.html
+        locator: "HVACTemplate:System:UnitarySystem > Field: DX Cooling Coil Gross Rated Total Capacity, Field: DX Cooling Coil Gross Rated Sensible Heat Ratio"
+        quote: "For two-speed DX coils, the low-speed capacity is assumed to be 0.33 times this value."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      1.5 倍是模板的假设值。它不是实测值，也不是盘管对象的默认值。
+      模板页里这句假设只出现在上面两个对象里。HVACTemplate:System:Unitary 和 HVACTemplate:System:UnitaryHeatPump:AirToAir 的同名字段没有这句。
+      低速档容量假设是额定值的 0.33 倍。W4 把 1.5 倍当作低速档相对额定的 COP 比值时，要同时记住这个容量比。
+    handoff_deviation: >-
+      交接文件的表述是“模板假设低速档 COP=1.5×额定”。原文的适用范围更窄。
+      这条假设只对两速 DX 盘管成立。它不适用于多档或变速盘管。
+      这条假设只出现在 HVACTemplate:System:UnitarySystem 和 HVACTemplate:System:DedicatedOutdoorAir 两个对象里。
+    status: verified
+  hvac_template_heat_pump_heating_rated_points:
+    scope: supplementary
+    description: HVAC 模板里空气-空气热泵制热盘管的额定工况。W4 用它核对额定点。
+    object: HVACTemplate:System:UnitarySystem
+    values:
+      rated_indoor_dry_bulb_C: 21.11
+      rated_indoor_wet_bulb_C: 15.55
+      rated_outdoor_dry_bulb_C: 8.33
+      rated_outdoor_wet_bulb_C: 6.11
+      gross_rated_heating_cop_default: 2.75
+      supply_fan_heat_included: false
+    sources:
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-hvac-templates.html
+        locator: "HVACTemplate:System:UnitarySystem > Field: Heating Coil Gross Rated Capacity"
+        quote: "Rated conditions are air entering the heat pump heating coil at the heating supply air flow rate at 21.11 °C drybulb/15.55 °C wetbulb with air entering the outdoor coil at 8.33 °C drybulb/6.11C wetbulb."
+      - document: Input Output Reference
+        url: https://energyplus.readthedocs.io/en/latest/guides/input-output-reference/group-hvac-templates.html
+        locator: "HVACTemplate:System:UnitarySystem > Field: Heat Pump Heating Coil Gross Rated COP"
+        quote: "The default is 2.75 which is appropriate for an air-to-air heat pump."
+    version: "27.1.0"
+    accessed: "2026-12-18"
+    method: document_text
+    note: >-
+      输入功率包括压缩机和冷凝风机。输入功率不包括送风机。额定制热量也是 gross 值。
+    status: verified

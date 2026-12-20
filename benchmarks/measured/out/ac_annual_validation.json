@@ -1,0 +1,38 @@
+{
+  "caveat": "BW_data.csv is 2024 leap-year measured data from a smaller Shanghai PFAL chamber (4,232 kWh LED vs preset_609 42,048 kWh LED); Feb 29 is dropped solely for 8760-h weather alignment with Shanghai_2025.csv. Note also that preset_609 uses T_light=22 C / T_dark=21 C, which produces a negative OLS dP_AC/dP_LED slope when colinear with photoperiod setpoint shifts.",
+  "measured_bw_data": {
+    "annual_ac_kwh_full_year": 3245.65,
+    "annual_led_kwh_full_year": 4232.05,
+    "ac_over_led_ratio": 0.7669214683191361,
+    "slopes": {
+      "intercept_kw": 0.05330270388138658,
+      "slope_t_ext_kw_per_k": 0.01296114241131897,
+      "slope_p_led_kw_per_kw": 0.1522906415252091,
+      "r2": 0.18321166817364176
+    }
+  },
+  "preset_609_legacy": {
+    "annual_ac_kwh": 8787.124490132255,
+    "annual_led_kwh": 42048.0,
+    "ac_over_led_ratio": 0.20897841728815295,
+    "annual_deh_kwh": 4477.261854704162,
+    "slopes": {
+      "intercept_kw": 1.1037128885184413,
+      "slope_t_ext_kw_per_k": 0.040825265672166614,
+      "slope_p_led_kw_per_kw": -0.1808361607468947,
+      "r2": 0.8427044929186135
+    }
+  },
+  "preset_609_upgraded": {
+    "annual_ac_kwh": 8972.061391300955,
+    "annual_led_kwh": 42048.0,
+    "ac_over_led_ratio": 0.21337665028778907,
+    "annual_deh_kwh": 3880.3352581263457,
+    "slopes": {
+      "intercept_kw": 1.1661623605915556,
+      "slope_t_ext_kw_per_k": 0.03487281523308654,
+      "slope_p_led_kw_per_kw": -0.16613805175899288,
+      "r2": 0.902813459133277
+    }
+  }
+}

@@ -1,0 +1,852 @@
+# 湿空气参考值锚点（工作包 W0①）。
+# 等级是 S2。S2 表示与外部标准或工具一致。本文件的外部工具是 PsychroLib 2.5.0，单位制是 SI。
+# PsychroLib 是开源湿空气库，MIT 许可。它的公式取自 ASHRAE Handbook — Fundamentals (2017) 第 1 章。
+# 测试代码不得内联本文件数值。溯源规则同 docs/references/pvbes-validation/anchors/。
+# 本文件由仓库外的临时脚本生成。脚本在同一次运行里调用 PsychroLib 和 vfed/physics/psychrometrics.py。
+# 数值按双精度原样输出，没有四舍五入。
+
+meta:
+  schema_version: 1
+  work_package: "W0①"
+  level: "S2"
+  generated: "2026-12-18"
+  description: "湿空气参考值。参考工具是 PsychroLib 2.5.0。"
+  status_vocabulary: { computed: "数值由参考工具在本次运行中算出。", transcribed: "数值从引用文件转录。原始标准没有直接查阅。", verified: "统一资源定位符在生成日期访问成功，内容已阅读。" }
+  repro:
+    venv: "%TEMP%/opencode/psychro_venv"
+    install: "pip install PsychroLib。pip 解析到 2.5.0。"
+    python: "3.12.6"
+    run_from: "仓库根目录。"
+    note: "脚本在仓库外。脚本不向仓库写入任何文件。"
+reference_tool:
+  name: "PsychroLib"
+  pip_package: "PsychroLib"
+  version: "2.5.0"
+  license: "MIT"
+  unit_system: "psychrolib.SetUnitSystem(psychrolib.SI)"
+  urls:
+    - name: "api_docs"
+      url: "https://psychrometrics.github.io/psychrolib/api_docs.html"
+      accessed: "2026-12-18"
+      status: "verified"
+      checked: "本次核对了函数名、输入输出单位和 ASHRAE 条款号。"
+    - name: "source_repo"
+      url: "https://github.com/psychrometrics/psychrolib"
+      accessed: "2026-12-18"
+      status: "verified"
+      checked: "本次访问了 tests 目录的文件列表。"
+    - name: "pypi"
+      url: "https://pypi.org/project/PsychroLib/2.5.0/"
+      accessed: "2026-12-18"
+      status: "verified"
+      checked: "本次读取了 PyPI 的版本元数据。"
+  package:
+    sdist: "PsychroLib-2.5.0.zip"
+    sdist_sha256: "b93a609ff691563b0087939252b34c24580af310a4ff140533b5532b80d5ffff"
+    installed_file: "psychrolib.py"
+    installed_file_sha256: "37e08506bdc2e652a77026e7107ece7eaabb1c40997b563b88fe2951385aefdf"
+  formula_source:
+    title: "ASHRAE Handbook — Fundamentals (2017)"
+    chapter: "1 (Psychrometrics)"
+    handbook_directly_consulted: false
+    note: "条款号取自 PsychroLib 的文档字符串和测试文件。手册原文没有直接查阅。页码没有核对。"
+  solver_tolerances:
+    PSYCHROLIB_TOLERANCE_degC: 0.001
+    MIN_HUM_RATIO: 1.0e-07
+    note: "露点用牛顿法求解。湿球用二分法求解。两者的停止容差都是 PSYCHROLIB_TOLERANCE。"
+formula_map:
+  description: "每个 PsychroLib 函数的 SI 签名和 ASHRAE 条款号。条款号取自已安装源码的文档字符串。"
+  entries:
+    - psychrolib: "GetSatVapPres"
+      signature_si: "TDryBulb [degC] -> Pa"
+      ashrae_clause: "ch. 1 eqn 5, 6"
+      note: "条款号直接标注在文档字符串里。"
+    - psychrolib: "GetSatHumRatio"
+      signature_si: "TDryBulb [degC], Pressure [Pa] -> kg(w)/kg(da)"
+      ashrae_clause: "ch. 1 eqn 36, solved for W"
+      note: "条款号直接标注在文档字符串里。"
+    - psychrolib: "GetVapPresFromRelHum"
+      signature_si: "TDryBulb [degC], RelHum [0-1] -> Pa"
+      ashrae_clause: "ch. 1 eqn 12, 22"
+      note: "条款号直接标注在文档字符串里。"
+    - psychrolib: "GetHumRatioFromVapPres"
+      signature_si: "VapPres [Pa], Pressure [Pa] -> kg(w)/kg(da)"
+      ashrae_clause: "ch. 1 eqn 20"
+      note: "条款号直接标注在文档字符串里。"
+    - psychrolib: "GetHumRatioFromRelHum"
+      signature_si: "TDryBulb [degC], RelHum [0-1], Pressure [Pa] -> kg(w)/kg(da)"
+      ashrae_clause: "ch. 1 eqn 12, 20, 22"
+      note: "文档字符串只写了 ch. 1。条款号由实现链路给出。"
+    - psychrolib: "GetTDewPointFromVapPres"
+      signature_si: "TDryBulb [degC], VapPres [Pa] -> degC"
+      ashrae_clause: "ch. 1 eqn 5, 6"
+      note: "条款号直接标注在文档字符串里。psychrolib 没有采用 eqn 37, 38。"
+    - psychrolib: "GetTDewPointFromRelHum"
+      signature_si: "TDryBulb [degC], RelHum [0-1] -> degC"
+      ashrae_clause: "ch. 1 eqn 5, 6, 12, 22"
+      note: "文档字符串只写了 ch. 1。条款号由实现链路给出。"
+    - psychrolib: "GetHumRatioFromTWetBulb"
+      signature_si: "TDryBulb [degC], TWetBulb [degC], Pressure [Pa] -> kg(w)/kg(da)"
+      ashrae_clause: "ch. 1 eqn 33, 35"
+      note: "条款号直接标注在文档字符串里。"
+    - psychrolib: "GetTWetBulbFromHumRatio"
+      signature_si: "TDryBulb [degC], HumRatio [kg/kg], Pressure [Pa] -> degC"
+      ashrae_clause: "ch. 1 eqn 33, 35 solved for Tstar"
+      note: "条款号直接标注在文档字符串里。"
+    - psychrolib: "GetTWetBulbFromRelHum"
+      signature_si: "TDryBulb [degC], RelHum [0-1], Pressure [Pa] -> degC"
+      ashrae_clause: "ch. 1 eqn 33, 35"
+      note: "文档字符串只写了 ch. 1。条款号由实现链路给出。"
+    - psychrolib: "GetMoistAirEnthalpy"
+      signature_si: "TDryBulb [degC], HumRatio [kg/kg] -> J/kg(da)"
+      ashrae_clause: "ch. 1 eqn 30"
+      note: "条款号直接标注在文档字符串里。"
+    - psychrolib: "GetMoistAirDensity"
+      signature_si: "TDryBulb [degC], HumRatio [kg/kg], Pressure [Pa] -> kg/m3"
+      ashrae_clause: "ch. 1 eqn 11 (via eqn 26)"
+      note: "条款号直接标注在文档字符串里。"
+    - psychrolib: "GetVaporPressureDeficit"
+      signature_si: "TDryBulb [degC], HumRatio [kg/kg], Pressure [Pa] -> Pa"
+      ashrae_clause: "Oke (1987) eqn 2.13a"
+      note: "这个出处不是 ASHRAE 条款。"
+    - psychrolib: "GetRelHumFromHumRatio"
+      signature_si: "TDryBulb [degC], HumRatio [kg/kg], Pressure [Pa] -> RelHum [0-1]"
+      ashrae_clause: "ch. 1 eqn 12, 20, 22"
+      note: "文档字符串只写了 ch. 1。条款号由实现链路给出。"
+saturation_table:
+  description: "饱和蒸气压 pws 与饱和含湿量 Ws。温度从 0 到 45 °C，步长 5 K。压力固定 101325 Pa。"
+  status: "computed"
+  pressure_pa: 101325.0
+  temp_start_c: 0.0
+  temp_stop_c: 45.0
+  temp_step_k: 5.0
+  columns:
+    - { temp_c: "degC", meaning: "干球温度", psychrolib: "input" }
+    - { pws_pa: "Pa", meaning: "饱和蒸气压", psychrolib: "GetSatVapPres" }
+    - { ws_kg_per_kg: "kg(w)/kg(da)", meaning: "饱和含湿量", psychrolib: "GetSatHumRatio" }
+  rows:
+    - { temp_c: 0.0, pws_pa: 611.1535708907679, ws_kg_per_kg: 0.0037740978140002553 }
+    - { temp_c: 5.0, pws_pa: 872.4866542640299, ws_kg_per_kg: 0.005401942610620365 }
+    - { temp_c: 10.0, pws_pa: 1227.9952754407796, ws_kg_per_kg: 0.0076300537032615865 }
+    - { temp_c: 15.0, pws_pa: 1705.4477944415173, ws_kg_per_kg: 0.010647455293969347 }
+    - { temp_c: 20.0, pws_pa: 2338.8037000739814, ws_kg_per_kg: 0.01469505164977836 }
+    - { temp_c: 25.0, pws_pa: 3169.2164701436277, ws_kg_per_kg: 0.020081122748349608 }
+    - { temp_c: 30.0, pws_pa: 4246.030243592604, ws_kg_per_kg: 0.027202568037933923 }
+    - { temp_c: 35.0, pws_pa: 5627.81944654024, ws_kg_per_kg: 0.03657572924756273 }
+    - { temp_c: 40.0, pws_pa: 7383.46000898612, ws_kg_per_kg: 0.04888259268187573 }
+    - { temp_c: 45.0, pws_pa: 9593.219934428605, ws_kg_per_kg: 0.06504240044021034 }
+state_table:
+  description: "湿空气状态表。温度取 15, 20, 25, 30 °C。相对湿度取 40, 60, 80 %。压力固定 101325 Pa。"
+  status: "computed"
+  pressure_pa: 101325.0
+  columns:
+    - { temp_c: "degC", meaning: "干球温度", psychrolib: "input" }
+    - { rh_pct: "%", meaning: "相对湿度。PsychroLib 的输入是 rh_pct / 100。", psychrolib: "input" }
+    - { w_kg_per_kg: "kg(w)/kg(da)", meaning: "含湿量", psychrolib: "GetHumRatioFromRelHum" }
+    - { dew_point_c: "degC", meaning: "露点温度", psychrolib: "GetTDewPointFromRelHum" }
+    - { wet_bulb_c: "degC", meaning: "热力学湿球温度", psychrolib: "GetTWetBulbFromRelHum" }
+    - { enthalpy_j_per_kg: "J/kg(da)", meaning: "湿空气比焓", psychrolib: "GetMoistAirEnthalpy" }
+    - { vapor_pressure_pa: "Pa", meaning: "水蒸气分压力", psychrolib: "GetVapPresFromRelHum" }
+    - { moist_air_density_kg_per_m3: "kg/m3", meaning: "湿空气密度", psychrolib: "GetMoistAirDensity" }
+    - { vpd_pa: "Pa", meaning: "水蒸气压亏缺 VPD", psychrolib: "GetVaporPressureDeficit" }
+  rows:
+    - { temp_c: 15.0, rh_pct: 40, w_kg_per_kg: 0.004215679644970208, dew_point_c: 1.521559934988472, wet_bulb_c: 8.480841168506844, enthalpy_j_per_kg: 25751.032254165162, vapor_pressure_pa: 682.179117776607, moist_air_density_kg_per_m3: 1.2219283189477825, vpd_pa: 1023.2686766649103 }
+    - { temp_c: 15.0, rh_pct: 60, w_kg_per_kg: 0.006345023447868401, dew_point_c: 7.307027243379177, wet_bulb_c: 10.817791238817037, enthalpy_j_per_kg: 31135.9297973144, vapor_pressure_pa: 1023.2686766649103, moist_air_density_kg_per_m3: 1.2203692745709063, vpd_pa: 682.179117776607 }
+    - { temp_c: 15.0, rh_pct: 80, w_kg_per_kg: 0.00848889890893989, dew_point_c: 11.581588542887152, wet_bulb_c: 12.984923226758061, enthalpy_j_per_kg: 36557.57645081809, vapor_pressure_pa: 1364.358235553214, moist_air_density_kg_per_m3: 1.2188102301860932, vpd_pa: 341.0895588883034 }
+    - { temp_c: 20.0, rh_pct: 40, w_kg_per_kg: 0.0057958554569168255, dew_point_c: 6.004263271226032, wet_bulb_c: 12.355050912221518, enthalpy_j_per_kg: 34831.04032074628, vapor_pressure_pa: 935.5214800295926, moist_air_density_kg_per_m3: 1.1999487484895128, vpd_pa: 1403.2822200443889 }
+    - { temp_c: 20.0, rh_pct: 60, w_kg_per_kg: 0.008734481149208034, dew_point_c: 12.00746989158346, wet_bulb_c: 15.143698899579675, enthalpy_j_per_kg: 42289.86005291984, vapor_pressure_pa: 1403.2822200443889, moist_air_density_kg_per_m3: 1.1978471848437013, vpd_pa: 935.5214800295923 }
+    - { temp_c: 20.0, rh_pct: 80, w_kg_per_kg: 0.011700749255524065, dew_point_c: 16.447057702376753, wet_bulb_c: 17.679224336598875, enthalpy_j_per_kg: 49818.841760371186, vapor_pressure_pa: 1871.0429600591851, moist_air_density_kg_per_m3: 1.1957456211832176, vpd_pa: 467.76074001479617 }
+    - { temp_c: 25.0, rh_pct: 40, w_kg_per_kg: 0.007879797169481931, dew_point_c: 10.475693209933418, wet_bulb_c: 16.20997534320647, enthalpy_j_per_kg: 45223.783289255225, vapor_pressure_pa: 1267.6865880574512, moist_air_density_kg_per_m3: 1.178358179112699, vpd_pa: 1901.529882086177 }
+    - { temp_c: 25.0, rh_pct: 60, w_kg_per_kg: 0.011895048534430516, dew_point_c: 16.701131854221103, wet_bulb_c: 19.471051315597556, enthalpy_j_per_kg: 55452.636141461735, vapor_pressure_pa: 1901.5298820861765, moist_air_density_kg_per_m3: 1.1755581937134385, vpd_pa: 1267.6865880574512 }
+    - { temp_c: 25.0, rh_pct: 80, w_kg_per_kg: 0.015961824340422887, dew_point_c: 21.309397163329322, wet_bulb_c: 22.38026666317871, enthalpy_j_per_kg: 65812.7475072273, vapor_pressure_pa: 2535.3731761149024, moist_air_density_kg_per_m3: 1.1727582082876888, vpd_pa: 633.8432940287254 }
+    - { temp_c: 30.0, rh_pct: 40, w_kg_per_kg: 0.010602781187021928, dew_point_c: 14.935826949299681, wet_bulb_c: 20.06402672897992, enthalpy_j_per_kg: 57289.19093897767, vapor_pressure_pa: 1698.4120974370417, moist_air_density_kg_per_m3: 1.1570516103844375, vpd_pa: 2547.6181461555625 }
+    - { temp_c: 30.0, rh_pct: 60, w_kg_per_kg: 0.016040902665907755, dew_point_c: 21.387990202624767, wet_bulb_c: 23.81248331727279, enthalpy_j_per_kg: 71193.37993619296, vapor_pressure_pa: 2547.6181461555625, moist_air_density_kg_per_m3: 1.153362138626522, vpd_pa: 1698.4120974370412 }
+    - { temp_c: 30.0, rh_pct: 80, w_kg_per_kg: 0.02157333991480702, dew_point_c: 26.168593239278714, wet_bulb_c: 27.09136735291441, enthalpy_j_per_kg: 85338.71549417858, vapor_pressure_pa: 3396.8241948740833, moist_air_density_kg_per_m3: 1.1496726668218415, vpd_pa: 849.2060487185202 }
+psychrolib_test_anchors:
+  description: "PsychroLib 自带 SI 测试里的参考值。published 是测试文件里的期望值。psychrolib 是本次运行的计算值。"
+  test_file: "tests/test_psychrolib_si.py"
+  branch: "master"
+  url: "https://raw.githubusercontent.com/psychrometrics/psychrolib/master/tests/test_psychrolib_si.py"
+  sha256: "f141de131e50baef97d2250b1b5e69ff616dac62b99679196bc3efbf773fb11a"
+  accessed: "2026-12-18"
+  status: "verified"
+  origin_vocabulary: { handoff_list: "交接文件点名的锚点。", extra_beyond_handoff_list: "同一个测试文件里的其他点。这些点不在交接文件的单子里。" }
+  entries:
+    - id: "sat_vap_pres_25c"
+      origin: "handoff_list"
+      test_function: "test_GetSatVapPres"
+      test_line: 32
+      inputs: { TDryBulb_c: 25.0 }
+      published:
+        value: 3169.7
+        unit: "Pa"
+        tolerance: { rel: 0.0003 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 3"
+        note_in_test_file: "ASHRAE 声称公式与真值相差不超过 300 ppm。测试文件注释说 -60 °C 这一点除外。"
+      psychrolib:
+        function: "GetSatVapPres"
+        value: 3169.2164701436277
+        unit: "Pa"
+        rel_dev_vs_published: -0.00015254751439319663
+      vfed:
+        function: "saturation_vapor_pressure"
+        call: "saturation_vapor_pressure(T) * 1000"
+        unit: "Pa"
+        value: 3167.673991975822
+        rel_dev_vs_psychrolib: -0.00048670647219494195
+        rel_dev_vs_published: -0.0006391797407255661
+        exceeds_vs_psychrolib: false
+    - id: "sat_vap_pres_100c"
+      origin: "handoff_list"
+      test_function: "test_GetSatVapPres"
+      test_line: 34
+      inputs: { TDryBulb_c: 100.0 }
+      published:
+        value: 101418.0
+        unit: "Pa"
+        tolerance: { rel: 0.0003 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 3"
+        note_in_test_file: "ASHRAE 声称公式与真值相差不超过 300 ppm。测试文件注释说 -60 °C 这一点除外。"
+      psychrolib:
+        function: "GetSatVapPres"
+        value: 101418.71682799235
+        unit: "Pa"
+        rel_dev_vs_published: 7.068054904946489e-06
+      vfed:
+        function: "saturation_vapor_pressure"
+        call: "saturation_vapor_pressure(T) * 1000"
+        unit: "Pa"
+        value: 102212.36954338657
+        rel_dev_vs_psychrolib: 0.007825505392069415
+        rel_dev_vs_published: 0.00783262875807613
+        exceeds_vs_psychrolib: true
+    - id: "sat_hum_ratio_25c"
+      origin: "handoff_list"
+      test_function: "test_GetSatHumRatio"
+      test_line: 45
+      inputs: { TDryBulb_c: 25.0, Pressure_pa: 101325.0 }
+      published:
+        value: 0.020173
+        unit: "kg(w)/kg(da)"
+        tolerance: { rel: 0.005 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 2"
+        note_in_test_file: "测试文件注释说，公式与表中数值最多相差 2 %。"
+      psychrolib:
+        function: "GetSatHumRatio"
+        value: 0.020081122748349608
+        unit: "kg(w)/kg(da)"
+        rel_dev_vs_published: -0.004554466447746598
+      vfed:
+        function: "saturation_humidity"
+        call: "saturation_humidity(T, 101.325)"
+        unit: "kg(w)/kg(da)"
+        value: 0.020072808654627506
+        rel_dev_vs_psychrolib: -0.0004140253424219096
+        rel_dev_vs_published: -0.00496660612563793
+        exceeds_vs_psychrolib: false
+    - id: "moist_air_enthalpy_30c_w002"
+      origin: "handoff_list"
+      test_function: "test_MoistAir"
+      test_line: 149
+      inputs: { TDryBulb_c: 30.0, HumRatio_kg_per_kg: 0.02 }
+      published:
+        value: 81316.0
+        unit: "J/kg(da)"
+        tolerance: { rel: 0.0003 }
+        source: "PsychroLib 测试文件注释：数值用 Excel 算得。"
+      psychrolib: { function: "GetMoistAirEnthalpy", value: 81316.0, unit: "J/kg(da)", rel_dev_vs_published: 0.0 }
+      vfed:
+        function: "enthalpy"
+        call: "enthalpy(T, W) * 1000"
+        unit: "J/kg(da)"
+        value: 81316.0
+        rel_dev_vs_psychrolib: 0.0
+        rel_dev_vs_published: 0.0
+        exceeds_vs_psychrolib: false
+    - id: "ashrae_ch1_example_1"
+      origin: "handoff_list"
+      test_function: "test_AllPsychrometrics"
+      test_line: "202-220"
+      inputs: { TDryBulb_c: 40.0, TWetBulb_c: 20.0, Pressure_pa: 101325.0 }
+      published:
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Example 1。测试文件注释说，数值取自手册正文。"
+        w_kg_per_kg: { value: 0.0065, tolerance_abs: 0.0001 }
+        dew_point_c: { value: 7.0, tolerance_abs: 0.5, note_in_test_file: "not great agreement" }
+        rel_hum_fraction: { value: 0.14, tolerance_abs: 0.01 }
+        enthalpy_j_per_kg: { value: 56700.0, tolerance_abs: 100.0 }
+        moist_air_volume_m3_per_kg: { value: 0.896, tolerance_rel: 0.01 }
+      psychrolib:
+        function: "CalcPsychrometricsFromTWetBulb"
+        w_kg_per_kg: 0.006400785965030817
+        dew_point_c: 7.4336110185613276
+        rel_hum_fraction: 0.13979488584320995
+        vapor_pressure_pa: 1032.1699490841206
+        enthalpy_j_per_kg: 56724.584174340365
+        moist_air_volume_m3_per_kg: 0.8962475339658544
+        degree_of_saturation: 0.13094203097382037
+        rel_dev_vs_published:
+          w_kg_per_kg: -0.01526369768756651
+          dew_point_c: 0.06194443122304679
+          rel_hum_fraction: -0.0014651011199289955
+          enthalpy_j_per_kg: 0.00043358332169956404
+      vfed:
+        input_convention: "VFED 没有以湿球温度为输入的函数。所以 VFED 在同一干球温度和压力下以相对湿度为输入。相对湿度取两次：一次取 PsychroLib 的未舍入值，一次取手册的舍入值 14 %。湿球的参考值是题给的 20 °C。"
+        at_psychrolib_rh:
+          rh_pct_input: 13.979488584320995
+          w_kg_per_kg: { ref: 0.006400785965030817, vfed: 0.006394267804494086, rel_dev: -0.0010183375248510945, exceeds: false }
+          dew_point_c: { ref: 7.4336110185613276, vfed: 7.419313885383009, diff_k: -0.014297133178318155, rel_dev: -0.0019233092964669502, exceeds: false }
+          wet_bulb_c: { ref: 20.0, vfed: 19.925847536873167, diff_k: -0.07415246312683266, rel_dev: -0.003707623156341633, exceeds: true }
+          enthalpy_j_per_kg: { ref: 56724.584174340365, vfed_e2e: 56707.797303694075, rel_dev_e2e: -0.0002959364249316807, exceeds_e2e: false, vfed_same_w_input: 56724.584174340365, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+          vfed_abs_diff_vs_published:
+            w_kg_per_kg: -0.00010573219550591342
+            dew_point_c_k: 0.4193138853830094
+            wet_bulb_c_k: -0.07415246312683266
+            enthalpy_j_per_kg: 7.797303694074799
+        at_published_rh:
+          rh_pct_input: 14.0
+          w_kg_per_kg: { ref: 0.006400785965030817, vfed: 0.0064037463904868, rel_dev: 0.00046250967805458546, exceeds: false }
+          dew_point_c: { ref: 7.4336110185613276, vfed: 7.440741329895583, diff_k: 0.007130311334255346, rel_dev: 0.0009591988760847644, exceeds: false }
+          wet_bulb_c: { ref: 20.0, vfed: 19.932978130764926, diff_k: -0.0670218692350737, rel_dev: -0.0033510934617536846, exceeds: true }
+          enthalpy_j_per_kg: { ref: 56724.584174340365, vfed_e2e: 56732.208454059706, rel_dev_e2e: 0.0001344087370637743, exceeds_e2e: false, vfed_same_w_input: 56724.584174340365, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+          vfed_abs_diff_vs_published:
+            w_kg_per_kg: -9.62536095131996e-05
+            dew_point_c_k: 0.4407413298955829
+            wet_bulb_c_k: -0.0670218692350737
+            enthalpy_j_per_kg: 32.20845405970613
+    - id: "wet_bulb_7c_rh061_p100000"
+      origin: "handoff_list"
+      test_function: "test_TWetBulb_RelHum"
+      test_line: "81-82"
+      inputs: { TDryBulb_c: 7.0, RelHum: 0.61, Pressure_pa: 100000.0 }
+      published:
+        value: 3.92667433781955
+        unit: "degC"
+        tolerance: { rel: 0.001 }
+        source: "PsychroLib 回归值。测试文件注释说，这一点在 2.0.0 及更早版本里让 GetTDewPointFromVapPres 不收敛。"
+      psychrolib:
+        function: "GetTWetBulbFromRelHum"
+        value: 3.926329211090538
+        unit: "degC"
+        diff_vs_published_k: -0.0003451267290119908
+      vfed:
+        function: "temp_rh_to_wetbulb"
+        call: "temp_rh_to_wetbulb(T, RH_pct, pressure_kpa)"
+        unit: "degC"
+        value: 3.85011991293954
+        rel_dev_vs_psychrolib: -0.019409808514205297
+        rel_dev_vs_published: -0.019495995413390997
+        exceeds_vs_psychrolib: true
+        diff_k: -0.07620929815099808
+        form_only_value: 3.914926440613088
+        diff_k_form_only: -0.011402770477449753
+        diff_k_sat_formula: 0.0012459718308543977
+        diff_k_pressure_inconsistency: -0.06605249950440273
+        humidity_ratio_used_by_vfed_kg_per_kg: 0.003774183391039019
+        humidity_ratio_at_given_pressure_kg_per_kg: 0.003824498805324432
+        note: "VFED 的 temp_rh_to_wetbulb 在 vfed/physics/psychrometrics.py 第 138 行用默认压力 101.325 kPa 计算含湿量。它没有把 pressure_kpa 传给 temp_rh_to_ah。饱和含湿量却用了传入的压力。所以这个状态上的湿球偏差主要来自压力不一致。"
+    - id: "sat_vap_pres_-20c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatVapPres"
+      test_line: 29
+      inputs: { TDryBulb_c: -20.0 }
+      published:
+        value: 103.24
+        unit: "Pa"
+        tolerance: { rel: 0.0003 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 3"
+        note_in_test_file: "ASHRAE 声称公式与真值相差不超过 300 ppm。测试文件注释说 -60 °C 这一点除外。"
+      psychrolib:
+        function: "GetSatVapPres"
+        value: 103.26037858050408
+        unit: "Pa"
+        rel_dev_vs_published: 0.00019739035745918818
+      vfed:
+        function: "saturation_vapor_pressure"
+        call: "saturation_vapor_pressure(T) * 1000"
+        unit: "Pa"
+        value: 103.12644365112092
+        rel_dev_vs_psychrolib: -0.0012970602202348137
+        rel_dev_vs_published: -0.0010999258899561438
+        exceeds_vs_psychrolib: false
+    - id: "sat_vap_pres_-5c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatVapPres"
+      test_line: 30
+      inputs: { TDryBulb_c: -5.0 }
+      published:
+        value: 401.74
+        unit: "Pa"
+        tolerance: { rel: 0.0003 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 3"
+        note_in_test_file: "ASHRAE 声称公式与真值相差不超过 300 ppm。测试文件注释说 -60 °C 这一点除外。"
+      psychrolib:
+        function: "GetSatVapPres"
+        value: 401.7641224788012
+        unit: "Pa"
+        rel_dev_vs_published: 6.004500124754597e-05
+      vfed:
+        function: "saturation_vapor_pressure"
+        call: "saturation_vapor_pressure(T) * 1000"
+        unit: "Pa"
+        value: 401.57297434136933
+        rel_dev_vs_psychrolib: -0.00047577204318922895
+        rel_dev_vs_published: -0.0004157556096746098
+        exceeds_vs_psychrolib: false
+    - id: "sat_vap_pres_5c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatVapPres"
+      test_line: 31
+      inputs: { TDryBulb_c: 5.0 }
+      published:
+        value: 872.6
+        unit: "Pa"
+        tolerance: { rel: 0.0003 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 3"
+        note_in_test_file: "ASHRAE 声称公式与真值相差不超过 300 ppm。测试文件注释说 -60 °C 这一点除外。"
+      psychrolib:
+        function: "GetSatVapPres"
+        value: 872.4866542640299
+        unit: "Pa"
+        rel_dev_vs_published: -0.00012989426537948935
+      vfed:
+        function: "saturation_vapor_pressure"
+        call: "saturation_vapor_pressure(T) * 1000"
+        unit: "Pa"
+        value: 872.2823974498973
+        rel_dev_vs_psychrolib: -0.00023410881201945083
+        rel_dev_vs_published: -0.00036397266800678406
+        exceeds_vs_psychrolib: false
+    - id: "sat_vap_pres_50c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatVapPres"
+      test_line: 33
+      inputs: { TDryBulb_c: 50.0 }
+      published:
+        value: 12351.3
+        unit: "Pa"
+        tolerance: { rel: 0.0003 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 3"
+        note_in_test_file: "ASHRAE 声称公式与真值相差不超过 300 ppm。测试文件注释说 -60 °C 这一点除外。"
+      psychrolib:
+        function: "GetSatVapPres"
+        value: 12349.856466723748
+        unit: "Pa"
+        rel_dev_vs_published: -0.00011687298310715478
+      vfed:
+        function: "saturation_vapor_pressure"
+        call: "saturation_vapor_pressure(T) * 1000"
+        unit: "Pa"
+        value: 12336.355585450128
+        rel_dev_vs_psychrolib: -0.001093201472421744
+        rel_dev_vs_published: -0.0012099466898116797
+        exceeds_vs_psychrolib: false
+    - id: "sat_vap_pres_150c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatVapPres"
+      test_line: 35
+      inputs: { TDryBulb_c: 150.0 }
+      published:
+        value: 476101.4
+        unit: "Pa"
+        tolerance: { rel: 0.0003 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 3"
+        note_in_test_file: "ASHRAE 声称公式与真值相差不超过 300 ppm。测试文件注释说 -60 °C 这一点除外。"
+      psychrolib:
+        function: "GetSatVapPres"
+        value: 476197.8759422016
+        unit: "Pa"
+        rel_dev_vs_published: 0.0002026373839723285
+      vfed:
+        function: "saturation_vapor_pressure"
+        call: "saturation_vapor_pressure(T) * 1000"
+        unit: "Pa"
+        value: null
+        error: "ValueError: saturation_vapor_pressure valid for -100..100 C, got 150.0 C"
+    - id: "sat_hum_ratio_-20c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatHumRatio"
+      test_line: 42
+      inputs: { TDryBulb_c: -20.0, Pressure_pa: 101325.0 }
+      published:
+        value: 0.0006373
+        unit: "kg(w)/kg(da)"
+        tolerance: { rel: 0.01 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 2"
+        note_in_test_file: "测试文件注释说，公式与表中数值最多相差 2 %。"
+      psychrolib:
+        function: "GetSatHumRatio"
+        value: 0.0006344711758210246
+        unit: "kg(w)/kg(da)"
+        rel_dev_vs_published: -0.004438763814491554
+      vfed:
+        function: "saturation_humidity"
+        call: "saturation_humidity(T, 101.325)"
+        unit: "kg(w)/kg(da)"
+        value: 0.0006337034249350139
+        rel_dev_vs_psychrolib: -0.0012100642476266094
+        rel_dev_vs_published: -0.005643456872722589
+        exceeds_vs_psychrolib: false
+    - id: "sat_hum_ratio_-5c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatHumRatio"
+      test_line: 43
+      inputs: { TDryBulb_c: -5.0, Pressure_pa: 101325.0 }
+      published:
+        value: 0.0024863
+        unit: "kg(w)/kg(da)"
+        tolerance: { rel: 0.005 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 2"
+        note_in_test_file: "测试文件注释说，公式与表中数值最多相差 2 %。"
+      psychrolib:
+        function: "GetSatHumRatio"
+        value: 0.00247589353415424
+        unit: "kg(w)/kg(da)"
+        rel_dev_vs_published: -0.004185523004367803
+      vfed:
+        function: "saturation_humidity"
+        call: "saturation_humidity(T, 101.325)"
+        unit: "kg(w)/kg(da)"
+        value: 0.0024749297304066816
+        rel_dev_vs_psychrolib: -0.00038927511795770796
+        rel_dev_vs_published: -0.00457316880236427
+        exceeds_vs_psychrolib: false
+    - id: "sat_hum_ratio_5c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatHumRatio"
+      test_line: 44
+      inputs: { TDryBulb_c: 5.0, Pressure_pa: 101325.0 }
+      published:
+        value: 0.005425
+        unit: "kg(w)/kg(da)"
+        tolerance: { rel: 0.005 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 2"
+        note_in_test_file: "测试文件注释说，公式与表中数值最多相差 2 %。"
+      psychrolib:
+        function: "GetSatHumRatio"
+        value: 0.005401942610620365
+        unit: "kg(w)/kg(da)"
+        rel_dev_vs_published: -0.004250210023895897
+      vfed:
+        function: "saturation_humidity"
+        call: "saturation_humidity(T, 101.325)"
+        unit: "kg(w)/kg(da)"
+        value: 0.005401144579886036
+        rel_dev_vs_psychrolib: -0.0001477303244132889
+        rel_dev_vs_published: -0.004397312463403531
+        exceeds_vs_psychrolib: false
+    - id: "sat_hum_ratio_50c"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_GetSatHumRatio"
+      test_line: 46
+      inputs: { TDryBulb_c: 50.0, Pressure_pa: 101325.0 }
+      published:
+        value: 0.086863
+        unit: "kg(w)/kg(da)"
+        tolerance: { rel: 0.01 }
+        source: "ASHRAE Handbook - Fundamentals (2017) ch. 1 Table 2"
+        note_in_test_file: "测试文件注释说，公式与表中数值最多相差 2 %。"
+      psychrolib:
+        function: "GetSatHumRatio"
+        value: 0.08632671075516582
+        unit: "kg(w)/kg(da)"
+        rel_dev_vs_published: -0.0061739664164739425
+      vfed:
+        function: "saturation_humidity"
+        call: "saturation_humidity(T, 101.325)"
+        unit: "kg(w)/kg(da)"
+        value: 0.0862268801219697
+        rel_dev_vs_psychrolib: -0.001156428089554447
+        rel_dev_vs_published: -0.007323254757840413
+        exceeds_vs_psychrolib: false
+    - id: "moist_air_density_30c_w002_p95461"
+      origin: "extra_beyond_handoff_list"
+      test_function: "test_MoistAir"
+      test_line: 151
+      inputs: { TDryBulb_c: 30.0, HumRatio_kg_per_kg: 0.02, Pressure_pa: 95461.0 }
+      published:
+        value: 1.08411986348219
+        unit: "kg/m3"
+        tolerance: { rel: 0.0003 }
+        source: "PsychroLib 测试文件注释：数值用 Excel 算得。"
+      psychrolib:
+        function: "GetMoistAirDensity"
+        value: 1.0841198634821934
+        unit: "kg/m3"
+        rel_dev_vs_published: 3.072233233673415e-15
+      vfed:
+        function: "moist_air_density"
+        call: "moist_air_density(T, W, 95.461)"
+        unit: "kg/m3"
+        value: 1.0840707664163862
+        rel_dev_vs_psychrolib: -4.528748846039558e-05
+        rel_dev_vs_published: -4.5287488457323487e-05
+        exceeds_vs_psychrolib: false
+vfed_deviation:
+  description: "VFED 函数对 PsychroLib 计算值的偏差。状态与上面两张表相同。"
+  vfed_module: "vfed/physics/psychrometrics.py"
+  vfed_version: "2.1.1"
+  vfed_module_sha256: "4f73223d6003a778ffc85181ef8d90bf123b95f6d1d3db87e53df4e9796d5e57"
+  vfed_git_head: "c60433fa12aade1677003085d0a929911f084fa0"
+  vfed_module_git_status: "clean (git status --short gave no output)"
+  definitions:
+    rel_dev: "rel_dev = (VFED 值 - 参考值) / 参考值。"
+    diff_k: "diff_k = VFED 温度 - 参考温度。单位是 K。"
+    exceeds: "exceeds 为 true 表示 |rel_dev| 大于 approved_tolerance_rel。"
+    max_abs_rel_dev_kelvin: "max_abs_rel_dev_kelvin = max |diff_k / (参考温度 + 273.15)|。它只用于温度量。"
+    diff_k_form_only: "把 VFED 的湿球方程形式配上 PsychroLib 的饱和含湿量函数和含湿量来求解。这个解减去参考湿球。单位是 K。"
+    diff_k_sat_formula: "把 VFED 的方程形式配上 VFED 自己的饱和公式（Magnus 与 0.622）和同一压力下的含湿量来求解。这个解减去 form_only 解。单位是 K。"
+    diff_k_pressure_inconsistency: "VFED 的 temp_rh_to_wetbulb 返回值减去 diff_k_sat_formula 所说的解。单位是 K。"
+    approved_tolerance_rel: 0.002
+  approved_decision: "保留现有 Magnus 公式。Magnus 公式是 VFED 现用的饱和蒸气压经验公式。"
+  function_map:
+    - vfed: "saturation_vapor_pressure"
+      psychrolib: "GetSatVapPres"
+      vfed_call: "saturation_vapor_pressure(T) * 1000"
+      unit: "Pa"
+      quantity_kind: "ratio"
+      tables: ["saturation_table"]
+    - vfed: "saturation_humidity"
+      psychrolib: "GetSatHumRatio"
+      vfed_call: "saturation_humidity(T, 101.325)"
+      unit: "kg(w)/kg(da)"
+      quantity_kind: "ratio"
+      tables: ["saturation_table"]
+    - vfed: "temp_rh_to_ah"
+      psychrolib: "GetHumRatioFromRelHum"
+      vfed_call: "temp_rh_to_ah(T, RH_pct, 101.325)"
+      unit: "kg(w)/kg(da)"
+      quantity_kind: "ratio"
+      tables: ["state_table"]
+    - vfed: "temp_rh_to_dewpoint"
+      psychrolib: "GetTDewPointFromRelHum"
+      vfed_call: "temp_rh_to_dewpoint(T, RH_pct)"
+      unit: "degC"
+      quantity_kind: "temperature"
+      tables: ["state_table"]
+    - vfed: "temp_rh_to_wetbulb"
+      psychrolib: "GetTWetBulbFromRelHum"
+      vfed_call: "temp_rh_to_wetbulb(T, RH_pct, 101.325)"
+      unit: "degC"
+      quantity_kind: "temperature"
+      tables: ["state_table"]
+    - vfed: "enthalpy"
+      psychrolib: "GetMoistAirEnthalpy"
+      vfed_call: "enthalpy(T, W) * 1000"
+      unit: "J/kg(da)"
+      quantity_kind: "ratio"
+      tables: ["state_table"]
+    - vfed: "moist_air_density"
+      psychrolib: "GetMoistAirDensity"
+      vfed_call: "moist_air_density(T, W, 101.325)"
+      unit: "kg/m3"
+      quantity_kind: "ratio"
+      tables: ["state_table"]
+    - vfed: "compute_vpd"
+      psychrolib: "GetVaporPressureDeficit"
+      vfed_call: "compute_vpd(T, RH_pct) * 1000"
+      unit: "Pa"
+      quantity_kind: "ratio"
+      tables: ["state_table"]
+    - vfed: "ah_to_temp_rh"
+      psychrolib: "GetRelHumFromHumRatio"
+      vfed_call: "ah_to_temp_rh(T, W, 101.325)"
+      unit: "%"
+      quantity_kind: "ratio"
+      tables: ["state_table"]
+    - vfed: "latent_heat_vaporization"
+      psychrolib: null
+      compared: false
+      reason: "PsychroLib 没有独立的汽化潜热函数。它的湿球公式 33 内含 h_fg = 2501 - 2.326 T*。"
+  variants:
+    single_call: "单次调用。VFED 的输入就是状态本身（T、RH、p）。"
+    vfed_e2e: "VFED 用自己算出的含湿量作为输入。这等价于仿真里的端到端调用。"
+    vfed_same_w_input: "VFED 用 PsychroLib 的含湿量作为输入。这样只比较公式本身。"
+  constant_differences:
+    - { name: "水蒸气与干空气的气体常数比（ASHRAE eqn 20 的系数）", psychrolib: 0.621945, vfed: 0.622, rel_diff: 8.843225687163214e-05 }
+    - { name: "干空气气体常数 R_da，单位 J/(kg·K)", psychrolib: 287.042, vfed: 287.055, rel_diff: 4.528953951001475e-05 }
+    - { name: "干空气比热 c_p,da，单位 kJ/(kg·K)", psychrolib: 1.006, vfed: 1.006, rel_diff: 0.0 }
+    - { name: "0 °C 汽化潜热 h_fg，单位 kJ/kg", psychrolib: 2501.0, vfed: 2501.0, rel_diff: 0.0 }
+    - { name: "水蒸气比热 c_p,v，单位 kJ/(kg·K)", psychrolib: 1.86, vfed: 1.86, rel_diff: 0.0 }
+  summary:
+    - { vfed_function: "saturation_vapor_pressure", variant: "single_call", n_points: 10, max_abs_rel_dev: 0.0011519552779435934, signed_rel_dev_at_max: -0.0011519552779435934, worst_point: { temp_c: 45.0 }, n_exceeded: 0 }
+    - { vfed_function: "saturation_humidity", variant: "single_call", n_points: 10, max_abs_rel_dev: 0.0011839526173528562, signed_rel_dev_at_max: -0.0011839526173528562, worst_point: { temp_c: 45.0 }, n_exceeded: 0 }
+    - { vfed_function: "temp_rh_to_ah", variant: "single_call", n_points: 12, max_abs_rel_dev: 0.000668037707972941, signed_rel_dev_at_max: -0.000668037707972941, worst_point: { temp_c: 30.0, rh_pct: 80 }, n_exceeded: 0 }
+    - { vfed_function: "temp_rh_to_dewpoint", variant: "single_call", n_points: 12, max_abs_rel_dev: 0.003969378834817268, signed_rel_dev_at_max: 0.003969378834817268, worst_point: { temp_c: 15.0, rh_pct: 40 }, n_exceeded: 1, max_abs_rel_dev_kelvin: 3.451118217586689e-05, max_abs_diff_k: 0.009942182456132542 }
+    - { vfed_function: "temp_rh_to_wetbulb", variant: "single_call", n_points: 12, max_abs_rel_dev: 0.0030755655244626, signed_rel_dev_at_max: -0.0030755655244626, worst_point: { temp_c: 30.0, rh_pct: 40 }, n_exceeded: 6, max_abs_rel_dev_kelvin: 0.00021045455968784251, max_abs_diff_k: 0.061708228889546746 }
+    - { vfed_function: "enthalpy", variant: "e2e", n_points: 12, max_abs_rel_dev: 0.0004317864601087617, signed_rel_dev_at_max: -0.0004317864601087617, worst_point: { temp_c: 30.0, rh_pct: 80 }, n_exceeded: 0 }
+    - { vfed_function: "enthalpy", variant: "same_w_input", n_points: 12, max_abs_rel_dev: 0.0, signed_rel_dev_at_max: 0.0, worst_point: { temp_c: 15.0, rh_pct: 40 }, n_exceeded: 0 }
+    - { vfed_function: "moist_air_density", variant: "e2e", n_points: 12, max_abs_rel_dev: 4.527609548726307e-05, signed_rel_dev_at_max: -4.527609548726307e-05, worst_point: { temp_c: 15.0, rh_pct: 40 }, n_exceeded: 0 }
+    - { vfed_function: "moist_air_density", variant: "same_w_input", n_points: 12, max_abs_rel_dev: 4.52874884607886e-05, signed_rel_dev_at_max: -4.52874884607886e-05, worst_point: { temp_c: 25.0, rh_pct: 80 }, n_exceeded: 0 }
+    - { vfed_function: "compute_vpd", variant: "single_call", n_points: 12, max_abs_rel_dev: 0.0007310639193007057, signed_rel_dev_at_max: -0.0007310639193007057, worst_point: { temp_c: 30.0, rh_pct: 40 }, n_exceeded: 0 }
+    - { vfed_function: "ah_to_temp_rh", variant: "single_call", n_points: 12, max_abs_rel_dev: 0.0006460758965523893, signed_rel_dev_at_max: 0.0006460758965523893, worst_point: { temp_c: 30.0, rh_pct: 80 }, n_exceeded: 0 }
+  anchors_exceeded_vs_psychrolib: ["sat_vap_pres_100c", "wet_bulb_7c_rh061_p100000"]
+  anchors_not_evaluable: ["sat_vap_pres_150c"]
+  exceeded_tolerance:
+    - { table: "state_table", temp_c: 15.0, rh_pct: 40, vfed_function: "temp_rh_to_dewpoint", variant: "single_call", ref: 1.521559934988472, vfed: 1.5275995827903213, rel_dev: 0.003969378834817268, diff_k: 0.0060396478018491795 }
+    - { table: "state_table", temp_c: 15.0, rh_pct: 40, vfed_function: "temp_rh_to_wetbulb", variant: "single_call", ref: 8.480841168506844, vfed: 8.457838658309583, rel_dev: -0.002712291120682582, diff_k: -0.023002510197260406 }
+    - { table: "state_table", temp_c: 20.0, rh_pct: 40, vfed_function: "temp_rh_to_wetbulb", variant: "single_call", ref: 12.355050912221518, vfed: 12.321373822562682, rel_dev: -0.0027257750613979875, diff_k: -0.03367708965883587 }
+    - { table: "state_table", temp_c: 25.0, rh_pct: 40, vfed_function: "temp_rh_to_wetbulb", variant: "single_call", ref: 16.20997534320647, vfed: 16.162786439450787, rel_dev: -0.0029111027473251983, diff_k: -0.04718890375568208 }
+    - { table: "state_table", temp_c: 25.0, rh_pct: 60, vfed_function: "temp_rh_to_wetbulb", variant: "single_call", ref: 19.471051315597556, vfed: 19.431634619856002, rel_dev: -0.0020243742930295175, diff_k: -0.039416695741554264 }
+    - { table: "state_table", temp_c: 30.0, rh_pct: 40, vfed_function: "temp_rh_to_wetbulb", variant: "single_call", ref: 20.06402672897992, vfed: 20.00231850009037, rel_dev: -0.0030755655244626, diff_k: -0.061708228889546746 }
+    - { table: "state_table", temp_c: 30.0, rh_pct: 60, vfed_function: "temp_rh_to_wetbulb", variant: "single_call", ref: 23.81248331727279, vfed: 23.762336783793828, rel_dev: -0.002105892645081141, diff_k: -0.05014653347896214 }
+    - { table: "psychrolib_test_anchors", anchor_id: "sat_vap_pres_100c", vfed_function: "saturation_vapor_pressure", ref: 101418.71682799235, vfed: 102212.36954338657, rel_dev: 0.007825505392069415 }
+    - { table: "psychrolib_test_anchors", anchor_id: "wet_bulb_7c_rh061_p100000", vfed_function: "temp_rh_to_wetbulb", ref: 3.926329211090538, vfed: 3.85011991293954, rel_dev: -0.019409808514205297, diff_k: -0.07620929815099808 }
+    - { table: "psychrolib_test_anchors", anchor_id: "ashrae_ch1_example_1", variant: "at_psychrolib_rh", vfed_function: "temp_rh_to_wetbulb", quantity: "wet_bulb_c", ref: 20.0, vfed: 19.925847536873167, rel_dev: -0.003707623156341633, diff_k: -0.07415246312683266 }
+    - { table: "psychrolib_test_anchors", anchor_id: "ashrae_ch1_example_1", variant: "at_published_rh", vfed_function: "temp_rh_to_wetbulb", quantity: "wet_bulb_c", ref: 20.0, vfed: 19.932978130764926, rel_dev: -0.0033510934617536846, diff_k: -0.0670218692350737 }
+  points:
+    saturation_table:
+      - temp_c: 0.0
+        saturation_vapor_pressure: { ref: 611.1535708907679, vfed: 610.78, rel_dev: -0.000611255351455223, exceeds: false }
+        saturation_humidity: { ref: 0.0037740978140002553, vfed: 0.003772110432866382, rel_dev: -0.0005265844267472381, exceeds: false }
+      - temp_c: 5.0
+        saturation_vapor_pressure: { ref: 872.4866542640299, vfed: 872.2823974498973, rel_dev: -0.00023410881201945083, exceeds: false }
+        saturation_humidity: { ref: 0.005401942610620365, vfed: 0.005401144579886036, rel_dev: -0.0001477303244132889, exceeds: false }
+      - temp_c: 10.0
+        saturation_vapor_pressure: { ref: 1227.9952754407796, vfed: 1227.9224110021373, rel_dev: -5.933609037386022e-05, exceeds: false }
+        saturation_humidity: { ref: 0.0076300537032615865, vfed: 0.007630270114172432, rel_dev: 2.8362960375063116e-05, exceeds: false }
+      - temp_c: 15.0
+        saturation_vapor_pressure: { ref: 1705.4477944415173, vfed: 1705.2903923570257, rel_dev: -9.22936984671494e-05, exceeds: false }
+        saturation_humidity: { ref: 0.010647455293969347, vfed: 0.010647397269311978, rel_dev: -5.449626766850324e-06, exceeds: false }
+      - temp_c: 20.0
+        saturation_vapor_pressure: { ref: 2338.8037000739814, vfed: 2338.2047063802643, rel_dev: -0.00025611114506882317, exceeds: false }
+        saturation_humidity: { ref: 0.01469505164977836, vfed: 0.014692498358538801, rel_dev: -0.00017375177035173237, exceeds: false }
+      - temp_c: 25.0
+        saturation_vapor_pressure: { ref: 3169.2164701436277, vfed: 3167.673991975822, rel_dev: -0.00048670647219494195, exceeds: false }
+        saturation_humidity: { ref: 0.020081122748349608, vfed: 0.020072808654627506, rel_dev: -0.0004140253424219096, exceeds: false }
+      - temp_c: 30.0
+        saturation_vapor_pressure: { ref: 4246.030243592604, vfed: 4242.926124081255, rel_dev: -0.0007310639193005272, exceeds: false }
+        saturation_humidity: { ref: 0.027202568037933923, vfed: 0.02718421582702891, rel_dev: -0.0006746499403814674, exceeds: false }
+      - temp_c: 35.0
+        saturation_vapor_pressure: { ref: 5627.81944654024, vfed: 5622.4971297456805, rel_dev: -0.0009457156266503467, exceeds: false }
+        saturation_humidity: { ref: 0.03657572924756273, vfed: 0.03654233807702003, rel_dev: -0.0009129324617614768, exceeds: false }
+      - temp_c: 40.0
+        saturation_vapor_pressure: { ref: 7383.46000898612, vfed: 7375.372086395609, rel_dev: -0.0010954109022961425, exceeds: false }
+        saturation_humidity: { ref: 0.04888259268187573, vfed: 0.04882916025975849, rel_dev: -0.001093076679974347, exceeds: false }
+      - temp_c: 45.0
+        saturation_vapor_pressure: { ref: 9593.219934428605, vfed: 9582.168974092667, rel_dev: -0.0011519552779435934, exceeds: false }
+        saturation_humidity: { ref: 0.06504240044021034, vfed: 0.06496539331997024, rel_dev: -0.0011839526173528562, exceeds: false }
+    state_table:
+      - temp_c: 15.0
+        rh_pct: 40
+        temp_rh_to_ah: { ref: 0.004215679644970208, vfed: 0.004215660694699941, rel_dev: -4.495187458009371e-06, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 1.521559934988472, vfed: 1.5275995827903213, diff_k: 0.0060396478018491795, rel_dev: 0.003969378834817268, exceeds: true }
+        temp_rh_to_wetbulb: { ref: 8.480841168506844, vfed: 8.457838658309583, diff_k: -0.023002510197260406, rel_dev: -0.002712291120682582, exceeds: true, form_only_value: 8.4578629155255, diff_k_form_only: -0.022978252981344482, diff_k_sat_formula: -2.425720589016578e-05, diff_k_pressure_inconsistency: -1.0025758001575014e-11 }
+        enthalpy: { ref: 25751.032254165162, vfed_e2e: 25750.984330826683, rel_dev_e2e: -1.861025919522052e-06, exceeds_e2e: false, vfed_same_w_input: 25751.032254165162, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.2219283189477825, vfed_e2e: 1.2218729948045353, rel_dev_e2e: -4.527609548726307e-05, exceeds_e2e: false, vfed_same_w_input: 1.2218729808831383, rel_dev_same_w_input: -4.528748846073643e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 1023.2686766649103, vfed: 1023.1742354142154, rel_dev: -9.229369846706052e-05, exceeds: false }
+        ah_to_temp_rh: { ref: 40.0, vfed: 40.000178597838314, rel_dev: 4.464945957849409e-06, exceeds: false }
+      - temp_c: 15.0
+        rh_pct: 60
+        temp_rh_to_ah: { ref: 0.006345023447868401, vfed: 0.00634499292088006, rel_dev: -4.811170296157606e-06, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 7.307027243379177, vfed: 7.30746371821683, diff_k: 0.0004364748376533001, rel_dev: 5.973357195962086e-05, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 10.817791238817037, vfed: 10.797131587233118, diff_k: -0.02065965158391947, rel_dev: -0.0019097846434480347, exceeds: false, form_only_value: 10.797460449443683, diff_k_form_only: -0.020330789373353753, diff_k_sat_formula: -0.0003288621965289451, diff_k_pressure_inconsistency: -1.4036771744940779e-11 }
+        enthalpy: { ref: 31135.9297973144, vfed_e2e: 31135.852597613586, rel_dev_e2e: -2.4794409967805845e-06, exceeds_e2e: false, vfed_same_w_input: 31135.9297973144, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.2203692745709063, vfed_e2e: 1.2203140293856933, rel_dev_e2e: -4.526923642219884e-05, exceeds_e2e: false, vfed_same_w_input: 1.2203140071114666, rel_dev_same_w_input: -4.528748846045435e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 682.179117776607, vfed: 682.1161569428103, rel_dev: -9.229369846711606e-05, exceeds: false }
+        ah_to_temp_rh: { ref: 60.0, vfed: 60.00028575660286, rel_dev: 4.762610047611323e-06, exceeds: false }
+      - temp_c: 15.0
+        rh_pct: 80
+        temp_rh_to_ah: { ref: 0.00848889890893989, vfed: 0.00848885536675134, rel_dev: -5.129309350717212e-06, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 11.581588542887152, vfed: 11.580967712583845, diff_k: -0.0006208303033066187, rel_dev: -5.3604935195863306e-05, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 12.984923226758061, vfed: 12.972088970653763, diff_k: -0.012834256104298447, rel_dev: -0.0009883967644761169, exceeds: false, form_only_value: 12.97238970812634, diff_k_form_only: -0.012533518631721918, diff_k_sat_formula: -0.0003007374665653373, diff_k_pressure_inconsistency: -6.0111915445304476e-12 }
+        enthalpy: { ref: 36557.57645081809, vfed_e2e: 36557.466336977464, rel_dev_e2e: -3.0120662066065293e-06, exceeds_e2e: false, vfed_same_w_input: 36557.57645081809, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.2188102301860932, vfed_e2e: 1.2187550648870005, rel_dev_e2e: -4.5261598341155505e-05, exceeds_e2e: false, vfed_same_w_input: 1.218755033331858, rel_dev_same_w_input: -4.528748846064864e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 341.0895588883034, vfed: 341.05807847140505, rel_dev: -9.229369846711609e-05, exceeds: false }
+        ah_to_temp_rh: { ref: 80.0, vfed: 80.00040482194518, rel_dev: 5.060274314772073e-06, exceeds: false }
+      - temp_c: 20.0
+        rh_pct: 40
+        temp_rh_to_ah: { ref: 0.0057958554569168255, vfed: 0.0057948696525555975, rel_dev: -0.00017008780991105494, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 6.004263271226032, vfed: 6.0031369725877815, diff_k: -0.0011262986382503115, rel_dev: -0.00018758315339832335, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 12.355050912221518, vfed: 12.321373822562682, diff_k: -0.03367708965883587, rel_dev: -0.0027257750613979875, exceeds: true, form_only_value: 12.322662840282206, diff_k_form_only: -0.03238807193931237, diff_k_sat_formula: -0.0012890177233106925, diff_k_pressure_inconsistency: 3.787192781601334e-12 }
+        enthalpy: { ref: 34831.04032074628, vfed_e2e: 34828.53815211662, rel_dev_e2e: -7.183732115431787e-05, exceeds_e2e: false, vfed_same_w_input: 34831.04032074628, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.1999487484895128, vfed_e2e: 1.1998951140935685, rel_dev_e2e: -4.4697238954427496e-05, exceeds_e2e: false, vfed_same_w_input: 1.1998944058244123, rel_dev_same_w_input: -4.52874884605875e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 1403.2822200443889, vfed: 1402.9228238281585, rel_dev: -0.000256111145068888, exceeds: false }
+        ah_to_temp_rh: { ref: 40.0, vfed: 40.006741848598125, rel_dev: 0.0001685462149531247, exceeds: false }
+      - temp_c: 20.0
+        rh_pct: 60
+        temp_rh_to_ah: { ref: 0.008734481149208034, vfed: 0.00873298495269077, rel_dev: -0.00017129769836415128, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 12.00746989158346, vfed: 12.004377370481734, diff_k: -0.0030925211017258647, rel_dev: -0.00025754976940592144, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 15.143698899579675, vfed: 15.11365121435299, diff_k: -0.030047685226685772, rel_dev: -0.001984170804367998, exceeds: false, form_only_value: 15.114923367243048, diff_k_form_only: -0.028775532336627663, diff_k_sat_formula: -0.0012721528891344036, diff_k_pressure_inconsistency: -9.237055564881302e-13 }
+        enthalpy: { ref: 42289.86005291984, vfed_e2e: 42286.062406919715, rel_dev_e2e: -8.980039175751694e-05, exceeds_e2e: false, vfed_same_w_input: 42289.86005291984, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.1978471848437013, vfed_e2e: 1.1977940023295108, rel_dev_e2e: -4.439841313935873e-05, exceeds_e2e: false, vfed_same_w_input: 1.1977929373531402, rel_dev_same_w_input: -4.528748846058597e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 935.5214800295923, vfed: 935.2818825521058, rel_dev: -0.00025611114506848294, exceeds: false }
+        ah_to_temp_rh: { ref: 60.00000000000001, vfed: 60.01013726941961, rel_dev: 0.00016895449032669298, exceeds: false }
+      - temp_c: 20.0
+        rh_pct: 80
+        temp_rh_to_ah: { ref: 0.011700749255524065, vfed: 0.011698730654375605, rel_dev: -0.00017251896475837478, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 16.447057702376753, vfed: 16.445065070685246, diff_k: -0.0019926316915075404, rel_dev: -0.00012115429565371966, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 17.679224336598875, vfed: 17.661838424059432, diff_k: -0.017385912539442216, rel_dev: -0.0009834092383482315, exceeds: false, form_only_value: 17.662634770456897, diff_k_form_only: -0.016589566141977485, diff_k_sat_formula: -0.0007963463816267335, diff_k_pressure_inconsistency: -1.5837997580092633e-11 }
+        enthalpy: { ref: 49818.841760371186, vfed_e2e: 49813.71814693616, rel_dev_e2e: -0.00010284489269482052, exceeds_e2e: false, vfed_same_w_input: 49818.841760371186, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.1957456211832176, vfed_e2e: 1.1956928922658685, rel_dev_e2e: -4.409710260691651e-05, exceeds_e2e: false, vfed_same_w_input: 1.1956914688671965, rel_dev_same_w_input: -4.528748846058306e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 467.76074001479617, vfed: 467.6409412760528, rel_dev: -0.000256111145068726, exceeds: false }
+        ah_to_temp_rh: { ref: 80.0, vfed: 80.01354902128266, rel_dev: 0.00016936276603320976, exceeds: false }
+      - temp_c: 25.0
+        rh_pct: 40
+        temp_rh_to_ah: { ref: 0.007879797169481931, vfed: 0.00787660994013827, rel_dev: -0.00040448114020045427, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 10.475693209933418, vfed: 10.469222062877423, diff_k: -0.006471147055995274, rel_dev: -0.0006177297221590173, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 16.20997534320647, vfed: 16.162786439450787, diff_k: -0.04718890375568208, rel_dev: -0.0029111027473251983, exceeds: true, form_only_value: 16.165204081908477, diff_k_form_only: -0.04477126129799203, diff_k_sat_formula: -0.002417642481489679, diff_k_pressure_inconsistency: 2.3799628934284556e-11 }
+        enthalpy: { ref: 45223.783289255225, vfed_e2e: 45215.66382250224, rel_dev_e2e: -0.00017953975015872747, exceeds_e2e: false, vfed_same_w_input: 45223.783289255225, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.178358179112699, vfed_e2e: 1.178307050884184, rel_dev_e2e: -4.338937805263933e-05, exceeds_e2e: false, vfed_same_w_input: 1.1783048142302597, rel_dev_same_w_input: -4.528748846078076e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 1901.529882086177, vfed: 1900.604395185493, rel_dev: -0.0004867064721951571, exceeds: false }
+        ah_to_temp_rh: { ref: 40.0, vfed: 40.015983308168884, rel_dev: 0.00039958270422211226, exceeds: false }
+      - temp_c: 25.0
+        rh_pct: 60
+        temp_rh_to_ah: { ref: 0.011895048534430516, vfed: 0.01189019985099242, rel_dev: -0.0004076219970066887, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 16.701131854221103, vfed: 16.69562180530664, diff_k: -0.005510048914462828, rel_dev: -0.00032992068816403, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 19.471051315597556, vfed: 19.431634619856002, diff_k: -0.039416695741554264, rel_dev: -0.0020243742930295175, exceeds: true, form_only_value: 19.433714374570563, diff_k_form_only: -0.03733694102699303, diff_k_sat_formula: -0.002079754727240868, diff_k_pressure_inconsistency: 1.2679635119638988e-11 }
+        enthalpy: { ref: 55452.636141461735, vfed_e2e: 55440.284120403194, rel_dev_e2e: -0.0002227490326524906, exceeds_e2e: false, vfed_same_w_input: 55452.636141461735, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.1755581937134385, vfed_e2e: 1.1755083152586796, rel_dev_e2e: -4.2429592193424916e-05, exceeds_e2e: false, vfed_same_w_input: 1.175504955635306, rel_dev_same_w_input: -4.5287488460463316e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 1267.6865880574512, vfed: 1267.069596790329, rel_dev: -0.0004867064721949778, exceeds: false }
+        ah_to_temp_rh: { ref: 60.0, vfed: 60.02400816416312, rel_dev: 0.0004001360693853447, exceeds: false }
+      - temp_c: 25.0
+        rh_pct: 80
+        temp_rh_to_ah: { ref: 0.015961824340422887, vfed: 0.015955267172899728, rel_dev: -0.00041080313774368983, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 21.309397163329322, vfed: 21.306551243103833, diff_k: -0.002845920225489351, rel_dev: -0.0001335523573790631, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 22.38026666317871, vfed: 22.357472136683363, diff_k: -0.02279452649534619, rel_dev: -0.0010185100489820814, exceeds: false, form_only_value: 22.358664804406658, diff_k_form_only: -0.02160185877205123, diff_k_sat_formula: -0.0011926677034992395, diff_k_pressure_inconsistency: -1.979572061827639e-11 }
+        enthalpy: { ref: 65812.7475072273, vfed_e2e: 65796.04312296206, rel_dev_e2e: -0.00025381685004717796, exceeds_e2e: false, vfed_same_w_input: 65812.7475072273, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.1727582082876888, vfed_e2e: 1.1727095827016705, rel_dev_e2e: -4.146258425201402e-05, exceeds_e2e: false, vfed_same_w_input: 1.1727050970138637, rel_dev_same_w_input: -4.52874884607886e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 633.8432940287254, vfed: 633.5347983951642, rel_dev: -0.00048670647219497794, exceeds: false }
+        ah_to_temp_rh: { ref: 80.0, vfed: 80.03205515481285, rel_dev: 0.0004006894351606505, exceeds: false }
+      - temp_c: 30.0
+        rh_pct: 40
+        temp_rh_to_ah: { ref: 0.010602781187021928, vfed: 0.01059583476259242, rel_dev: -0.0006551511633580152, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 14.935826949299681, vfed: 14.925884766843549, diff_k: -0.009942182456132542, rel_dev: -0.0006656599925723373, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 20.06402672897992, vfed: 20.00231850009037, diff_k: -0.061708228889546746, rel_dev: -0.0030755655244626, exceeds: true, form_only_value: 20.00560041932759, diff_k_form_only: -0.05842630965232942, diff_k_sat_formula: -0.0032819192603064096, diff_k_pressure_inconsistency: 2.3089086198524456e-11 }
+        enthalpy: { ref: 57289.19093897767, vfed_e2e: 57271.4303209963, rel_dev_e2e: -0.00031001691052478776, exceeds_e2e: false, vfed_same_w_input: 57289.19093897767, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.1570516103844375, vfed_e2e: 1.1570039635502694, rel_dev_e2e: -4.117952366213362e-05, exceeds_e2e: false, vfed_same_w_input: 1.156999210422984, rel_dev_same_w_input: -4.528748846046975e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 2547.6181461555625, vfed: 2545.7556744487524, rel_dev: -0.0007310639193007057, exceeds: false }
+        ah_to_temp_rh: { ref: 40.0, vfed: 40.02578371056818, rel_dev: 0.0006445927642044324, exceeds: false }
+      - temp_c: 30.0
+        rh_pct: 60
+        temp_rh_to_ah: { ref: 0.016040902665907755, vfed: 0.016030290981862982, rel_dev: -0.0006615390832915042, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 21.387990202624767, vfed: 21.381207280696213, diff_k: -0.006782921928554231, rel_dev: -0.0003171369476184733, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 23.81248331727279, vfed: 23.762336783793828, diff_k: -0.05014653347896214, rel_dev: -0.002105892645081141, exceeds: true, form_only_value: 23.764951973298103, diff_k_form_only: -0.04753134397468628, diff_k_sat_formula: -0.002615189503224258, diff_k_pressure_inconsistency: -1.0516032489249483e-12 }
+        enthalpy: { ref: 71193.37993619296, vfed_e2e: 71166.24798242727, rel_dev_e2e: -0.0003811022006540332, exceeds_e2e: false, vfed_same_w_input: 71193.37993619296, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.153362138626522, vfed_e2e: 1.1533170436347053, rel_dev_e2e: -3.909872736971309e-05, exceeds_e2e: false, vfed_same_w_input: 1.1533099057519784, rel_dev_same_w_input: -4.5287488460294844e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 1698.4120974370412, vfed: 1697.1704496325017, rel_dev: -0.0007310639193003935, exceeds: false }
+        ah_to_temp_rh: { ref: 60.00000000000001, vfed: 60.03872005978974, rel_dev: 0.0006453343298288653, exceeds: false }
+      - temp_c: 30.0
+        rh_pct: 80
+        temp_rh_to_ah: { ref: 0.02157333991480702, vfed: 0.02155892811025701, rel_dev: -0.000668037707972941, exceeds: false }
+        temp_rh_to_dewpoint: { ref: 26.168593239278714, vfed: 26.165428331913397, diff_k: -0.003164907365317049, rel_dev: -0.00012094296916834507, exceeds: false }
+        temp_rh_to_wetbulb: { ref: 27.09136735291441, vfed: 27.063197963138638, diff_k: -0.028169389775772657, rel_dev: -0.0010397921008864204, exceeds: false, form_only_value: 27.064602734113247, diff_k_form_only: -0.02676461880116321, diff_k_sat_formula: -0.0014047709488131943, diff_k_pressure_inconsistency: -2.5796254021770437e-11 }
+        enthalpy: { ref: 85338.71549417858, vfed_e2e: 85301.86739230512, rel_dev_e2e: -0.0004317864601087617, exceeds_e2e: false, vfed_same_w_input: 85338.71549417858, rel_dev_same_w_input: 0.0, exceeds_same_w_input: false }
+        moist_air_density: { ref: 1.1496726668218415, vfed_e2e: 1.1496301291335627, rel_dev_e2e: -3.699982569515095e-05, exceeds_e2e: false, vfed_same_w_input: 1.1496206010342096, rel_dev_same_w_input: -4.528748846041587e-05, exceeds_same_w_input: false }
+        compute_vpd: { ref: 849.2060487185202, vfed: 848.5852248162506, rel_dev: -0.0007310639193001262, exceeds: false }
+        ah_to_temp_rh: { ref: 80.00000000000001, vfed: 80.0516860717242, rel_dev: 0.0006460758965523893, exceeds: false }
+caveats:
+  - "温度量（露点、湿球）的 rel_dev 用摄氏温度计算。摄氏温标的零点是人为选定的。所以这两个量的 rel_dev 依赖温标，在低温处被放大。diff_k 给出绝对差，单位是 K。状态表里因此超限的点有 7 个。summary 里的 max_abs_rel_dev_kelvin 是按开尔文温度算的相对偏差。它不依赖温标零点。W1 对露点和湿球写断言时，应当用 diff_k 配合绝对容差。"
+  - "VFED 的湿球在状态表的 12 个状态上全部偏低。差值范围是 -0.0617 到 -0.0128 K。VFED 的露点差值范围是 -0.0099 到 +0.0060 K。"
+  - "在锚点 (7 °C, 61 %, 100000 Pa) 上，VFED 的湿球是 3.8501 °C。PsychroLib 的湿球是 3.9263 °C。差值是 -0.0762 K。按摄氏温度算的相对偏差是 -1.941 %，超出 0.2 %。这一点放在 anchors_exceeded_vs_psychrolib 里。差值由三部分叠加而成：方程形式 -0.0114 K，饱和公式 +0.0012 K，压力不一致 -0.0661 K。主要来源是压力不一致。见下面关于 temp_rh_to_wetbulb 的说明。"
+  - "VFED 的 temp_rh_to_wetbulb 在 vfed/physics/psychrometrics.py 第 138 行调用 temp_rh_to_ah(temp_c, rh_pct)。这次调用用默认压力 101.325 kPa 计算含湿量。函数没有把 pressure_kpa 传给 temp_rh_to_ah。函数里的饱和含湿量却用了传入的 pressure_kpa。所以压力不等于 101.325 kPa 时，湿球方程两边的水蒸气状态不一致。在锚点 (7 °C, 61 %, 100000 Pa) 上，VFED 传给方程的含湿量是 0.0037742 kg/kg。按传入压力算出的含湿量是 0.0038245 kg/kg。这个函数在仓库的 .py 文件里没有调用方，也没有测试。本次没有修改它。"
+  - "published 的 Ws(25 °C, 101325 Pa) = 0.020173 是 ASHRAE 表 2 的数值。PsychroLib 测试对它用的容差是 0.5 %。PsychroLib 自己算出的值是 0.0200811 kg/kg，与表中数值相差 -0.455 %。所以 W1 不应当用 0.020173 作基准对 VFED 做 0.2 % 判定。基准应当取 psychrolib 的计算值。"
+  - "published 的 pws(25 °C) = 3169.7 Pa 是 ASHRAE 表 3 的舍入值。PsychroLib 的计算值是 3169.22 Pa，与它相差 -0.015 %。VFED 对 published 与对 psychrolib 计算值的偏差都记在条目里。"
+  - "published 的含湿量 0.0065 也是 ASHRAE 例 1 的舍入值。PsychroLib 的计算值是 0.0064008 kg/kg。两者绝对差是 -0.0000992 kg/kg。测试用的是绝对容差 0.0001 kg/kg。VFED 没有以湿球为输入的函数。所以例 1 的 VFED 值以相对湿度为输入。输入约定写在条目的 vfed.input_convention 里。ASHRAE 例 1 的露点在 psychrolib 测试里的容差是 ±0.5 °C。测试文件注释写着 not great agreement。"
+  - "VFED 的含湿量公式用系数 0.622。PsychroLib 用 ASHRAE eqn 20 的系数 0.621945。在同一个水蒸气分压力下，这个系数差使 VFED 的含湿量偏高 0.0088 %。VFED 的饱和蒸气压偏差再叠加在上面。见 constant_differences。"
+  - "VFED 的湿球求解方程是 W = Ws*(T*) - (1.006 / h_fg)(T - T*)，其中 h_fg = 2501 - 2.36 T*。PsychroLib 求解 ASHRAE eqn 33 与 35 的合并式：W = [(2501 - 2.326 T*) Ws* - 1.006 (T - T*)] / (2501 + 1.86 T - 4.186 T*)。两个形式不同。本次把湿球偏差拆成三部分。三部分的定义见 definitions。状态表的压力是 101325 Pa。在状态表上，方程形式这一项是 -0.0584 到 -0.0125 K。饱和公式（Magnus 公式与系数 0.622）这一项是 -0.00328 到 -0.00002 K。压力不一致这一项是 0。所以在标准气压下，湿球偏差主要来自方程形式。它不是 Magnus 公式造成的。"
+  - "VFED 的 moist_air_density 用 R_da = 287.055 J/(kg·K)。PsychroLib 用 ASHRAE 2017 的 R_DA_SI = 287.042 J/(kg·K)。这是 moist_air_density 偏差的来源。见 constant_differences。"
+  - "PsychroLib 的 GetSatVapPres 在三相点 0.01 °C 切换冰面与水面公式。VFED 在 0 °C 切换。所以在 0 °C 这一点，PsychroLib 用冰面公式，给 611.15 Pa。VFED 用水面公式，给 610.78 Pa。"
+  - "PsychroLib 的湿球值来自二分法。停止容差是 0.001 °C。本次 GetTWetBulbFromRelHum(7, 0.61, 100000) 给 3.926329 °C。测试文件的回归值是 3.92667433781955 °C。两者相差 -0.000345 K，在停止容差之内。"
+  - "负温锚点 -20 与 -5 °C 检验了 VFED 的冰面 Magnus 公式。饱和蒸气压的偏差分别是 -0.130 % 与 -0.048 %。两个都在 0.2 % 以内。"
+  - "VFED 模块注释写明 Magnus 公式的经验有效范围约是 -45 到 60 °C。0 到 45 °C 的饱和表和 15 到 30 °C 的状态表都在这个范围内。100 与 150 °C 的锚点超出了这个范围。pws(100 °C) 的 VFED 值是 102212.37 Pa，对 PsychroLib 偏差 +0.783 %。这个偏差只作参考。"
+  - "VFED 的 saturation_vapor_pressure 有效范围是 -100 到 100 °C。150 °C 这一点 VFED 抛出 ValueError。这一点记在 vfed_deviation.anchors_not_evaluable 里。没有填备用值。"

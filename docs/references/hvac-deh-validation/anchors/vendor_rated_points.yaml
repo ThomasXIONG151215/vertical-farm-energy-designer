@@ -1,0 +1,257 @@
+meta:
+  generated: '2026-12-19'
+  purpose: Vendor and certified-database rated-point anchors extracted strictly from
+    local CSVs (zero fabricated entries).
+  sources:
+    energystar_csv: user-gym/benchmarks/data_downloads/energystar_dehumidifiers/energystar_certified_dehumidifiers.csv
+    doe_ccms_csv: user-gym/benchmarks/data_downloads/doe_ccms_dehumidifiers/CCMS-4-Dehumidifiers.csv
+    standards_yaml: docs/references/hvac-deh-validation/anchors/standards_deh_hvac.yaml
+  dche_upper_bound_note: Per benchmarks/papers/README.md, P1/P2 DCHE SMER (4.19-6.39
+    kg/kWh) is strictly an upper-bound sanity reference (1.60-2.88x higher than conventional
+    condensing dehumidifiers) and is NEVER used to fit conventional condensing models.
+energystar_summary:
+  total_models: 559
+  by_type:
+    Portable Dehumidifier:
+      count: 535
+      ief_l_per_kwh:
+        min: 1.7
+        p10: 1.7
+        p25: 1.78
+        p50: 2.01
+        p75: 2.01
+        p90: 2.02
+        max: 2.24
+      capacity_pints_day:
+        min: 1.91
+        p10: 16.0
+        p25: 24.0
+        p50: 32.46
+        p75: 49.67
+        p90: 49.95
+        max: 50.0
+      capacity_l_day:
+        min: 0.904
+        p10: 7.571
+        p25: 11.356
+        p50: 15.359
+        p75: 23.503
+        p90: 23.635
+        max: 23.659
+    Whole-home Dehumidifier:
+      count: 24
+      ief_l_per_kwh:
+        min: 2.22
+        p10: 2.22
+        p25: 2.245
+        p50: 2.3
+        p75: 2.35
+        p90: 2.576
+        max: 3.26
+      capacity_pints_day:
+        min: 52.09
+        p10: 64.17
+        p25: 65.0
+        p50: 65.0
+        p75: 94.33
+        p90: 105.0
+        max: 172.13
+      capacity_l_day:
+        min: 24.648
+        p10: 30.364
+        p25: 30.756
+        p50: 30.756
+        p75: 44.635
+        p90: 49.683
+        max: 81.448
+  representative_models:
+  - type: Portable Dehumidifier
+    quantile: p25
+    brand: Ludatido
+    model: FDD20-527BZV1R5-E
+    ief_l_per_kwh: 1.78
+    capacity_pints_day: 16.0
+    capacity_l_day: 7.57
+    annual_kwh: 199.0
+  - type: Portable Dehumidifier
+    quantile: p50
+    brand: Insignia
+    model: NS-DH35WH7
+    ief_l_per_kwh: 2.01
+    capacity_pints_day: 36.39
+    capacity_l_day: 17.22
+    annual_kwh: 383.0
+  - type: Portable Dehumidifier
+    quantile: p75
+    brand: Hisense
+    model: WHD3527
+    ief_l_per_kwh: 2.01
+    capacity_pints_day: 35.32
+    capacity_l_day: 16.71
+    annual_kwh: 363.0
+  - type: Whole-home Dehumidifier
+    quantile: p25
+    brand: MOISWELL
+    model: Admiral WP160
+    ief_l_per_kwh: 2.25
+    capacity_pints_day: 65.0
+    capacity_l_day: 30.76
+    annual_kwh: 628.0
+  - type: Whole-home Dehumidifier
+    quantile: p50
+    brand: CARRIER CORPORATION
+    model: DEHXXCDA1080*
+    ief_l_per_kwh: 2.35
+    capacity_pints_day: 65.0
+    capacity_l_day: 30.76
+    annual_kwh: 1023.0
+  - type: Whole-home Dehumidifier
+    quantile: p75
+    brand: Aprilaire
+    model: E100
+    ief_l_per_kwh: 2.35
+    capacity_pints_day: 85.0
+    capacity_l_day: 40.22
+    annual_kwh: 821.0
+doe_ccms_summary:
+  total_models: 1169
+  by_product_group:
+    Portable dehumidifiers with a capacity greater than 25 pints per day and less than or equal to 50 pints per day:
+      count: 584
+      ief_l_per_kwh:
+        min: 1.6
+        p10: 1.83
+        p25: 1.9
+        p50: 2.01
+        p75: 2.01
+        p90: 2.09
+        max: 2.21
+      capacity_pints_day:
+        min: 25.06
+        p10: 35.2
+        p25: 35.57
+        p50: 49.63
+        p75: 49.815
+        p90: 49.95
+        max: 50.0
+    Portable dehumidifiers with a capacity greater than 50 pints per day:
+      count: 22
+      ief_l_per_kwh:
+        min: 2.8
+        p10: 2.8
+        p25: 2.8
+        p50: 2.8
+        p75: 2.885
+        p90: 3.632
+        max: 3.7
+      capacity_pints_day:
+        min: 60.0
+        p10: 60.01
+        p25: 60.01
+        p50: 66.17
+        p75: 72.565
+        p90: 311.933
+        max: 335.0
+    Portable dehumidifiers with a capacity less than or equal to 25 pints per day:
+      count: 506
+      ief_l_per_kwh:
+        min: 1.3
+        p10: 1.3
+        p25: 1.32
+        p50: 1.7
+        p75: 1.79
+        p90: 1.92
+        max: 15.65
+      capacity_pints_day:
+        min: 1.4
+        p10: 6.0
+        p25: 8.28
+        p50: 16.0
+        p75: 24.19
+        p90: 24.83
+        max: 25.0
+    Whole-home dehumidifiers with a product case volume greater than 8 cubic feet:
+      count: 6
+      ief_l_per_kwh:
+        min: 2.62
+        p10: 2.62
+        p25: 2.713
+        p50: 2.99
+        p75: 3.14
+        p90: 3.19
+        max: 3.19
+      capacity_pints_day:
+        min: 104.77
+        p10: 104.77
+        p25: 108.51
+        p50: 119.73
+        p75: 137.175
+        p90: 142.99
+        max: 142.99
+    Whole-home dehumidifiers with a product case volume less than or equal to 8 cubic feet:
+      count: 51
+      ief_l_per_kwh:
+        min: 1.77
+        p10: 1.88
+        p25: 2.05
+        p50: 2.22
+        p75: 2.235
+        p90: 2.28
+        max: 3.05
+      capacity_pints_day:
+        min: 42.0
+        p10: 52.45
+        p25: 65.0
+        p50: 79.6
+        p75: 85.0
+        p90: 100.8
+        max: 161.9
+standards_crossref:
+  gbt19411_nominal_cond_c_pct:
+  - 27.0
+  - 60.0
+  gbt19411_high_temp_cond_c_pct:
+  - 30.0
+  - 80.0
+  doe_appendix_x1_portable_f_pct:
+  - 65.0
+  - 60.0
+  doe_appendix_x1_whole_home_f_pct:
+  - 73.0
+  - 60.0
+  gbt19411_table3_air_cooled_heating_ef_min_kg_kwh:
+  - dc_max_kg_h: 0.25
+    ef_min: 1.4
+  - dc_max_kg_h: 0.5
+    ef_min: 1.45
+  - dc_max_kg_h: 1.0
+    ef_min: 1.6
+  - dc_max_kg_h: 2.0
+    ef_min: 1.7
+  - dc_max_kg_h: 2.5
+    ef_min: 1.9
+  - dc_max_kg_h: 5.0
+    ef_min: 2.1
+  - dc_max_kg_h: 10.0
+    ef_min: 2.15
+  - dc_max_kg_h: 20.0
+    ef_min: 2.2
+  - dc_max_kg_h: 30.0
+    ef_min: 2.25
+  - dc_max_kg_h: 40.0
+    ef_min: 2.3
+  - dc_max_kg_h: 60.0
+    ef_min: 2.35
+  - dc_max_kg_h: 80.0
+    ef_min: 2.4
+  - dc_max_kg_h: null
+    ef_min: 2.45
+  gb21455_cooling_ratios_29_35:
+    capacity: 1.077
+    power: 0.914
+    cop: 1.1783
+  dche_reference_band:
+    smer_min_kg_kwh: 4.19
+    smer_max_kg_kwh: 6.39
+    conv_gap_factor_min: 1.6
+    conv_gap_factor_max: 2.88
